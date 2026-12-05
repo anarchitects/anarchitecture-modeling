@@ -33,6 +33,12 @@ packed consumer proof](additive-profiles.md) for [#79](https://github.com/anarch
 The candidate reopened the populated contract-1.1 fixture. The 0.0.3 reader
 preserved its source bytes and rejected strict edits.
 
+On 5 December 2026, Johan accepted the [external reference implementation and
+reader evidence](external-references.md) for [#80](https://github.com/anarchitects/anarchitecture-modeling/issues/80).
+The candidate verified a contract-1.2 reference against host-supplied evidence
+and preserved the checkpoint offline. Hosts own retrieval, authentication,
+authorization and reconciliation.
+
 - Core owns kind-branded identity, model-qualified references, stable member
   ownership, tagged values and separate semantic/view structures. Names,
   collection order and view layout do not define semantic identity.

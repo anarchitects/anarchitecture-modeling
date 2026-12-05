@@ -24,6 +24,7 @@ export function assessDocument(
     constraints: s.constraints,
     extensions: s.extensions,
     rules: context.validationRules,
+    externalEvidence: context.externalEvidence,
   });
   const views = validateViews(s.model, s.views);
   const composition = composeModelingProfile(s.profile, context.packs);

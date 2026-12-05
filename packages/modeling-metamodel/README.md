@@ -125,6 +125,12 @@ shows the development candidate’s contract 1.1. An independently versioned
 profile contributes a classification, local role reference and constraint to
 two existing types. Use the exact pack pins when reopening the model.
 
+The development candidate adds contract 1.2 for typed external reference
+properties. Metamodel 0.0.3 supports ordinary contract-1 modules. The host
+supplies trusted observations and freshness policy for each assessment. Offline
+reopen preserves the reference and reports partial coverage. See the
+[external reference example](../../docs/consumer/examples/external-references.mts).
+
 The [consumer guide](../../docs/consumer/README.md) explains these workflows and
 limits. The [API reference](../../docs/consumer/api.md) lists supported imports and
 result types. Use public package-root imports, not internal file paths.

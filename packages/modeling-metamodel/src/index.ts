@@ -5,6 +5,13 @@ export * from './lib/extensions.js';
 export * from './lib/notation.js';
 export * from './lib/validation-contracts.js';
 export * from './lib/validation.js';
+export {
+  externalReferenceProperty,
+  type ExternalEvidenceContext,
+  type ExternalReferenceObservation,
+  type ExternalReferenceResult,
+  type ExternalReferenceTarget,
+} from './lib/external-references.js';
 export * from './lib/change-contracts.js';
 export * from './lib/default-plans.js';
 export * from './lib/apply-plan.js';

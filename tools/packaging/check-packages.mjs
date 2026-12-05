@@ -274,6 +274,7 @@ try {
     'semantic-comparison',
     'incremental-authoring',
     'additive-profiles',
+    'external-references',
   ];
   for (const name of examples)
     cpSync(

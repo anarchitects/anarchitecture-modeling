@@ -237,6 +237,7 @@ export function prepareSessionInternal(
           constraints: s.constraints,
           extensions: s.extensions,
           rules: context.validationRules,
+          externalEvidence: context.externalEvidence,
         },
         // Authoring admission runs on the complete coordinated candidate below,
         // after the plan's revision and receipt have been added to the same chain.

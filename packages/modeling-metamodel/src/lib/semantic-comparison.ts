@@ -251,6 +251,7 @@ export function compareDocumentSnapshots(
       profile,
       registry: composition.value.packs,
       constraints: normalizedConstraints,
+      externalEvidence: input.externalEvidence,
       rules,
     });
     for (const diagnostic of validation.diagnostics) {

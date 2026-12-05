@@ -341,13 +341,19 @@ try {
     ['tools/consumer/typecheck.mjs', 'typecheck.mjs'],
   ])
     cpSync(join(root, source), join(consumer, destination));
-  cpSync(
-    join(
-      consumer,
-      'node_modules/@anarchitects/modeling-metamodel/docs/examples/lifecycle.mts',
-    ),
-    join(consumer, 'lifecycle.mts'),
+  const exampleDirectory = join(
+    consumer,
+    'node_modules/@anarchitects/modeling-metamodel/docs/examples',
   );
+  const examples = readdirSync(exampleDirectory)
+    .filter((file) => file.endsWith('.mts'))
+    .sort();
+  assert.ok(
+    examples.includes('external-references.mts'),
+    'Ship the external reference example',
+  );
+  for (const file of examples)
+    cpSync(join(exampleDirectory, file), join(consumer, file));
   console.log(node(['runtime.mjs']));
   console.log(node(['smoke.mjs']));
   report.checks.push(
@@ -424,13 +430,20 @@ try {
         noEmitOnError: true,
         outDir: `out-${mode}`,
       },
-      include: ['lifecycle.mts', 'types.mts'],
+      include: [...examples, 'types.mts'],
     });
-  console.log(node(['typecheck.mjs']));
-  for (const mode of report.moduleResolution)
-    console.log(node([`out-${mode}/lifecycle.mjs`]));
+  const runExamples = () => {
+    console.log(node(['typecheck.mjs']));
+    for (const mode of report.moduleResolution)
+      for (const file of examples)
+        console.log(
+          node([join('out-' + mode, file.replace(/\.mts$/, '.mjs'))]),
+        );
+  };
+  report.examples = examples;
+  runExamples();
   report.checks.push(
-    'consumer-installed TypeScript: strict NodeNext and Node16 declaration closure, branded identities and blocked paths; emitted lifecycle examples',
+    'consumer-installed TypeScript: strict NodeNext and Node16 declaration closure, branded identities and blocked paths; all shipped examples compiled and executed',
   );
   cpSync(
     join(consumer, 'package-lock.json'),
@@ -458,11 +471,9 @@ try {
   console.log(node(['runtime.mjs']));
   console.log(node(['smoke.mjs']));
   for (const name of names) runReadme(name);
-  console.log(node(['typecheck.mjs']));
-  for (const mode of report.moduleResolution)
-    console.log(node([`out-${mode}/lifecycle.mjs`]));
+  runExamples();
   report.checks.push(
-    'lockfile reinstall from disposable cache: runtime, resolution, declarations and lifecycle proofs repeated',
+    'lockfile reinstall from disposable cache: runtime, resolution, declarations and shipped examples repeated',
   );
   write(join(output, 'evidence.json'), report);
   console.log(

@@ -1,3 +1,4 @@
+import type { ExternalEvidenceContext } from './external-references.js';
 import type {
   DiagramView,
   ElementReference,
@@ -62,6 +63,7 @@ export interface DocumentSnapshot extends ChangeState {
 
 /** Locally supplied exact registries. Never load implementations from a document. */
 export interface DocumentContext {
+  readonly externalEvidence?: ExternalEvidenceContext;
   readonly packs: readonly ModelingPackDefinition[];
   readonly validationRules: readonly ValidationRuleRegistration[];
   readonly defaultRules: readonly DefaultRule[];

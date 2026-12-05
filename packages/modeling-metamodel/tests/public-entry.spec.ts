@@ -117,6 +117,7 @@ describe('built metamodel public contract', () => {
         'composeModelingProfile',
         'decodeDocument',
         'encodeDocument',
+        'externalReferenceProperty',
         'generatedMemberIdentity',
         'historyDiagnostics',
         'inspectDocumentDeletion',

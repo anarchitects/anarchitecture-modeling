@@ -17,6 +17,11 @@ import type {
 } from './contracts.js';
 import type { ExtensionSupport } from './extensions.js';
 
+import type {
+  ExternalEvidenceContext,
+  ExternalReferenceResult,
+} from './external-references.js';
+
 export interface ValidationProvenance {
   readonly pack: PackReference;
   readonly constraint?: ConstraintReference;
@@ -40,6 +45,7 @@ export interface ValidationRuleRegistration {
 }
 
 export interface ModelValidationInput {
+  readonly externalEvidence?: ExternalEvidenceContext;
   readonly model: ModelDocument;
   readonly profile: ModelingProfileDefinition;
   readonly registry: readonly ModelingPackDefinition[];
@@ -49,6 +55,7 @@ export interface ModelValidationInput {
 }
 
 export interface ModelValidationResult {
+  readonly externalReferences?: readonly ExternalReferenceResult[];
   /** Unsupported coverage never collapses into a successful valid result. */
   readonly status: 'valid' | 'invalid' | 'unsupported';
   readonly structure: 'valid' | 'invalid';

@@ -91,3 +91,24 @@ and envelope explicitly; old readers reject its format and preserve original
 bytes. Even completed authoring documents do not downgrade automatically.
 See [the authoring guide](authoring.md) for the import revision, policy binding,
 replay semantics and host-owned authorization/atomic commit requirements.
+
+## Adopting additive profiles and external references
+
+Existing contract-1 documents need no migration. Metamodel 0.0.3 readers can recover
+the tested contract-1.1 and contract-1.2 checkpoints and their original bytes,
+but report unsupported semantics and reject strict edits. Upgrade readers that
+must edit these documents before enabling the new pins.
+
+- To enrich existing types, select the exact contract-1.1 additive pack and the
+  modules it binds. Supply any newly required values before adopting the new
+  profile. See the [additive profile example](examples/additive-profiles.mts).
+- To store an external reference, select a new version of its declaring module
+  with contract `1.2`. Populate the declared property with the external
+  authority and stable identifier. A foreign local model ID is still invalid.
+  Supply trusted observations and freshness policy again when reopening the
+  checkpoint. Missing evidence permits recovery with partial coverage.
+  See the [external reference example](examples/external-references.mts).
+
+Keep the previous checkpoint and pack pins for rollback. Restoring the previous
+application requires a checkpoint that its reader can safely edit. Changing the
+pin alone discards the meaning of the new properties.
