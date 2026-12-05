@@ -1,6 +1,6 @@
 # Public API reference
 
-The package-root exports below are the current development contract. Runtime
+The package-root exports below describe core and metamodel 0.0.4. Runtime
 functions/constants can be imported as values; TypeScript-only names require
 `import type` when used with verbatim module syntax. The packed declarations are
 the precise signatures and discriminated result shapes. No internal module path
@@ -14,13 +14,13 @@ valid-only guarantees.
 
 ## Bind properties and constraints to existing types
 
-In the development candidate, select a namespaced additive pack with an exact `contractVersion: '1.1'` pin. Its `additiveProfile.targets` name the defining module pack, exact version, kind and type ID. Declare those modules and any modules referenced by property or role definitions in `requires`. Each target gains the pack’s `additiveProfile.properties` and its declared constraints. Additive packs declare an empty `types` array. Composed packs retain their registry manifests; `resolveTypeDefinition` returns the bound type. Property and constraint diagnostics identify the declaring pack.
+In metamodel 0.0.4, select a namespaced additive pack with an exact `contractVersion: '1.1'` pin. Its `additiveProfile.targets` name the defining module pack, exact version, kind and type ID. Declare those modules and any modules referenced by property or role definitions in `requires`. Each target gains the pack’s `additiveProfile.properties` and its declared constraints. Additive packs declare an empty `types` array. Composed packs retain their registry manifests; `resolveTypeDefinition` returns the bound type. Property and constraint diagnostics identify the declaring pack.
 
 Binding and declaration changes require a new pack version. Documents persist the selected pin in envelope 1 with model format 2. A reader using 0.0.3 can retain the original bytes and declines editing for the unfamiliar pin. To adopt a new required declaration, review how existing instances will acquire a valid value. Defaults require a guarded plan and opaque extensions retain unsupported coverage. The [executable example](examples/additive-profiles.mts) exercises a catalog and an inventory sharing a classification and a local role reference.
 
 ## Typed external references
 
-In the development candidate, a module pinned to contract `1.2` can declare an `externalReferenceProperty(id, required)` on an element, member or relationship. Supply the tagged record with `ref:encoding` set to `foundation:external-reference/1`, a namespaced `ref:authority` and an opaque `ref:id`. Optional kind, type and revision are exact target expectations. Source identifies the assertion's origin. Local relationships still require local element endpoints.
+In metamodel 0.0.4, a module pinned to contract `1.2` can declare an `externalReferenceProperty(id, required)` on an element, member or relationship. Supply the tagged record with `ref:encoding` set to `foundation:external-reference/1`, a namespaced `ref:authority` and an opaque `ref:id`. Optional kind, type and revision are exact target expectations. Source identifies the assertion's origin. Local relationships still require local element endpoints.
 
 Pass a version-1 `externalEvidence` context to validation, document operations or each comparison input. The host chooses the trusted issuer, the evaluation time and the maximum observation age in milliseconds. It owns retrieval, authentication, authorization and reconciliation. The per-property `externalReferences` results identify the location, declaring pack and outcome. Missing or stale evidence leaves coverage partial and strict editing unavailable. A trusted observation that conflicts with the expected target invalidates the model. The serializer persists the reference and the selected module pin. Reopening requires fresh caller-supplied evidence. See the [executable catalog example](examples/external-references.mts).
 

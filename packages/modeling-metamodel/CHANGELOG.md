@@ -1,3 +1,22 @@
+## 0.0.4 (2026-12-05)
+
+### 🚀 Features
+
+- **modeling-metamodel:** validate external references with supplied evidence ([#96](https://github.com/anarchitects/anarchitecture-modeling/pull/96))
+- **modeling-metamodel:** support additive profiles for existing types ([#94](https://github.com/anarchitects/anarchitecture-modeling/pull/94))
+
+### ✅ Tests
+
+- **modeling-metamodel:** prove assertion provenance for a generated catalog state ([#92](https://github.com/anarchitects/anarchitecture-modeling/pull/92))
+
+### 🧱 Updated Dependencies
+
+- Updated modeling-core to 0.0.4
+
+### ❤️ Thank You
+
+- Johan Vrolix @vrxj81
+
 ## 0.0.3 (2026-11-27)
 
 ### 🚀 Features

@@ -1,3 +1,7 @@
+## 0.0.4 (2026-12-05)
+
+This was a version bump only for modeling-core to align it with other projects, there were no code changes.
+
 ## 0.0.3 (2026-11-27)
 
 ### 🚀 Features
