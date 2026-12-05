@@ -23,6 +23,11 @@ and [migration record](README.md) govern placement and verification here.
 
 ## Current contract and consumer boundary
 
+The [assertion provenance proof](assertion-provenance.md) traces one generated
+property through a rename, regeneration and checkpoint reopen. On 5 December
+2026, Johan accepted the existing baseline and receipts as sufficient for this
+fixture under [#81](https://github.com/anarchitects/anarchitecture-modeling/issues/81).
+
 - Core owns kind-branded identity, model-qualified references, stable member
   ownership, tagged values and separate semantic/view structures. Names,
   collection order and view layout do not define semantic identity.
