@@ -121,11 +121,11 @@ example performs no file I/O or network requests.
 | Save and reopen              | `encodeDocument` and `decodeDocument` handle a versioned byte representation; your application performs storage.                                                                  |
 
 The [additive profile example](../../docs/consumer/examples/additive-profiles.mts)
-shows the development candidate’s contract 1.1. An independently versioned
+shows contract 1.1 in metamodel 0.0.4. An independently versioned
 profile contributes a classification, local role reference and constraint to
 two existing types. Use the exact pack pins when reopening the model.
 
-The development candidate adds contract 1.2 for typed external reference
+Metamodel 0.0.4 adds contract 1.2 for typed external reference
 properties. Metamodel 0.0.3 supports ordinary contract-1 modules. The host
 supplies trusted observations and freshness policy for each assessment. Offline
 reopen preserves the reference and reports partial coverage. See the

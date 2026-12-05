@@ -3,7 +3,7 @@
 Version numbers below identify releases and compatibility changes. For normal
 installation, follow the package README and keep your dependency lockfile.
 
-## Unreleased metamodel changes since 0.0.3
+## 0.0.4
 
 - Contract `1.1` additive profiles can attach properties and constraints to
   explicitly bound types in other modules.
@@ -14,6 +14,7 @@ installation, follow the package README and keep your dependency lockfile.
   reference semantics, model format 2 and envelope 1.
   See the [migration guide](migration.md#adopting-additive-profiles-and-external-references)
   before enabling either pin.
+- Metamodel 0.0.4 depends on core 0.0.4. Core has no runtime API changes in this version.
 
 ## 0.0.3
 

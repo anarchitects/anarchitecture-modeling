@@ -75,7 +75,7 @@ equality token supplied by the caller, not a timestamp or incrementing counter.
 containers; members have element owners; relationships connect element references.
 Tagged `ModelValue` values distinguish scalars, lists, records and references.
 The core reference tag requires a local target of the expected kind and ownership.
-In the metamodel development candidate, a module can declare a record-valued
+In metamodel 0.0.4, a module can declare a record-valued
 property for a target governed elsewhere. The host supplies observations to
 verify its identity. See the [external reference example](examples/external-references.mts).
 
@@ -93,7 +93,7 @@ the codec rejects unknown fields in its supported schema.
 ## Profiles, validation and notation
 
 Consumers supply data-only `ModelingPackDefinition` registries and exact
-`{ id, version, contractVersion }` pins. Ordinary modules use contract `1`. The development candidate also supports
+`{ id, version, contractVersion }` pins. Ordinary modules use contract `1`. Metamodel 0.0.4 also supports
 `1.1` for additive profiles and `1.2` for modules declaring external references. Profiles select
 at most one pack for each of five dimensions: abstraction, method,
 processing-architecture, provenance and target. Composition verifies dependencies,
@@ -212,7 +212,7 @@ migration service is promised. Report security concerns privately to
 Synthetic examples and proofs do **not** certify ArchiMate, 3NF, Kimball, Data Vault
 or Medallion conformance. No licensed standard taxonomy, universal transformation
 engine, renderer/editor framework, database adapter or governance enforcement
-engine is shipped. Method packs and host applications own those concerns. The development metamodel includes bounded additive profiles and
+engine is shipped. Method packs and host applications own those concerns. Metamodel 0.0.4 includes bounded additive profiles and
 external reference properties. Consumers on 0.0.3 can use the existing local
 reference and provenance contracts. See the [API reference](api.md) for the actual supported export surface
 and [migration guide](migration.md) for consumer checks and rollback.
