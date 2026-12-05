@@ -1,5 +1,4 @@
 import {
-  METAMODEL_CONTRACT_VERSION,
   PROFILE_DIMENSIONS,
   type ComposedModelingProfile,
   type MetamodelDiagnostic,
@@ -12,9 +11,18 @@ import {
 } from './contracts.js';
 import {
   inspectDefinitions,
+  supportsPackContract,
   isExactVersion,
   samePack,
 } from './definition-checks.js';
+
+import {
+  canonicalBoundPack,
+  comparePackPins,
+  effectiveType,
+  inspectAttachments,
+} from './additive-profiles.js';
+import { compareText } from './semantic-comparison-data.js';
 
 /** Composes trusted, typed manifests. This is not a parser for imported model data. */
 export function composeModelingProfile(
@@ -47,7 +55,8 @@ export function composeModelingProfile(
   const selections = [...profile.selections].sort(
     (a, b) =>
       PROFILE_DIMENSIONS.indexOf(a.dimension) -
-      PROFILE_DIMENSIONS.indexOf(b.dimension),
+        PROFILE_DIMENSIONS.indexOf(b.dimension) ||
+      comparePackPins(a.pack, b.pack),
   );
   for (const selection of selections) {
     const path = `profile.selections.${selection.dimension}`;
@@ -72,7 +81,7 @@ export function composeModelingProfile(
       );
       continue;
     }
-    if (reference.contractVersion !== METAMODEL_CONTRACT_VERSION) {
+    if (!supportsPackContract(reference.contractVersion)) {
       report(
         'incompatible-contract',
         path,
@@ -143,9 +152,24 @@ export function composeModelingProfile(
     }
   }
   diagnostics.push(...inspectDefinitions(packs));
+  if (!diagnostics.length) diagnostics.push(...inspectAttachments(packs));
+  const hasBindings = packs.some((p) => p.additiveProfile);
+  if (hasBindings)
+    diagnostics.sort(
+      (a, b) =>
+        compareText(a.path, b.path) ||
+        compareText(a.code, b.code) ||
+        compareText(a.message, b.message),
+    );
   return diagnostics.length
     ? { ok: false, diagnostics }
-    : { ok: true, value: { profile: { ...profile, selections }, packs } };
+    : {
+        ok: true,
+        value: {
+          profile: { ...profile, selections },
+          packs: hasBindings ? packs.map(canonicalBoundPack) : packs,
+        },
+      };
 }
 
 /** Resolves the defining pack, contract, entity kind and ID without a fallback. */
@@ -176,7 +200,10 @@ export function resolveTypeDefinition(
       ],
     };
   }
-  return { ok: true, value: matches[0] };
+  return {
+    ok: true,
+    value: effectiveType(composition.packs, reference.pack, matches[0]),
+  };
 }
 
 /** Captures the exact pack/contract identity without copying its definitions. */
