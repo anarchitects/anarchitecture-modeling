@@ -39,6 +39,7 @@ const property: Shape = object({
   required: atom,
   value: () => definition,
   defaultValue: value,
+  externalReference: object({ version: atom }),
 });
 const definition: Shape = tagged('kind', {
   scalar: object({ kind: atom, valueType: atom, permittedValues: list(atom) }),

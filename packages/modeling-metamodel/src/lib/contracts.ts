@@ -63,6 +63,8 @@ export type ValueDefinition =
     };
 
 export interface PropertyDefinition {
+  /** Contract 1.2 marks a top-level property with the external reference v1 schema. */
+  readonly externalReference?: { readonly version: '1' };
   readonly id: NamespacedId;
   /** Presence is separate from the size of a present list (its cardinality). */
   readonly required: boolean;

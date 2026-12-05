@@ -18,6 +18,12 @@ In the development candidate, select a namespaced additive pack with an exact `c
 
 Binding and declaration changes require a new pack version. Documents persist the selected pin in envelope 1 with model format 2. A reader using 0.0.3 can retain the original bytes and declines editing for the unfamiliar pin. To adopt a new required declaration, review how existing instances will acquire a valid value. Defaults require a guarded plan and opaque extensions retain unsupported coverage. The [executable example](examples/additive-profiles.mts) exercises a catalog and an inventory sharing a classification and a local role reference.
 
+## Typed external references
+
+In the development candidate, a module pinned to contract `1.2` can declare an `externalReferenceProperty(id, required)` on an element, member or relationship. Supply the tagged record with `ref:encoding` set to `foundation:external-reference/1`, a namespaced `ref:authority` and an opaque `ref:id`. Optional kind, type and revision are exact target expectations. Source identifies the assertion's origin. Local relationships still require local element endpoints.
+
+Pass a version-1 `externalEvidence` context to validation, document operations or each comparison input. The host chooses the trusted issuer, the evaluation time and the maximum observation age in milliseconds. It owns retrieval, authentication, authorization and reconciliation. The per-property `externalReferences` results identify the location, declaring pack and outcome. Missing or stale evidence leaves coverage partial and strict editing unavailable. A trusted observation that conflicts with the expected target invalidates the model. The serializer persists the reference and the selected module pin. Reopening requires fresh caller-supplied evidence. See the [executable catalog example](examples/external-references.mts).
+
 ## Choose an operation
 
 | Need                          | Public entry points / types                                                                                             | Contract boundary                                                                                |
@@ -148,6 +154,7 @@ decodeAuthoringDocument
 decodeDocument
 encodeAuthoringDocument
 encodeDocument
+externalReferenceProperty
 generatedMemberIdentity
 historyDiagnostics
 inspectDocumentDeletion
@@ -233,6 +240,10 @@ EndpointRoleDefinition
 ExtensionDefinition
 ExtensionEnvelope
 ExtensionSupport
+ExternalEvidenceContext
+ExternalReferenceObservation
+ExternalReferenceResult
+ExternalReferenceTarget
 GeneratedBaseline
 GenerationComparison
 GenerationOrigin

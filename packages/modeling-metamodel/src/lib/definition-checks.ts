@@ -11,6 +11,11 @@ import {
   type ValueDefinition,
 } from './contracts.js';
 
+import {
+  namespacedId,
+  validExternalDeclaration,
+} from './external-references.js';
+
 /** Concrete numeric release tokens, not ranges, wildcards or mutable tags. */
 export function isExactVersion(version: string): boolean {
   return /^\d+(?:\.\d+)*(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(
@@ -21,7 +26,9 @@ export function isExactVersion(version: string): boolean {
 const ADDITIVE_CONTRACT = '1.1';
 export function supportsPackContract(version: string): boolean {
   return (
-    version === METAMODEL_CONTRACT_VERSION || version === ADDITIVE_CONTRACT
+    version === METAMODEL_CONTRACT_VERSION ||
+    version === ADDITIVE_CONTRACT ||
+    version === '1.2'
   );
 }
 
@@ -44,7 +51,7 @@ export function inspectDefinitions(
     message: string,
   ) => diagnostics.push({ code, path, message });
   function namespaced(id: string, path: string) {
-    if (!/^[A-Za-z][A-Za-z0-9_.-]*:[A-Za-z0-9][A-Za-z0-9_.:/-]*$/.test(id)) {
+    if (!namespacedId(id)) {
       report(
         'invalid-definition',
         path,
@@ -146,6 +153,7 @@ export function inspectDefinitions(
     definitions: readonly PropertyDefinition[],
     path: string,
     ancestors: Set<ValueDefinition>,
+    externalAllowed = false,
   ) {
     unique(
       definitions.map((property) => property.id),
@@ -153,6 +161,15 @@ export function inspectDefinitions(
     );
     for (const property of definitions) {
       namespaced(property.id, `${path}.${property.id}`);
+      if (
+        Object.hasOwn(property, 'externalReference') &&
+        (!externalAllowed || !validExternalDeclaration(property))
+      )
+        report(
+          'invalid-definition',
+          path + '.' + property.id,
+          'Use the exact external reference v1 declaration on a top-level contract-1.2 module property without a default.',
+        );
       valueDefinition(property.value, `${path}.${property.id}`, ancestors);
     }
   }
@@ -228,7 +245,7 @@ export function inspectDefinitions(
       report(
         'incompatible-contract',
         path,
-        'Contract 1.1 requires an additive profile; module packs use contract 1.',
+        'Contract 1.1 requires an additive profile; module packs use contract 1 or 1.2.',
       );
     if (pack.additiveProfile) {
       namespaced(pack.id, path);
@@ -268,11 +285,7 @@ export function inspectDefinitions(
         pack.requires.map((r) => r.id),
         path + '.requires',
       );
-      if (
-        pack.requires.some(
-          (r) => r.contractVersion !== METAMODEL_CONTRACT_VERSION,
-        )
-      )
+      if (pack.requires.some((r) => r.contractVersion === ADDITIVE_CONTRACT))
         report(
           'incompatible-profile',
           path + '.requires',
@@ -304,7 +317,12 @@ export function inspectDefinitions(
     for (const type of pack.types) {
       const typePath = `${path}.types.${type.kind}.${type.id}`;
       namespaced(type.id, typePath);
-      properties(type.properties, `${typePath}.properties`, new Set());
+      properties(
+        type.properties,
+        `${typePath}.properties`,
+        new Set(),
+        pack.contractVersion === '1.2',
+      );
       for (const reference of type.constraints) {
         pin(reference.pack, typePath);
         if (reference.pack.contractVersion === ADDITIVE_CONTRACT)

@@ -32,6 +32,11 @@ import {
   withinCardinality,
 } from './value-validation.js';
 
+import {
+  externalReferenceValidator,
+  type ExternalReferenceResult,
+} from './external-references.js';
+
 function sameConstraint(
   a: ConstraintReference,
   b: ConstraintReference,
@@ -178,6 +183,7 @@ export function validateModel(
     );
     return result;
   });
+  const externalReferences: ExternalReferenceResult[] = [];
   const finish = (
     semantics: ModelValidationResult['semantics'],
   ): ModelValidationResult => ({
@@ -190,6 +196,7 @@ export function validateModel(
     semantics,
     diagnostics,
     extensions: extensionResults,
+    ...(externalReferences.length && { externalReferences }),
   });
   if (
     !structureValid ||
@@ -199,7 +206,39 @@ export function validateModel(
   )
     return finish('not-run');
   const composition = composed.value;
-  const check = propertyValidator(model, composition, report);
+  const validateExternal = externalReferenceValidator(input.externalEvidence);
+  const check = propertyValidator(
+    model,
+    composition,
+    report,
+    (value, location, provenance) => {
+      const result = validateExternal(value);
+      externalReferences.push({ ...result, location, pack: provenance.pack });
+      if (result.status === 'verified') return;
+      if (result.status === 'unavailable') {
+        report(
+          'validation.external-reference-unavailable',
+          location,
+          'External verification unavailable: ' + result.reason + '.',
+          provenance,
+          'warning',
+        );
+        return;
+      }
+      const field =
+        result.status === 'mismatched' ? 'ref:' + result.field : result.field;
+      report(
+        'validation.external-reference-' + result.status,
+        field === undefined
+          ? location
+          : { ...location, path: [...location.path, 'fields', field] },
+        result.status === 'malformed'
+          ? 'Use the declared external reference envelope.'
+          : 'The supplied observation conflicts with the expected target.',
+        provenance,
+      );
+    },
+  );
   const definitions = composition.packs.flatMap((pack) =>
     pack.types.map((type) => {
       const propertySources = new Map<string, PackReference>();

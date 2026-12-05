@@ -3,6 +3,18 @@
 Version numbers below identify releases and compatibility changes. For normal
 installation, follow the package README and keep your dependency lockfile.
 
+## Unreleased metamodel changes since 0.0.3
+
+- Contract `1.1` additive profiles can attach properties and constraints to
+  explicitly bound types in other modules.
+- Contract `1.2` modules can declare external reference properties with
+  `externalReferenceProperty`. Validation distinguishes malformed,
+  unavailable, mismatched and verified references under host-supplied evidence.
+- Both features are opt-in. Existing contract-1 documents keep their local
+  reference semantics, model format 2 and envelope 1.
+  See the [migration guide](migration.md#adopting-additive-profiles-and-external-references)
+  before enabling either pin.
+
 ## 0.0.3
 
 - Metamodel adds opt-in incremental authoring for explicitly selected missing

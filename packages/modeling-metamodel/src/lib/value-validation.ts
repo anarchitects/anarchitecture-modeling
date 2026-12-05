@@ -54,6 +54,11 @@ export function propertyValidator(
   model: ModelDocument,
   composition: ComposedModelingProfile,
   report: ValidationReporter,
+  external: (
+    value: ModelValue,
+    location: ModelDiagnosticLocation,
+    provenance: ValidationProvenance,
+  ) => void,
 ) {
   function properties(
     values: ModelProperties,
@@ -74,6 +79,8 @@ export function propertyValidator(
             'Supply this required property; a default proposal does not satisfy presence.',
             declaredBy,
           );
+      } else if (definition.externalReference) {
+        external(values[definition.id], { ...location, path }, declaredBy);
       } else
         value(
           values[definition.id],

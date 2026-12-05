@@ -74,8 +74,10 @@ equality token supplied by the caller, not a timestamp or incrementing counter.
 `createModel` makes an empty format-2 semantic model. Elements have semantic
 containers; members have element owners; relationships connect element references.
 Tagged `ModelValue` values distinguish scalars, lists, records and references.
-References are local to the model and their kind/ownership must resolve. General
-cross-document reference resolution is not implemented.
+The core reference tag requires a local target of the expected kind and ownership.
+In the metamodel development candidate, a module can declare a record-valued
+property for a target governed elsewhere. The host supplies observations to
+verify its identity. See the [external reference example](examples/external-references.mts).
 
 The semantic model contains no layout. A `DiagramView` contains occurrences pointing
 at semantic identities, plus bounds/routes and permitted appearance overrides.
@@ -91,13 +93,15 @@ the codec rejects unknown fields in its supported schema.
 ## Profiles, validation and notation
 
 Consumers supply data-only `ModelingPackDefinition` registries and exact
-`{ id, version, contractVersion }` pins. Contract version is `1`. Profiles select
+`{ id, version, contractVersion }` pins. Ordinary modules use contract `1`. The development candidate also supports
+`1.1` for additive profiles and `1.2` for modules declaring external references. Profiles select
 at most one pack for each of five dimensions: abstraction, method,
 processing-architecture, provenance and target. Composition verifies dependencies,
 conflicts and definition collisions; array order does not grant override priority.
 There is no automatic fetching, dynamic code loading, semver-range resolution or
-implicit upgrade to a newer pack. Independently enriching another pack's types is
-not a general implemented capability.
+implicit upgrade to a newer pack. Contract `1.1` additive profiles can attach properties and constraints to explicitly
+bound types. The [example](examples/additive-profiles.mts) shows two modules
+sharing one classification.
 
 Use `validateModel` and inspect **status, structure, semantic coverage, diagnostics
 and provenance**. `valid`, `invalid` and `unsupported` are different outcomes;
@@ -208,9 +212,9 @@ migration service is promised. Report security concerns privately to
 Synthetic examples and proofs do **not** certify ArchiMate, 3NF, Kimball, Data Vault
 or Medallion conformance. No licensed standard taxonomy, universal transformation
 engine, renderer/editor framework, database adapter or governance enforcement
-engine is shipped. Method packs and host applications own those concerns. Proposed
-external-reference, enrichment and extended provenance designs are not existing
-public APIs. See the [API reference](api.md) for the actual supported export surface
+engine is shipped. Method packs and host applications own those concerns. The development metamodel includes bounded additive profiles and
+external reference properties. Consumers on 0.0.3 can use the existing local
+reference and provenance contracts. See the [API reference](api.md) for the actual supported export surface
 and [migration guide](migration.md) for consumer checks and rollback.
 
 Incremental authoring is an [opt-in contract](authoring.md), with a

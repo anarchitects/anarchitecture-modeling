@@ -15,6 +15,7 @@ const guides = [
   'examples/semantic-comparison.mts',
   'examples/incremental-authoring.mts',
   'examples/additive-profiles.mts',
+  'examples/external-references.mts',
 ];
 
 // The archive is self-contained. GitHub's source reference is supplementary and

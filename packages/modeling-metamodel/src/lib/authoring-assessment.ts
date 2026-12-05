@@ -66,7 +66,7 @@ function pin(value: unknown, pack = false): boolean {
     !!value.id.trim() &&
     typeof value.version === 'string' &&
     isExactVersion(value.version) &&
-    (!pack || value.contractVersion === '1')
+    (!pack || value.contractVersion === '1' || value.contractVersion === '1.2')
   );
 }
 /** Validate unknown policy fields before canonicalization; never silently drop policy meaning. */

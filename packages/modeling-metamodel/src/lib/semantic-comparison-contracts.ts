@@ -1,3 +1,4 @@
+import type { ExternalEvidenceContext } from './external-references.js';
 import type { ModelId, ModelRevision } from '@anarchitects/modeling-core';
 import type {
   ModelingPackDefinition,
@@ -14,6 +15,7 @@ import type { ValidationRuleRegistration } from './validation-contracts.js';
 export const SEMANTIC_COMPARISON_CONTRACT_VERSION = '1';
 
 export interface SemanticComparisonInput {
+  readonly externalEvidence?: ExternalEvidenceContext;
   readonly snapshot: DocumentSnapshot;
   readonly packs: readonly ModelingPackDefinition[];
   readonly rules: readonly ValidationRuleRegistration[];
