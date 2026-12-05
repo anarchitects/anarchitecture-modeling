@@ -1,6 +1,6 @@
 import type { ModelDocument } from '@anarchitects/modeling-core';
 import { composeModelingProfile } from './composition.js';
-import { samePack } from './definition-checks.js';
+import { samePack, supportsPackContract } from './definition-checks.js';
 import type { DocumentLocation } from './document-session-contracts.js';
 import type { ConstraintBinding } from './validation-contracts.js';
 import { validateModel } from './validation.js';
@@ -140,11 +140,11 @@ export function compareDocumentSnapshots(
       'profile',
       'Compare identical exact profile selections; upgrades require an explicit migration/comparison rule.',
     );
-  if (before.packs.some((pack) => pack.contractVersion !== '1'))
+  if (before.packs.some((pack) => !supportsPackContract(pack.contractVersion)))
     return incompatible(
       'comparison.metamodel-contract',
       'profile',
-      'Only metamodel contract 1 is supported.',
+      'Use a supported module or additive profile contract.',
     );
 
   function prepare(input: SemanticComparisonInput, side: 'before' | 'after') {

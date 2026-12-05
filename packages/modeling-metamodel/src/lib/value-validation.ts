@@ -8,6 +8,7 @@ import type {
 import type {
   Cardinality,
   ComposedModelingProfile,
+  PackReference,
   PropertyDefinition,
   TypeReference,
   ValueDefinition,
@@ -59,8 +60,11 @@ export function propertyValidator(
     definitions: readonly PropertyDefinition[],
     location: ModelDiagnosticLocation,
     provenance: ValidationProvenance,
+    sources?: ReadonlyMap<string, PackReference>,
   ) {
     for (const definition of definitions) {
+      const source = sources?.get(definition.id);
+      const declaredBy = source ? { pack: source } : provenance;
       const path = [...location.path, definition.id];
       if (!Object.hasOwn(values, definition.id)) {
         if (definition.required)
@@ -68,14 +72,14 @@ export function propertyValidator(
             'validation.required-property',
             { ...location, path },
             'Supply this required property; a default proposal does not satisfy presence.',
-            provenance,
+            declaredBy,
           );
       } else
         value(
           values[definition.id],
           definition.value,
           { ...location, path },
-          provenance,
+          declaredBy,
         );
     }
     for (const key of Object.keys(values)) {

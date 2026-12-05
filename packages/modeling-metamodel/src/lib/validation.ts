@@ -6,9 +6,11 @@ import {
   type ModelEntityReference,
   type ModelProperties,
 } from '@anarchitects/modeling-core';
+import { effectiveType } from './additive-profiles.js';
 import { composeModelingProfile, packReference } from './composition.js';
 import type {
   ConstraintReference,
+  PackReference,
   PropertyDefinition,
   RuleReference,
   TypeDefinition,
@@ -199,7 +201,14 @@ export function validateModel(
   const composition = composed.value;
   const check = propertyValidator(model, composition, report);
   const definitions = composition.packs.flatMap((pack) =>
-    pack.types.map((type) => ({ type, pack: packReference(pack) })),
+    pack.types.map((type) => {
+      const propertySources = new Map<string, PackReference>();
+      return {
+        type: effectiveType(composition.packs, pack, type, propertySources),
+        pack: packReference(pack),
+        propertySources,
+      };
+    }),
   );
   const definitionFor = (kind: TypeKind, id: string) =>
     definitions.find(
@@ -219,9 +228,12 @@ export function validateModel(
   function defaults(
     properties: readonly PropertyDefinition[],
     location: ModelDiagnosticLocation,
-    provenance: ValidationProvenance,
+    declaring: ValidationProvenance,
+    sources?: ReadonlyMap<string, PackReference>,
   ) {
     for (const property of properties) {
+      const source = sources?.get(property.id);
+      const provenance = source ? { pack: source } : declaring;
       const nested = { ...location, path: [...location.path, property.id] };
       if (Object.hasOwn(property, 'defaultValue')) {
         const atDefault = { ...nested, path: [...nested.path, 'defaultValue'] };
@@ -265,6 +277,7 @@ export function validateModel(
         ],
       },
       { pack: entry.pack },
+      entry.propertySources,
     );
 
   for (const [collection, kind] of [
@@ -297,6 +310,7 @@ export function validateModel(
         entry.type.properties,
         { ...location, path: [...location.path, 'properties'] },
         provenance,
+        entry.propertySources,
       );
       if (
         entry.type.kind === 'member' &&

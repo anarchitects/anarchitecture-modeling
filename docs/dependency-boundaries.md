@@ -36,14 +36,17 @@ or inspect development-only root Nx tooling as a runtime dependency.
 ## Reviewed runtime provenance
 
 [`runtime-baseline.json`](../tools/boundaries/runtime-baseline.json) records the
-current candidate runtime: **48 source modules, 48 JavaScript modules and 48
+current candidate runtime: **49 source modules, 49 JavaScript modules and 49
 declarations**. Its `acceptedModelingCommit` identifies the original accepted #16
 extraction, not approval of later additions. Issue #77 adds three independently
 authored semantic-comparison modules and metamodel root exports; #84 adds four original authoring modules and extracts the existing session/plan
 engines into two internal modules. Public strict wrappers retain their guarantees;
 the shared engines add a fixed internal admission seam for the authoring path.
-Core, validation, comparison and existing codec runtime remain unchanged. These candidate hashes require owner
-review with the implementation evidence.
+Issue #79 adds one original metamodel module for additive bindings and updates
+the manifest, composition, definition checks, property validation, authoring
+assessment and semantic comparison. Its fixture uses synthetic declarations.
+The candidate hashes cover these changes and their compiler outputs. Owner
+review accompanies the implementation evidence.
 
 The original Archimatrix revision is `b83c78e7a70e1434a6bf9101d7bbf43467becf7f`.
 Its immutable source/JavaScript hashes are retained separately in

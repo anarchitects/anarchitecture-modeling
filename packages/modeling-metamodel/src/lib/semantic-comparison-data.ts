@@ -83,6 +83,10 @@ export const comparisonShapes = {
     contractVersion: atom,
     displayName: atom,
     implementation: atom,
+    additiveProfile: object({
+      targets: list(typePin),
+      properties: list(property),
+    }),
     dimensions: list(atom),
     requires: list(pin),
     conflicts: list(pin),

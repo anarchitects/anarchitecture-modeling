@@ -28,6 +28,11 @@ property through a rename, regeneration and checkpoint reopen. On 5 December
 2026, Johan accepted the existing baseline and receipts as sufficient for this
 fixture under [#81](https://github.com/anarchitects/anarchitecture-modeling/issues/81).
 
+On 5 December 2026, Johan accepted the [additive profile implementation and
+packed consumer proof](additive-profiles.md) for [#79](https://github.com/anarchitects/anarchitecture-modeling/issues/79).
+The candidate reopened the populated contract-1.1 fixture. The 0.0.3 reader
+preserved its source bytes and rejected strict edits.
+
 - Core owns kind-branded identity, model-qualified references, stable member
   ownership, tagged values and separate semantic/view structures. Names,
   collection order and view layout do not define semantic identity.

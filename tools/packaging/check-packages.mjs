@@ -273,6 +273,7 @@ try {
     'lifecycle',
     'semantic-comparison',
     'incremental-authoring',
+    'additive-profiles',
   ];
   for (const name of examples)
     cpSync(

@@ -18,6 +18,13 @@ export function isExactVersion(version: string): boolean {
   );
 }
 
+const ADDITIVE_CONTRACT = '1.1';
+export function supportsPackContract(version: string): boolean {
+  return (
+    version === METAMODEL_CONTRACT_VERSION || version === ADDITIVE_CONTRACT
+  );
+}
+
 export function samePack(a: PackReference, b: PackReference): boolean {
   return (
     a.id === b.id &&
@@ -57,7 +64,7 @@ export function inspectDefinitions(
     if (!reference.id.trim())
       report('invalid-definition', path, 'Pack ID must be nonblank.');
     version(reference.version, `${path}.version`);
-    if (reference.contractVersion !== METAMODEL_CONTRACT_VERSION) {
+    if (!supportsPackContract(reference.contractVersion)) {
       report(
         'incompatible-contract',
         path,
@@ -87,12 +94,23 @@ export function inspectDefinitions(
       );
     }
   }
+  // Every referenced type in an additive declaration must have an explicit module dependency.
+  let requiredModules: readonly PackReference[] | undefined;
   function typeReference(
     reference: TypeReference,
     kind: TypeKind,
     path: string,
   ) {
     pin(reference.pack, path);
+    if (
+      requiredModules &&
+      !requiredModules.some((module) => samePack(module, reference.pack))
+    )
+      report(
+        'incompatible-profile',
+        path,
+        'Declare the referenced module as an exact dependency.',
+      );
     namespaced(reference.id, path);
     const definitions = packs
       .filter((pack) => samePack(pack, reference.pack))
@@ -202,6 +220,72 @@ export function inspectDefinitions(
   );
   for (const pack of packs) {
     const path = `packs.${pack.id}@${pack.version}`;
+    requiredModules = pack.additiveProfile ? pack.requires : undefined;
+    if (
+      (pack.contractVersion === ADDITIVE_CONTRACT) !==
+      (pack.additiveProfile !== undefined)
+    )
+      report(
+        'incompatible-contract',
+        path,
+        'Contract 1.1 requires an additive profile; module packs use contract 1.',
+      );
+    if (pack.additiveProfile) {
+      namespaced(pack.id, path);
+      for (const key of Object.keys(pack.additiveProfile))
+        if (key !== 'targets' && key !== 'properties')
+          report(
+            'invalid-definition',
+            path + '.additiveProfile.' + key,
+            'Unknown additive declaration.',
+          );
+      if (pack.types.length)
+        report(
+          'invalid-definition',
+          path,
+          'An additive pack cannot define new types.',
+        );
+      const { targets, properties: additions } = pack.additiveProfile;
+      if (!targets.length || (!additions.length && !pack.constraints.length))
+        report(
+          'invalid-definition',
+          path,
+          'Supply at least one target and one property or constraint.',
+        );
+      unique(
+        targets.map((t) =>
+          JSON.stringify([
+            t.pack.id,
+            t.pack.version,
+            t.pack.contractVersion,
+            t.kind,
+            t.id,
+          ]),
+        ),
+        path + '.additiveProfile.targets',
+      );
+      unique(
+        pack.requires.map((r) => r.id),
+        path + '.requires',
+      );
+      if (
+        pack.requires.some(
+          (r) => r.contractVersion !== METAMODEL_CONTRACT_VERSION,
+        )
+      )
+        report(
+          'incompatible-profile',
+          path + '.requires',
+          'An additive pack may require only module packs.',
+        );
+      for (const target of targets)
+        typeReference(
+          target,
+          target.kind,
+          path + '.additiveProfile.targets.' + target.id,
+        );
+      properties(additions, path + '.additiveProfile.properties', new Set());
+    }
     unique(pack.dimensions, `${path}.dimensions`);
     if (
       pack.dimensions.some(
@@ -223,6 +307,12 @@ export function inspectDefinitions(
       properties(type.properties, `${typePath}.properties`, new Set());
       for (const reference of type.constraints) {
         pin(reference.pack, typePath);
+        if (reference.pack.contractVersion === ADDITIVE_CONTRACT)
+          report(
+            'incompatible-profile',
+            typePath,
+            'Only the owning additive profile can bind its constraint to a module type.',
+          );
         namespaced(reference.id, typePath);
         const matches = packs
           .filter((candidate) => samePack(candidate, reference.pack))

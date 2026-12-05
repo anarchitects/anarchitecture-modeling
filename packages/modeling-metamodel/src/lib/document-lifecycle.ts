@@ -8,6 +8,7 @@ import {
 } from './document-execution.js';
 import type { GeneratedBaseline } from './change-contracts.js';
 import type {
+  DocumentAssessment,
   DocumentCheckpoint,
   DocumentCommandReceipt,
   DocumentDiagnostic,
@@ -15,7 +16,11 @@ import type {
 } from './document-session-contracts.js';
 
 /** Reconstruct keyed metadata and reversal transitions, never historical whole-model snapshots. */
-export function inspectDocumentLifecycle(checkpoint: DocumentCheckpoint) {
+export function inspectDocumentLifecycle(checkpoint: DocumentCheckpoint): {
+  status: DocumentAssessment['lifecycle'];
+  diagnostics: DocumentDiagnostic[];
+  heads: Map<string, { receipt: DocumentCommandReceipt; active: boolean }>;
+} {
   const diagnostics: DocumentDiagnostic[] = [];
   const heads = new Map<
     string,
@@ -38,7 +43,7 @@ export function inspectDocumentLifecycle(checkpoint: DocumentCheckpoint) {
         ),
     ) ||
     (checkpoint.snapshot.baselines.length > 0 && defaults.length === 0);
-  if (legacy) return { status: 'not-checked' as const, diagnostics, heads };
+  if (legacy) return { status: 'not-checked', diagnostics, heads };
   let baselines: readonly GeneratedBaseline[] = [];
   const planIds = new Set<string>();
   const report = (i: number, message: string) =>
@@ -151,7 +156,7 @@ export function inspectDocumentLifecycle(checkpoint: DocumentCheckpoint) {
       'Active generated baselines must equal the retained coordinated metadata transitions, including undo/redo.',
     );
   return {
-    status: diagnostics.length ? ('invalid' as const) : ('valid' as const),
+    status: diagnostics.length ? 'invalid' : 'valid',
     diagnostics,
     heads,
   };

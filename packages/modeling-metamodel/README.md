@@ -120,6 +120,11 @@ example performs no file I/O or network requests.
 | Undo and redo                | Session commands coordinate semantic changes, views and generated baselines; see the [editing example](../../docs/consumer/examples/lifecycle.mts).                               |
 | Save and reopen              | `encodeDocument` and `decodeDocument` handle a versioned byte representation; your application performs storage.                                                                  |
 
+The [additive profile example](../../docs/consumer/examples/additive-profiles.mts)
+shows the development candidate’s contract 1.1. An independently versioned
+profile contributes a classification, local role reference and constraint to
+two existing types. Use the exact pack pins when reopening the model.
+
 The [consumer guide](../../docs/consumer/README.md) explains these workflows and
 limits. The [API reference](../../docs/consumer/api.md) lists supported imports and
 result types. Use public package-root imports, not internal file paths.

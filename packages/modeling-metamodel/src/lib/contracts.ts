@@ -147,6 +147,11 @@ export type ProfileDimension = (typeof PROFILE_DIMENSIONS)[number];
 /** Data-only manifest; no dynamic loading or executable validators/operators. */
 export interface ModelingPackDefinition extends ModelingPack {
   readonly contractVersion: string;
+  /** Contract 1.1 attaches these declarations and this pack's constraints to existing types. */
+  readonly additiveProfile?: {
+    readonly targets: readonly TypeReference[];
+    readonly properties: readonly PropertyDefinition[];
+  };
   readonly dimensions: readonly ProfileDimension[];
   readonly requires: readonly PackReference[];
   readonly conflicts: readonly PackReference[];

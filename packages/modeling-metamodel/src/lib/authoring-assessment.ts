@@ -220,12 +220,13 @@ export function classifyAuthoring(
       ? cp.snapshot.model[collection].find((e) => e.id === ref?.id)
       : undefined;
     const property = path[4];
+    // resolveAuthoringBinding already verified each selector's exact defining module.
+    // Property diagnostics can identify an additive pack bound to that type.
     const selector = selected.policy.allowMissing.find(
       (s) =>
         s.type.kind === ref?.kind &&
         s.type.id === entity?.type &&
-        s.property === property &&
-        equalData(s.type.pack, d.provenance?.pack),
+        s.property === property,
     );
     // Inspect actual absence and exact top-level location, not merely the code.
     if (
