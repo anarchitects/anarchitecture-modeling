@@ -1,0 +1,163 @@
+[
+  {
+    "id": "known-envelope",
+    "op": "decodeDocument",
+    "args": [
+      {
+        "$ref": "/data/emptyEnvelopeHex"
+      },
+      {
+        "$ref": "/data/context"
+      }
+    ],
+    "expect": {
+      "/status": "decoded",
+      "/classification": "valid",
+      "/source": {
+        "$ref": "/data/emptyEnvelopeHex"
+      },
+      "/checkpoint": {
+        "$ref": "/data/checkpoint",
+        "snapshot": {
+          "$ref": "/data/snapshot",
+          "model": {
+            "$ref": "/data/model",
+            "elements": []
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "future-envelope",
+    "op": "decodeDocument",
+    "args": [
+      "7b22666f726d6174223a2261726368696d61747269782d646f63756d656e74222c22656e76656c6f706556657273696f6e223a327d",
+      {
+        "$ref": "/data/context"
+      }
+    ],
+    "expect": {
+      "/status": "not-decoded",
+      "/reason": "unsupported-format",
+      "/source": "7b22666f726d6174223a2261726368696d61747269782d646f63756d656e74222c22656e76656c6f706556657273696f6e223a327d",
+      "/diagnostics/0/code": "codec.unsupported-format",
+      "/diagnostics/0/path": ["envelopeVersion"]
+    },
+    "absent": ["/checkpoint", "/diagnostics/1"]
+  },
+  {
+    "id": "unsafe-envelope",
+    "op": "decodeDocument",
+    "args": [
+      "7b22666f726d6174223a2261726368696d61747269782d646f63756d656e74222c22656e76656c6f706556657273696f6e223a393030373139393235343734303939327d",
+      {
+        "$ref": "/data/context"
+      }
+    ],
+    "expect": {
+      "/status": "not-decoded",
+      "/reason": "corrupt",
+      "/source": "7b22666f726d6174223a2261726368696d61747269782d646f63756d656e74222c22656e76656c6f706556657273696f6e223a393030373139393235343734303939327d",
+      "/diagnostics/0/code": "codec.number",
+      "/diagnostics/0/path": ["envelopeVersion"]
+    },
+    "absent": ["/checkpoint", "/diagnostics/1"]
+  },
+  {
+    "id": "future-model",
+    "op": "decodeDocument",
+    "args": [
+      "7b22666f726d6174223a2261726368696d61747269782d646f63756d656e74222c22656e76656c6f706556657273696f6e223a312c22636865636b706f696e74223a7b22736e617073686f74223a7b226d6f64656c223a7b22666f726d617456657273696f6e223a337d7d7d7d",
+      {
+        "$ref": "/data/context"
+      }
+    ],
+    "expect": {
+      "/status": "not-decoded",
+      "/reason": "unsupported-format",
+      "/source": "7b22666f726d6174223a2261726368696d61747269782d646f63756d656e74222c22656e76656c6f706556657273696f6e223a312c22636865636b706f696e74223a7b22736e617073686f74223a7b226d6f64656c223a7b22666f726d617456657273696f6e223a337d7d7d7d",
+      "/diagnostics/0/code": "codec.unsupported-format",
+      "/diagnostics/0/path": [
+        "checkpoint",
+        "snapshot",
+        "model",
+        "formatVersion"
+      ]
+    },
+    "absent": ["/checkpoint", "/diagnostics/1"]
+  },
+  {
+    "id": "invalid-utf8",
+    "op": "decodeDocument",
+    "args": [
+      "ff00",
+      {
+        "$ref": "/data/context"
+      }
+    ],
+    "expect": {
+      "/status": "not-decoded",
+      "/reason": "corrupt",
+      "/source": "ff00",
+      "/diagnostics/0/code": "codec.utf8",
+      "/diagnostics/0/path": [0]
+    },
+    "absent": ["/checkpoint", "/diagnostics/1"]
+  },
+  {
+    "id": "byte-limit",
+    "op": "decodeDocument",
+    "args": [
+      "7b7d",
+      {
+        "$ref": "/data/context"
+      },
+      {
+        "maxBytes": 1
+      }
+    ],
+    "expect": {
+      "/status": "not-decoded",
+      "/reason": "resource-limit",
+      "/source": "7b7d",
+      "/diagnostics/0/code": "codec.limit",
+      "/diagnostics/0/path": []
+    },
+    "absent": ["/checkpoint", "/diagnostics/1"]
+  },
+  {
+    "id": "negative-zero",
+    "op": "decodeDocument",
+    "args": [
+      "7b22666f726d6174223a2261726368696d61747269782d646f63756d656e74222c22656e76656c6f706556657273696f6e223a2d307d",
+      {
+        "$ref": "/data/context"
+      }
+    ],
+    "expect": {
+      "/status": "not-decoded",
+      "/reason": "corrupt",
+      "/source": "7b22666f726d6174223a2261726368696d61747269782d646f63756d656e74222c22656e76656c6f706556657273696f6e223a2d307d",
+      "/diagnostics/0/code": "codec.number",
+      "/diagnostics/0/path": ["envelopeVersion"]
+    }
+  },
+  {
+    "id": "rounded-decimal",
+    "op": "decodeDocument",
+    "args": [
+      "7b22666f726d6174223a2261726368696d61747269782d646f63756d656e74222c22656e76656c6f706556657273696f6e223a312e303030303030303030303030303030317d",
+      {
+        "$ref": "/data/context"
+      }
+    ],
+    "expect": {
+      "/status": "not-decoded",
+      "/reason": "corrupt",
+      "/source": "7b22666f726d6174223a2261726368696d61747269782d646f63756d656e74222c22656e76656c6f706556657273696f6e223a312e303030303030303030303030303030317d",
+      "/diagnostics/0/code": "codec.number",
+      "/diagnostics/0/path": ["envelopeVersion"]
+    }
+  }
+]

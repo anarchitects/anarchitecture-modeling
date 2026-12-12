@@ -1,0 +1,239 @@
+[
+  {
+    "id": "stable-ids",
+    "op": "compareDocumentSnapshots",
+    "args": [
+      {
+        "contractVersion": "1",
+        "scope": "semantic-model",
+        "before": {
+          "$ref": "/data/comparison"
+        },
+        "after": {
+          "$ref": "/data/comparison",
+          "snapshot": {
+            "$ref": "/data/snapshot",
+            "model": {
+              "$ref": "/data/model",
+              "revision": "00042",
+              "elements": [
+                {
+                  "$ref": "/data/other"
+                },
+                {
+                  "$ref": "/data/item"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "/status": "equivalent",
+      "/coverage/status": "complete",
+      "/differences": [],
+      "/diagnostics": [],
+      "/before/revision": "0",
+      "/after/revision": "00042"
+    }
+  },
+  {
+    "id": "ordered-values",
+    "op": "compareDocumentSnapshots",
+    "args": [
+      {
+        "contractVersion": "1",
+        "scope": "semantic-model",
+        "before": {
+          "$ref": "/data/comparison"
+        },
+        "after": {
+          "$ref": "/data/comparison",
+          "snapshot": {
+            "$ref": "/data/snapshot",
+            "model": {
+              "$ref": "/data/model",
+              "elements": [
+                {
+                  "$ref": "/data/item",
+                  "properties": {
+                    "$ref": "/data/properties",
+                    "sample:order": {
+                      "kind": "list",
+                      "items": [
+                        {
+                          "kind": "scalar",
+                          "value": "a"
+                        },
+                        {
+                          "kind": "scalar",
+                          "value": "b"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$ref": "/data/other"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "expect": {
+      "/status": "different",
+      "/coverage/status": "complete",
+      "/diagnostics": [],
+      "/differences": [
+        {
+          "kind": "changed",
+          "location": {
+            "modelId": "sample",
+            "section": "model",
+            "path": ["elements", "a", "properties", "sample:order"]
+          },
+          "before": {
+            "kind": "list",
+            "items": [
+              {
+                "kind": "scalar",
+                "value": "b"
+              },
+              {
+                "kind": "scalar",
+                "value": "a"
+              }
+            ]
+          },
+          "after": {
+            "kind": "list",
+            "items": [
+              {
+                "kind": "scalar",
+                "value": "a"
+              },
+              {
+                "kind": "scalar",
+                "value": "b"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "identically-invalid",
+    "op": "compareDocumentSnapshots",
+    "args": [
+      {
+        "contractVersion": "1",
+        "scope": "semantic-model",
+        "before": {
+          "$ref": "/data/comparison",
+          "snapshot": {
+            "$ref": "/data/incomplete/snapshot"
+          }
+        },
+        "after": {
+          "$ref": "/data/comparison",
+          "snapshot": {
+            "$ref": "/data/incomplete/snapshot"
+          }
+        }
+      }
+    ],
+    "expect": {
+      "/status": "incomplete",
+      "/coverage/status": "not-run",
+      "/differences": [],
+      "/diagnostics/0/side": "after",
+      "/diagnostics/0/code": "validation.required-property",
+      "/diagnostics/0/location/path": [
+        "elements",
+        "a",
+        "properties",
+        "sample:title"
+      ],
+      "/diagnostics/1/side": "before",
+      "/diagnostics/1/code": "validation.required-property",
+      "/diagnostics/1/location/path": [
+        "elements",
+        "a",
+        "properties",
+        "sample:title"
+      ]
+    },
+    "absent": ["/diagnostics/2"]
+  },
+  {
+    "id": "opaque-extension",
+    "op": "compareDocumentSnapshots",
+    "args": [
+      {
+        "contractVersion": "1",
+        "scope": "semantic-model",
+        "before": {
+          "$ref": "/data/comparison",
+          "snapshot": {
+            "$ref": "/data/snapshot",
+            "extensions": [
+              {
+                "$ref": "/data/extension"
+              }
+            ]
+          }
+        },
+        "after": {
+          "$ref": "/data/comparison",
+          "snapshot": {
+            "$ref": "/data/snapshot",
+            "extensions": [
+              {
+                "$ref": "/data/extension"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "expect": {
+      "/status": "incomplete",
+      "/coverage/status": "partial",
+      "/differences": [],
+      "/diagnostics/0/side": "after",
+      "/diagnostics/0/code": "comparison.unsupported-extension",
+      "/diagnostics/0/location/path": ["corpus", "1", "sample:note", "1"],
+      "/diagnostics/1/side": "before",
+      "/diagnostics/1/code": "comparison.unsupported-extension",
+      "/diagnostics/1/location/path": ["corpus", "1", "sample:note", "1"]
+    },
+    "absent": ["/diagnostics/2"]
+  },
+  {
+    "id": "unknown-contract",
+    "op": "compareDocumentSnapshots",
+    "args": [
+      {
+        "contractVersion": "2",
+        "scope": "semantic-model",
+        "before": {
+          "$ref": "/data/comparison"
+        },
+        "after": {
+          "$ref": "/data/comparison"
+        }
+      }
+    ],
+    "expect": {
+      "/status": "incompatible",
+      "/coverage/status": "not-run",
+      "/differences": [],
+      "/diagnostics/0/code": "comparison.contract",
+      "/diagnostics/0/location/path": []
+    }
+  }
+]

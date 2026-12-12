@@ -1,0 +1,187 @@
+[
+  {
+    "id": "exact-id",
+    "op": "createElementId",
+    "args": [" é/01 "],
+    "expect": {
+      "": " é/01 "
+    }
+  },
+  {
+    "id": "blank-id",
+    "op": "createElementId",
+    "args": [" \t"],
+    "throws": {
+      "name": "Error",
+      "message": "element identity must be non-empty."
+    }
+  },
+  {
+    "id": "opaque-revision",
+    "op": "createModelRevision",
+    "args": ["00042"],
+    "expect": {
+      "": "00042"
+    }
+  },
+  {
+    "id": "typed-pack",
+    "op": "composeModelingProfile",
+    "args": [
+      {
+        "$ref": "/data/profile"
+      },
+      [
+        {
+          "$ref": "/data/pack"
+        }
+      ]
+    ],
+    "expect": {
+      "/ok": true,
+      "/value/packs/0/types/0/properties": {
+        "$ref": "/data/typedProperties"
+      }
+    }
+  },
+  {
+    "id": "wrong-pack-version",
+    "op": "composeModelingProfile",
+    "args": [
+      {
+        "$ref": "/data/profile"
+      },
+      [
+        {
+          "$ref": "/data/pack",
+          "version": "2"
+        }
+      ]
+    ],
+    "expect": {
+      "/ok": false,
+      "/diagnostics/0/code": "missing-pack",
+      "/diagnostics/0/path": "profile.selections.method"
+    }
+  },
+  {
+    "id": "registered",
+    "op": "inspectExtensionSupport",
+    "args": [
+      {
+        "$ref": "/data/extension"
+      },
+      {
+        "$ref": "/results/typed-pack/value"
+      }
+    ],
+    "expect": {
+      "/status": "supported",
+      "/semanticValidation": "not-performed",
+      "/envelope": {
+        "$ref": "/data/extension"
+      }
+    }
+  },
+  {
+    "id": "unregistered",
+    "op": "inspectExtensionSupport",
+    "args": [
+      {
+        "$ref": "/data/extension",
+        "extension": {
+          "id": "sample:note",
+          "version": "2"
+        }
+      },
+      {
+        "$ref": "/results/typed-pack/value"
+      }
+    ],
+    "expect": {
+      "/status": "unsupported",
+      "/semanticValidation": "not-performed",
+      "/envelope": {
+        "$ref": "/data/extension",
+        "extension": {
+          "id": "sample:note",
+          "version": "2"
+        }
+      }
+    }
+  },
+  {
+    "id": "compose-additive",
+    "op": "composeModelingProfile",
+    "args": [
+      {
+        "$ref": "/data/profile",
+        "selections": [
+          {
+            "dimension": "method",
+            "pack": {
+              "$ref": "/data/pin"
+            }
+          },
+          {
+            "dimension": "provenance",
+            "pack": {
+              "$ref": "/data/addonPin"
+            }
+          }
+        ]
+      },
+      [
+        {
+          "$ref": "/data/pack"
+        },
+        {
+          "$ref": "/data/addon"
+        }
+      ]
+    ],
+    "expect": {
+      "/ok": true
+    }
+  },
+  {
+    "id": "bound-property",
+    "op": "resolveTypeDefinition",
+    "args": [
+      {
+        "$ref": "/results/compose-additive/value"
+      },
+      {
+        "$ref": "/data/itemType"
+      }
+    ],
+    "expect": {
+      "/ok": true,
+      "/value/id": "sample:item",
+      "/value/properties/3": {
+        "$ref": "/data/reviewProperty"
+      }
+    }
+  },
+  {
+    "id": "wrong-type-pin",
+    "op": "resolveTypeDefinition",
+    "args": [
+      {
+        "$ref": "/results/compose-additive/value"
+      },
+      {
+        "$ref": "/data/itemType",
+        "pack": {
+          "$ref": "/data/pin",
+          "version": "2"
+        }
+      }
+    ],
+    "expect": {
+      "/ok": false,
+      "/diagnostics/0/code": "missing-definition",
+      "/diagnostics/0/path": "types.element.sample:item"
+    }
+  }
+]

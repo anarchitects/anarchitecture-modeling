@@ -1,0 +1,10 @@
+[
+  {
+    "id": "deliberately-wrong-identity",
+    "op": "createElementId",
+    "args": ["001"],
+    "expect": {
+      "": "1"
+    }
+  }
+]
