@@ -1,5 +1,8 @@
 # Proof migration and historical traceability
 
+For Rust transition fixtures under [#100](https://github.com/anarchitects/anarchitecture-modeling/issues/100),
+use the [pinned TypeScript source and published package references](typescript-conformance-reference.md).
+
 Implementation record for [Modeling #13](https://github.com/anarchitects/anarchitecture-modeling/issues/13),
 17 November 2026. Source: **Archimatrix `b83c78e7a70e1434a6bf9101d7bbf43467becf7f`**.
 This follows the accepted [#11 boundary](../extraction-boundary.md),
