@@ -6,6 +6,17 @@ export const packages = {
   'modeling-metamodel': {
     root: 'packages/modeling-metamodel',
     type: 'metamodel',
+    dependencies: ['modeling-core'],
+  },
+};
+
+const cargoTargets = ['cargo-build', 'cargo-build-release', 'cargo-test'];
+const projects = {
+  ...packages,
+  'rust-modeling-core': {
+    root: 'crates/modeling-core',
+    type: 'core',
+    targets: cargoTargets,
   },
 };
 
@@ -15,19 +26,8 @@ export function checkProjectGraph(graph) {
   if (!graph?.nodes || !graph?.dependencies)
     throw new Error('Invalid Nx project graph');
   const errors = [];
-  if (
-    graph.nodes['modeling-metamodel'] &&
-    (!graph.nodes['modeling-core'] ||
-      !graph.dependencies['modeling-metamodel']?.some(
-        (edge) => edge.target === 'modeling-core',
-      ))
-  ) {
-    errors.push(
-      'modeling-metamodel must resolve its workspace dependency on modeling-core',
-    );
-  }
   for (const [name, node] of Object.entries(graph.nodes)) {
-    const expected = packages[name];
+    const expected = projects[name];
     if (!expected) {
       errors.push(
         `Unexpected project ${name}: review its boundary before admission`,
@@ -48,24 +48,32 @@ export function checkProjectGraph(graph) {
     ) {
       errors.push(`${name}: expected one reviewed lifecycle tag`);
     }
-    for (const target of ['build', 'test', 'lint', 'typecheck']) {
+    for (const target of expected.targets ?? [
+      'build',
+      'test',
+      'lint',
+      'typecheck',
+    ]) {
       const resolved = data.targets?.[target];
       if (!resolved) errors.push(`${name}: missing resolved ${target} target`);
       else if (resolved.cache !== true || !resolved.inputs?.length) {
         errors.push(`${name}:${target}: declare cache eligibility and inputs`);
       }
-    }
-    if (!data.targets?.build?.outputs?.length)
-      errors.push(`${name}: build needs restorable outputs`);
-    for (const dependency of graph.dependencies[name] ?? []) {
       if (
-        graph.nodes[dependency.target] &&
-        !(
-          name === 'modeling-metamodel' && dependency.target === 'modeling-core'
-        )
-      ) {
-        errors.push(`Forbidden dependency ${name} -> ${dependency.target}`);
-      }
+        ['build', 'cargo-build', 'cargo-build-release'].includes(target) &&
+        !resolved?.outputs?.length
+      )
+        errors.push(`${name}:${target}: build needs restorable outputs`);
+    }
+    const required = expected.dependencies ?? [];
+    const actual = (graph.dependencies[name] ?? []).map((edge) => edge.target);
+    for (const target of required) {
+      if (!graph.nodes[target] || !actual.includes(target))
+        errors.push(`${name}: missing workspace dependency on ${target}`);
+    }
+    for (const target of actual) {
+      if (graph.nodes[target] && !required.includes(target))
+        errors.push(`Forbidden dependency ${name} -> ${target}`);
     }
   }
   if (errors.length) throw new Error(errors.join('\n'));
@@ -78,7 +86,7 @@ if (
 ) {
   const { graph } = JSON.parse(readFileSync(process.argv[2], 'utf8'));
   const projects = checkProjectGraph(graph);
-  for (const name of projects) {
+  for (const name of projects.filter((name) => Object.hasOwn(packages, name))) {
     const manifest = JSON.parse(
       readFileSync(`${graph.nodes[name].data.root}/package.json`, 'utf8'),
     );
