@@ -16,6 +16,10 @@ export default [
   {
     files: ['**/*.{ts,tsx,js,jsx,mts,mjs,cts,cjs}'],
     rules: {
+      // Preserve the ESLint 9 recommended rule set across the v10 migration.
+      'no-unassigned-vars': 'off',
+      'no-useless-assignment': 'off',
+      'preserve-caught-error': 'off',
       '@nx/enforce-module-boundaries': [
         'error',
         {
@@ -38,6 +42,7 @@ export default [
   },
   // Adapted from Archimatrix's accepted runtime boundary; tests/config may use tooling.
   {
+    basePath: import.meta.dirname,
     files: [
       'packages/modeling-{core,metamodel}/src/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}',
     ],
@@ -78,6 +83,7 @@ export default [
     },
   },
   {
+    basePath: import.meta.dirname,
     files: [
       'packages/modeling-metamodel/src/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}',
     ],
