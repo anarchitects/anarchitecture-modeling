@@ -69,14 +69,21 @@
     "targetVersion": "latest",
     "confirmedPackageUpdates": true,
     "runningMigrations": [
-      "24-1-0-replace-powerpack-conformance"
+      "update-24-1-0-replace-babel-class-properties-loose"
     ],
     "completedMigrations": {
       "24-1-0-replace-powerpack-conformance": {
         "type": "successful",
         "name": "24-1-0-replace-powerpack-conformance",
         "changedFiles": [],
-        "ref": "36e645704fbf9d40fd94d4e60a42a259c740f185",
+        "ref": "bc54706f997a83eee872df20f51cdded206fa0af",
+        "nextSteps": []
+      },
+      "update-24-1-0-replace-babel-class-properties-loose": {
+        "type": "successful",
+        "name": "update-24-1-0-replace-babel-class-properties-loose",
+        "changedFiles": [],
+        "ref": "f1fc8a186263d25f8f7b84c7e74d534c643bd980",
         "nextSteps": []
       }
     }
