@@ -69,7 +69,7 @@
     "targetVersion": "latest",
     "confirmedPackageUpdates": true,
     "runningMigrations": [
-      "update-24-1-0-add-bun-deploy-output-cache-inputs"
+      "update-24-1-0-add-directive-checks-rule"
     ],
     "completedMigrations": {
       "24-1-0-replace-powerpack-conformance": {
@@ -104,7 +104,14 @@
         "type": "successful",
         "name": "update-24-1-0-add-bun-deploy-output-cache-inputs",
         "changedFiles": [],
-        "ref": "9f1c75c009f3439529e88f139e34c52425d28945",
+        "ref": "79d6ccd753d1cf3b1d555aad905263f1f0782006",
+        "nextSteps": []
+      },
+      "update-24-1-0-add-directive-checks-rule": {
+        "type": "successful",
+        "name": "update-24-1-0-add-directive-checks-rule",
+        "changedFiles": [],
+        "ref": "9e7a86df2bfb69fbe918da591072ac5ef1df15b6",
         "nextSteps": []
       }
     }
