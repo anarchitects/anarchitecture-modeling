@@ -1,0 +1,23 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "rust-modeling-metamodel",
+  "projectType": "library",
+  "tags": [
+    "scope:foundation",
+    "type:metamodel",
+    "language:rust",
+    "lifecycle:unreleased"
+  ],
+  "implicitDependencies": ["rust-modeling-core"],
+  "targets": {
+    "cargo-build": {
+      "command": "sh tools/cargo/native.sh build modeling-metamodel dev"
+    },
+    "cargo-test": {
+      "command": "sh tools/cargo/native.sh test modeling-metamodel test"
+    },
+    "cargo-build-release": {
+      "command": "sh tools/cargo/native.sh build modeling-metamodel release"
+    }
+  }
+}

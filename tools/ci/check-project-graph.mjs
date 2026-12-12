@@ -18,6 +18,12 @@ const projects = {
     type: 'core',
     targets: cargoTargets,
   },
+  'rust-modeling-metamodel': {
+    root: 'crates/modeling-metamodel',
+    type: 'metamodel',
+    dependencies: ['rust-modeling-core'],
+    targets: cargoTargets,
+  },
 };
 
 // Check the resolved graph, including plugin-inferred targets. Missing packages
