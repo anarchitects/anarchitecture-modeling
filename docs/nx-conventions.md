@@ -10,6 +10,8 @@ credential checks, hosted-probe scope and the measured decision to retain one ru
 Johan accepts the outcome. PWG's parallel Meta #56 review
 retains its registration/distribution scope.
 
+The [explicit Cargo workspace](proofs/explicit-cargo-workspace.md) extends this TypeScript baseline with two native projects and a Node binding fixture.
+
 ## Package identities and boundaries
 
 Preserve the source manifests' Nx names, npm identities and tags:

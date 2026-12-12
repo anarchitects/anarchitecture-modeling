@@ -1,0 +1,17 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "node-binding-reference",
+  "projectType": "application",
+  "tags": ["scope:foundation", "type:binding-fixture", "lifecycle:unreleased"],
+  "implicitDependencies": ["rust-modeling-metamodel"],
+  "targets": {
+    "binding-check": {
+      "command": "node fixtures/node-binding-reference/probe.mjs",
+      "dependsOn": [
+        { "projects": ["rust-modeling-metamodel"], "target": "cargo-build" }
+      ],
+      "cache": false,
+      "outputs": []
+    }
+  }
+}
