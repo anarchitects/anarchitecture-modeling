@@ -69,7 +69,7 @@
     "targetVersion": "latest",
     "confirmedPackageUpdates": true,
     "runningMigrations": [
-      "update-24-1-0-add-verdaccio-jwt-security"
+      "update-24-1-0-add-bun-prune-lockfile-cache-config"
     ],
     "completedMigrations": {
       "24-1-0-replace-powerpack-conformance": {
@@ -90,7 +90,14 @@
         "type": "successful",
         "name": "update-24-1-0-add-verdaccio-jwt-security",
         "changedFiles": [],
-        "ref": "18f48f45bc6296f12c0c09189d500575cfff7169",
+        "ref": "31d48ccd8cdde765734c4255dfc4da861d9afc43",
+        "nextSteps": []
+      },
+      "update-24-1-0-add-bun-prune-lockfile-cache-config": {
+        "type": "successful",
+        "name": "update-24-1-0-add-bun-prune-lockfile-cache-config",
+        "changedFiles": [],
+        "ref": "42e994b1e089bd26b82edd44e50de1de76c47380",
         "nextSteps": []
       }
     }
