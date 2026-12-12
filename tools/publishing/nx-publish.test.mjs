@@ -92,6 +92,18 @@ test(
         context.histories,
         context.publishNames,
       );
+      for (const name of context.publishNames) {
+        const { targets } = JSON.parse(
+          readFileSync(join(workspace, 'projects', name, 'project.json')),
+        );
+        for (const target of [
+          'publication-preflight',
+          'nx-release-publish',
+          'verify-published',
+        ]) {
+          assert.equal(targets[target].cache, false, name + ':' + target);
+        }
+      }
       const bin = join(context.directory, 'bin');
       mkdirSync(bin);
       const events = join(context.directory, 'events');
