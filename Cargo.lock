@@ -5,3 +5,10 @@ version = 4
 [[package]]
 name = "modeling-core"
 version = "0.0.0"
+
+[[package]]
+name = "modeling-metamodel"
+version = "0.0.0"
+dependencies = [
+ "modeling-core",
+]

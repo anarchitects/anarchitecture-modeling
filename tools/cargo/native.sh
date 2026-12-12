@@ -41,13 +41,16 @@ fi
 action=$1
 crate=$2
 profile=$3
-case "$crate" in modeling-core) ;; *) exit 2 ;; esac
+case "$crate" in modeling-core|modeling-metamodel) ;; *) exit 2 ;; esac
 case "$action/$profile" in build/dev|build/release|test/test) ;; *) exit 2 ;; esac
 # A cache miss for a changed SDK or toolchain must not reuse Cargo fingerprints
 # or linked objects from the old environment.
 work="$root/tmp/cargo/$crate/$host/$profile/$action/${NX_TASK_HASH:-direct}"
 set -- "$action" --frozen --manifest-path "$root/Cargo.toml" --package "$crate" \
   --profile "$profile" --target "$host" --target-dir "$work"
+if [ "$action" = build ] && [ "$crate" = modeling-metamodel ]; then
+  set -- "$@" --lib --example binding_probe
+fi
 native cargo --config "$root/.cargo/config.toml" "$@"
 if [ "$action" = build ]; then
   directory=debug
@@ -57,4 +60,7 @@ if [ "$action" = build ]; then
   mkdir -p "$output"
   library=lib$(printf '%s' "$crate" | tr '-' '_').rlib
   cp "$compiled/$library" "$output/$library"
+  if [ "$crate" = modeling-metamodel ]; then
+    cp "$compiled/examples/binding_probe" "$output/binding_probe"
+  fi
 fi
