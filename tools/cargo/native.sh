@@ -1,0 +1,60 @@
+#!/bin/sh
+# Nx calls this from the workspace root. Cargo remains directly usable.
+set -eu
+root=$(pwd -P)
+pin=$(sed -n 's/^channel = "\([^"]*\)"$/\1/p' rust-toolchain.toml)
+rust_bin=$(dirname "$(command -v rustc)")
+cargo_bin=$(dirname "$(command -v cargo)")
+# Start outside the checkout so ancestor and user Cargo configs cannot override
+# the tracked config. The workspace has only path dependencies.
+cargo_home=$(mktemp -d)
+trap 'rm -rf "$cargo_home"' EXIT
+cd /
+native() {
+  env -i HOME="$HOME" PATH="$rust_bin:$cargo_bin:/usr/bin:/bin" \
+    RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" RUSTUP_TOOLCHAIN="$pin" \
+    CARGO_HOME="$cargo_home" "$@"
+}
+compiler=$(native rustc -vV)
+cargo_version=$(native cargo -vV)
+if ! printf '%s\n' "$compiler" | grep -Fxq "release: $pin" ||
+   ! printf '%s\n' "$cargo_version" | grep -Fxq "release: $pin"; then
+  echo "Expected rustc and cargo $pin" >&2
+  exit 1
+fi
+host=$(printf '%s\n' "$compiler" | sed -n 's/^host: //p')
+if [ "$1" = fingerprint ]; then
+  # Native debug artifacts can embed the checkout and toolchain paths.
+  printf '%s\n' "$root" "$rust_bin" "$cargo_bin" "$compiler" "$cargo_version"
+  native rustc --print sysroot
+  native cc --version
+  if [ "$(uname -s)" = Darwin ]; then
+    native xcrun --show-sdk-path
+    native xcrun --show-sdk-version
+    native ld -version_details
+  else
+    native ld --version
+  fi
+  exit 0
+fi
+[ "$#" -eq 3 ] || exit 2
+action=$1
+crate=$2
+profile=$3
+case "$crate" in modeling-core) ;; *) exit 2 ;; esac
+case "$action/$profile" in build/dev|build/release|test/test) ;; *) exit 2 ;; esac
+# A cache miss for a changed SDK or toolchain must not reuse Cargo fingerprints
+# or linked objects from the old environment.
+work="$root/tmp/cargo/$crate/$host/$profile/$action/${NX_TASK_HASH:-direct}"
+set -- "$action" --frozen --manifest-path "$root/Cargo.toml" --package "$crate" \
+  --profile "$profile" --target "$host" --target-dir "$work"
+native cargo --config "$root/.cargo/config.toml" "$@"
+if [ "$action" = build ]; then
+  directory=debug
+  if [ "$profile" = release ]; then directory=release; fi
+  compiled="$work/$host/$directory"
+  output="$root/crates/$crate/dist/native/$profile"
+  mkdir -p "$output"
+  library=lib$(printf '%s' "$crate" | tr '-' '_').rlib
+  cp "$compiled/$library" "$output/$library"
+fi

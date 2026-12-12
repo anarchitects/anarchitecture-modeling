@@ -52,3 +52,6 @@ vitest.config.*.timestamp*
 # TypeScript/Vitest task outputs
 *.tsbuildinfo
 test-output
+
+# Native Cargo output from direct workspace commands
+/target/

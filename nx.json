@@ -45,6 +45,16 @@
     }
   },
   "namedInputs": {
+    "cargoSources": [
+      "{projectRoot}/**/*",
+      "!{projectRoot}/dist/**/*",
+      "{workspaceRoot}/Cargo.toml",
+      "{workspaceRoot}/Cargo.lock",
+      "{workspaceRoot}/rust-toolchain.toml",
+      "{workspaceRoot}/.cargo/config.toml",
+      "{workspaceRoot}/tools/cargo/**/*",
+      "{workspaceRoot}/nx.json"
+    ],
     "default": [
       "{projectRoot}/**/*",
       "sharedGlobals",
@@ -74,6 +84,36 @@
     ]
   },
   "targetDefaults": {
+    "cargo-build": {
+      "cache": true,
+      "dependsOn": ["^cargo-build"],
+      "inputs": [
+        "cargoSources",
+        "^cargoSources",
+        { "runtime": "sh tools/cargo/native.sh fingerprint" }
+      ],
+      "outputs": ["{projectRoot}/dist/native/dev"]
+    },
+    "cargo-build-release": {
+      "cache": true,
+      "dependsOn": ["^cargo-build-release"],
+      "inputs": [
+        "cargoSources",
+        "^cargoSources",
+        { "runtime": "sh tools/cargo/native.sh fingerprint" }
+      ],
+      "outputs": ["{projectRoot}/dist/native/release"]
+    },
+    "cargo-test": {
+      "cache": true,
+      "dependsOn": ["^cargo-build"],
+      "inputs": [
+        "cargoSources",
+        "^cargoSources",
+        { "runtime": "sh tools/cargo/native.sh fingerprint" }
+      ],
+      "outputs": []
+    },
     "build": {
       "cache": true,
       "inputs": ["default", "^default"],
