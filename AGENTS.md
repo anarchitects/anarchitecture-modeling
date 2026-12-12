@@ -37,6 +37,27 @@ does not waive accepted governance or the preflight below.
 
 ## Mandatory governance preflight
 
+Before any substantive work listed above, authorized maintainers and their agents
+must invoke the centrally installed `anarchitects-architecture-preflight` Skill
+through the selected client's verified mechanism. For clients verified to load
+user-level Skills from `~/.agents/skills/`, the entry point is
+`~/.agents/skills/anarchitects-architecture-preflight/SKILL.md`. Use the approved
+immutable revision and verify the installed bundle against the central
+installation record. Installation, updates and client validation belong centrally.
+
+Use the Skill in **complete-review mode** with sections A–E below. Read every
+Meta and Modeling Foundation ADR across all statuses, then apply the local
+ownership, package-boundary and execution rules to the task. Complete this
+review before a task-specific skill starts substantive work. Selective review
+requires a separately accepted transition for this repository and scope.
+
+If the Skill is missing, incompatible, or its revision or invocation cannot be
+verified, perform the same authorized complete review manually using A–E. If
+mandatory evidence or authority is unavailable, stop the dependent work and
+identify the missing check and its owner. External contributors follow the
+[public contribution baseline](#public-contribution-baseline-and-private-source-access);
+authorized maintainers retain responsibility for private governance review.
+
 ### A. Retrieve current Meta governance
 
 Authorized maintainers and their agents must resolve the **current default branch
