@@ -58,4 +58,4 @@ The [Nx inputs](../../nx.json) cover the project and its dependencies, the works
 
 On macOS ARM64, Cargo metadata resolved exactly two unpublished workspace members and one path edge. Direct build and test passed with Node and Nx absent from the execution path. The resolved Nx graph contained five projects. Both native profiles built, both boundary doctests passed, and the Node fixture executed the staged dev binary. The existing uncached package check verified both npm archives, their public ESM entries and declarations, and all five shipped consumer examples.
 
-These checks cover the native host and the explicit Nx route. [#110](https://github.com/anarchitects/anarchitecture-modeling/issues/110) owns the controlled affected-selection, cache restoration, concurrent execution and CI experiments. The configuration introduces no Rust plugin or publication target.
+For pinned affected comparisons, cache restoration, concurrent builds, boundary-rule outcomes and CI coverage, see the [Nx/Cargo verification evidence](nx-cargo-verification.md).
