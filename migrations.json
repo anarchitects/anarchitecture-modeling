@@ -69,7 +69,7 @@
     "targetVersion": "latest",
     "confirmedPackageUpdates": true,
     "runningMigrations": [
-      "update-24-1-0-add-bun-prune-lockfile-cache-config"
+      "update-24-1-0-add-bun-deploy-output-cache-inputs"
     ],
     "completedMigrations": {
       "24-1-0-replace-powerpack-conformance": {
@@ -97,7 +97,14 @@
         "type": "successful",
         "name": "update-24-1-0-add-bun-prune-lockfile-cache-config",
         "changedFiles": [],
-        "ref": "42e994b1e089bd26b82edd44e50de1de76c47380",
+        "ref": "74ccdc8556560f160eb40b9b8aba3844a79a1190",
+        "nextSteps": []
+      },
+      "update-24-1-0-add-bun-deploy-output-cache-inputs": {
+        "type": "successful",
+        "name": "update-24-1-0-add-bun-deploy-output-cache-inputs",
+        "changedFiles": [],
+        "ref": "9f1c75c009f3439529e88f139e34c52425d28945",
         "nextSteps": []
       }
     }
