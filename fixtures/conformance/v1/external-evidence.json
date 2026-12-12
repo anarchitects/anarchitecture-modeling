@@ -1,0 +1,387 @@
+[
+  {
+    "id": "inclusive-age",
+    "op": "assessDocument",
+    "args": [
+      {
+        "$ref": "/data/externalCheckpoint"
+      },
+      {
+        "$ref": "/data/context",
+        "externalEvidence": {
+          "$ref": "/data/evidence"
+        }
+      }
+    ],
+    "expect": {
+      "/status": "valid",
+      "/semantics/externalReferences/0/status": "verified",
+      "/semantics/externalReferences/0/observation/target/revision": "v1",
+      "/semantics/externalReferences/0/location": {
+        "modelId": "sample",
+        "entity": {
+          "$ref": "/data/target"
+        },
+        "path": ["model", "elements", 0, "properties", "sample:asset"]
+      },
+      "/semantics/diagnostics": []
+    }
+  },
+  {
+    "id": "age-exceeded",
+    "op": "assessDocument",
+    "args": [
+      {
+        "$ref": "/data/externalCheckpoint"
+      },
+      {
+        "$ref": "/data/context",
+        "externalEvidence": {
+          "$ref": "/data/evidence",
+          "asOf": 101
+        }
+      }
+    ],
+    "expect": {
+      "/status": "unsupported",
+      "/semantics/externalReferences/0/status": "unavailable",
+      "/semantics/externalReferences/0/reason": "stale",
+      "/semantics/externalReferences/0/location": {
+        "modelId": "sample",
+        "entity": {
+          "$ref": "/data/target"
+        },
+        "path": ["model", "elements", 0, "properties", "sample:asset"]
+      },
+      "/semantics/diagnostics/0/code": "validation.external-reference-unavailable",
+      "/semantics/diagnostics/0/location/path": [
+        "model",
+        "elements",
+        0,
+        "properties",
+        "sample:asset"
+      ]
+    }
+  },
+  {
+    "id": "future",
+    "op": "assessDocument",
+    "args": [
+      {
+        "$ref": "/data/externalCheckpoint"
+      },
+      {
+        "$ref": "/data/context",
+        "externalEvidence": {
+          "$ref": "/data/evidence",
+          "asOf": 89
+        }
+      }
+    ],
+    "expect": {
+      "/status": "unsupported",
+      "/semantics/externalReferences/0/status": "unavailable",
+      "/semantics/externalReferences/0/reason": "future",
+      "/semantics/externalReferences/0/location": {
+        "modelId": "sample",
+        "entity": {
+          "$ref": "/data/target"
+        },
+        "path": ["model", "elements", 0, "properties", "sample:asset"]
+      },
+      "/semantics/diagnostics/0/code": "validation.external-reference-unavailable",
+      "/semantics/diagnostics/0/location/path": [
+        "model",
+        "elements",
+        0,
+        "properties",
+        "sample:asset"
+      ]
+    }
+  },
+  {
+    "id": "safe-max",
+    "op": "assessDocument",
+    "args": [
+      {
+        "$ref": "/data/externalCheckpoint"
+      },
+      {
+        "$ref": "/data/context",
+        "externalEvidence": {
+          "$ref": "/data/evidence",
+          "asOf": 9007199254740991,
+          "observations": [
+            {
+              "$ref": "/data/observation",
+              "observedAt": 9007199254740991
+            }
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "/status": "valid",
+      "/semantics/externalReferences/0/status": "verified",
+      "/semantics/externalReferences/0/observation/target/revision": "v1",
+      "/semantics/externalReferences/0/location": {
+        "modelId": "sample",
+        "entity": {
+          "$ref": "/data/target"
+        },
+        "path": ["model", "elements", 0, "properties", "sample:asset"]
+      },
+      "/semantics/diagnostics": []
+    }
+  },
+  {
+    "id": "unsafe-instant",
+    "op": "assessDocument",
+    "args": [
+      {
+        "$ref": "/data/externalCheckpoint"
+      },
+      {
+        "$ref": "/data/context",
+        "externalEvidence": {
+          "$ref": "/data/evidence",
+          "asOf": 9007199254740992
+        }
+      }
+    ],
+    "expect": {
+      "/status": "unsupported",
+      "/semantics/externalReferences/0/status": "unavailable",
+      "/semantics/externalReferences/0/reason": "malformed-context",
+      "/semantics/externalReferences/0/location": {
+        "modelId": "sample",
+        "entity": {
+          "$ref": "/data/target"
+        },
+        "path": ["model", "elements", 0, "properties", "sample:asset"]
+      },
+      "/semantics/diagnostics/0/code": "validation.external-reference-unavailable",
+      "/semantics/diagnostics/0/location/path": [
+        "model",
+        "elements",
+        0,
+        "properties",
+        "sample:asset"
+      ]
+    }
+  },
+  {
+    "id": "fractional-instant",
+    "op": "assessDocument",
+    "args": [
+      {
+        "$ref": "/data/externalCheckpoint"
+      },
+      {
+        "$ref": "/data/context",
+        "externalEvidence": {
+          "$ref": "/data/evidence",
+          "asOf": 100.5
+        }
+      }
+    ],
+    "expect": {
+      "/status": "unsupported",
+      "/semantics/externalReferences/0/status": "unavailable",
+      "/semantics/externalReferences/0/reason": "malformed-context",
+      "/semantics/externalReferences/0/location": {
+        "modelId": "sample",
+        "entity": {
+          "$ref": "/data/target"
+        },
+        "path": ["model", "elements", 0, "properties", "sample:asset"]
+      },
+      "/semantics/diagnostics/0/code": "validation.external-reference-unavailable",
+      "/semantics/diagnostics/0/location/path": [
+        "model",
+        "elements",
+        0,
+        "properties",
+        "sample:asset"
+      ]
+    }
+  },
+  {
+    "id": "zero-instant",
+    "op": "assessDocument",
+    "args": [
+      {
+        "$ref": "/data/externalCheckpoint"
+      },
+      {
+        "$ref": "/data/context",
+        "externalEvidence": {
+          "$ref": "/data/evidence",
+          "asOf": 0,
+          "observations": [
+            {
+              "$ref": "/data/observation",
+              "observedAt": 0
+            }
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "/status": "valid",
+      "/semantics/externalReferences/0/status": "verified",
+      "/semantics/externalReferences/0/observation/target/revision": "v1",
+      "/semantics/externalReferences/0/location": {
+        "modelId": "sample",
+        "entity": {
+          "$ref": "/data/target"
+        },
+        "path": ["model", "elements", 0, "properties", "sample:asset"]
+      },
+      "/semantics/diagnostics": []
+    }
+  },
+  {
+    "id": "negative-instant",
+    "op": "assessDocument",
+    "args": [
+      {
+        "$ref": "/data/externalCheckpoint"
+      },
+      {
+        "$ref": "/data/context",
+        "externalEvidence": {
+          "$ref": "/data/evidence",
+          "asOf": -1
+        }
+      }
+    ],
+    "expect": {
+      "/status": "unsupported",
+      "/semantics/externalReferences/0/status": "unavailable",
+      "/semantics/externalReferences/0/reason": "malformed-context",
+      "/semantics/externalReferences/0/location": {
+        "modelId": "sample",
+        "entity": {
+          "$ref": "/data/target"
+        },
+        "path": ["model", "elements", 0, "properties", "sample:asset"]
+      },
+      "/semantics/diagnostics/0/code": "validation.external-reference-unavailable",
+      "/semantics/diagnostics/0/location/path": [
+        "model",
+        "elements",
+        0,
+        "properties",
+        "sample:asset"
+      ]
+    }
+  },
+  {
+    "id": "wrong-revision",
+    "op": "assessDocument",
+    "args": [
+      {
+        "$ref": "/data/externalCheckpoint"
+      },
+      {
+        "$ref": "/data/context",
+        "externalEvidence": {
+          "$ref": "/data/evidence",
+          "observations": [
+            {
+              "$ref": "/data/observation",
+              "target": {
+                "$ref": "/data/observation/target",
+                "revision": "v2"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "expect": {
+      "/status": "invalid",
+      "/semantics/externalReferences/0/status": "mismatched",
+      "/semantics/externalReferences/0/field": "revision",
+      "/semantics/externalReferences/0/location": {
+        "modelId": "sample",
+        "entity": {
+          "$ref": "/data/target"
+        },
+        "path": ["model", "elements", 0, "properties", "sample:asset"]
+      },
+      "/semantics/diagnostics/0/code": "validation.external-reference-mismatched",
+      "/semantics/diagnostics/0/location/path": [
+        "model",
+        "elements",
+        0,
+        "properties",
+        "sample:asset",
+        "fields",
+        "ref:revision"
+      ]
+    }
+  },
+  {
+    "id": "malformed-id",
+    "op": "assessDocument",
+    "args": [
+      {
+        "$ref": "/data/checkpoint",
+        "snapshot": {
+          "$ref": "/data/snapshot",
+          "model": {
+            "$ref": "/data/model",
+            "elements": [
+              {
+                "$ref": "/data/item",
+                "properties": {
+                  "$ref": "/data/externalProperties",
+                  "sample:asset": {
+                    "$ref": "/data/externalValue",
+                    "fields": {
+                      "$ref": "/data/externalValue/fields",
+                      "ref:id": {
+                        "kind": "scalar",
+                        "value": " "
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "$ref": "/data/context",
+        "externalEvidence": {
+          "$ref": "/data/evidence"
+        }
+      }
+    ],
+    "expect": {
+      "/status": "invalid",
+      "/semantics/externalReferences/0/status": "malformed",
+      "/semantics/externalReferences/0/field": "ref:id",
+      "/semantics/externalReferences/0/location": {
+        "modelId": "sample",
+        "entity": {
+          "$ref": "/data/target"
+        },
+        "path": ["model", "elements", 0, "properties", "sample:asset"]
+      },
+      "/semantics/diagnostics/0/code": "validation.external-reference-malformed",
+      "/semantics/diagnostics/0/location/path": [
+        "model",
+        "elements",
+        0,
+        "properties",
+        "sample:asset",
+        "fields",
+        "ref:id"
+      ]
+    }
+  }
+]

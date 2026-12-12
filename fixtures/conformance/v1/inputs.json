@@ -1,0 +1,558 @@
+[
+  [
+    "pin",
+    {
+      "id": "corpus",
+      "version": "1",
+      "contractVersion": "1.2"
+    }
+  ],
+  [
+    "profileId",
+    {
+      "id": "sample",
+      "version": "1"
+    }
+  ],
+  [
+    "profile",
+    {
+      "$ref": "/data/profileId",
+      "selections": [
+        {
+          "dimension": "method",
+          "pack": {
+            "$ref": "/data/pin"
+          }
+        }
+      ]
+    }
+  ],
+  [
+    "itemType",
+    {
+      "kind": "element",
+      "id": "sample:item",
+      "pack": {
+        "$ref": "/data/pin"
+      }
+    }
+  ],
+  [
+    "typedProperties",
+    [
+      {
+        "id": "sample:title",
+        "required": true,
+        "value": {
+          "kind": "scalar",
+          "valueType": "string"
+        }
+      },
+      {
+        "id": "sample:order",
+        "required": false,
+        "value": {
+          "kind": "list",
+          "cardinality": {
+            "min": 0,
+            "max": null
+          },
+          "items": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        }
+      },
+      {
+        "id": "sample:asset",
+        "required": false,
+        "externalReference": {
+          "version": "1"
+        },
+        "value": {
+          "kind": "record",
+          "fields": [
+            {
+              "id": "ref:encoding",
+              "required": true,
+              "value": {
+                "kind": "scalar",
+                "valueType": "string",
+                "permittedValues": ["foundation:external-reference/1"]
+              }
+            },
+            {
+              "id": "ref:authority",
+              "required": true,
+              "value": {
+                "kind": "scalar",
+                "valueType": "string"
+              }
+            },
+            {
+              "id": "ref:id",
+              "required": true,
+              "value": {
+                "kind": "scalar",
+                "valueType": "string"
+              }
+            },
+            {
+              "id": "ref:kind",
+              "required": false,
+              "value": {
+                "kind": "scalar",
+                "valueType": "string"
+              }
+            },
+            {
+              "id": "ref:type",
+              "required": false,
+              "value": {
+                "kind": "scalar",
+                "valueType": "string"
+              }
+            },
+            {
+              "id": "ref:revision",
+              "required": false,
+              "value": {
+                "kind": "scalar",
+                "valueType": "string"
+              }
+            },
+            {
+              "id": "ref:source",
+              "required": false,
+              "value": {
+                "kind": "scalar",
+                "valueType": "string"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  ],
+  [
+    "pack",
+    {
+      "$ref": "/data/pin",
+      "displayName": "Synthetic corpus",
+      "implementation": "scaffold",
+      "dimensions": ["method"],
+      "requires": [],
+      "conflicts": [],
+      "constraints": [],
+      "extensions": [
+        {
+          "id": "sample:note",
+          "version": "1"
+        }
+      ],
+      "types": [
+        {
+          "kind": "element",
+          "id": "sample:item",
+          "properties": {
+            "$ref": "/data/typedProperties"
+          },
+          "constraints": []
+        }
+      ]
+    }
+  ],
+  [
+    "context",
+    {
+      "packs": [
+        {
+          "$ref": "/data/pack"
+        }
+      ],
+      "validationRules": [],
+      "defaultRules": [],
+      "notations": [],
+      "theme": {
+        "id": "plain",
+        "tokens": {}
+      }
+    }
+  ],
+  [
+    "properties",
+    {
+      "sample:title": {
+        "kind": "scalar",
+        "value": "First"
+      },
+      "sample:order": {
+        "kind": "list",
+        "items": [
+          {
+            "kind": "scalar",
+            "value": "b"
+          },
+          {
+            "kind": "scalar",
+            "value": "a"
+          }
+        ]
+      }
+    }
+  ],
+  [
+    "item",
+    {
+      "id": "a",
+      "type": "sample:item",
+      "name": "Before",
+      "container": {
+        "kind": "model",
+        "id": "sample"
+      },
+      "properties": {
+        "$ref": "/data/properties"
+      }
+    }
+  ],
+  [
+    "other",
+    {
+      "$ref": "/data/item",
+      "id": "z",
+      "name": "Other"
+    }
+  ],
+  [
+    "model",
+    {
+      "formatVersion": 2,
+      "id": "sample",
+      "revision": "0",
+      "name": "Sample",
+      "profile": {
+        "$ref": "/data/profileId"
+      },
+      "elements": [
+        {
+          "$ref": "/data/item"
+        },
+        {
+          "$ref": "/data/other"
+        }
+      ],
+      "relationships": [],
+      "members": []
+    }
+  ],
+  [
+    "snapshot",
+    {
+      "model": {
+        "$ref": "/data/model"
+      },
+      "profile": {
+        "$ref": "/data/profile"
+      },
+      "constraints": [],
+      "views": [],
+      "extensions": [],
+      "notationBindings": [],
+      "applied": [],
+      "baselines": []
+    }
+  ],
+  [
+    "checkpoint",
+    {
+      "snapshot": {
+        "$ref": "/data/snapshot"
+      },
+      "commands": []
+    }
+  ],
+  [
+    "target",
+    {
+      "kind": "element",
+      "id": "a",
+      "modelId": "sample"
+    }
+  ],
+  [
+    "renameEdit",
+    {
+      "kind": "rename",
+      "target": {
+        "$ref": "/data/target"
+      },
+      "expected": "Before",
+      "value": "After"
+    }
+  ],
+  [
+    "command",
+    {
+      "kind": "edit",
+      "id": "rename",
+      "actor": "editor",
+      "source": {
+        "id": "test",
+        "revision": "v1"
+      },
+      "modelId": "sample",
+      "expectedRevision": "0",
+      "nextRevision": "next",
+      "edits": [
+        {
+          "$ref": "/data/renameEdit"
+        }
+      ],
+      "deletionReviews": []
+    }
+  ],
+  [
+    "policy",
+    {
+      "id": "draft",
+      "version": "1",
+      "contractVersion": "1",
+      "profile": {
+        "$ref": "/data/profileId"
+      },
+      "allowMissing": [
+        {
+          "type": {
+            "$ref": "/data/itemType"
+          },
+          "property": "sample:title"
+        }
+      ]
+    }
+  ],
+  [
+    "authoring",
+    {
+      "document": {
+        "$ref": "/data/context"
+      },
+      "policy": {
+        "$ref": "/data/policy"
+      }
+    }
+  ],
+  [
+    "incompleteModel",
+    {
+      "$ref": "/data/model",
+      "elements": [
+        {
+          "$ref": "/data/item",
+          "properties": {}
+        },
+        {
+          "$ref": "/data/other"
+        }
+      ]
+    }
+  ],
+  [
+    "incomplete",
+    {
+      "$ref": "/data/checkpoint",
+      "snapshot": {
+        "$ref": "/data/snapshot",
+        "model": {
+          "$ref": "/data/incompleteModel"
+        }
+      }
+    }
+  ],
+  [
+    "importCommand",
+    {
+      "$ref": "/data/command",
+      "id": "import",
+      "edits": []
+    }
+  ],
+  [
+    "extension",
+    {
+      "pack": {
+        "$ref": "/data/pin"
+      },
+      "extension": {
+        "id": "sample:note",
+        "version": "1"
+      },
+      "payload": {
+        "note": ["é", 1, false]
+      }
+    }
+  ],
+  [
+    "comparison",
+    {
+      "snapshot": {
+        "$ref": "/data/snapshot"
+      },
+      "packs": [
+        {
+          "$ref": "/data/pack"
+        }
+      ],
+      "rules": []
+    }
+  ],
+  [
+    "externalValue",
+    {
+      "kind": "record",
+      "fields": {
+        "ref:encoding": {
+          "kind": "scalar",
+          "value": "foundation:external-reference/1"
+        },
+        "ref:authority": {
+          "kind": "scalar",
+          "value": "sample:inventory"
+        },
+        "ref:id": {
+          "kind": "scalar",
+          "value": "A-17"
+        },
+        "ref:revision": {
+          "kind": "scalar",
+          "value": "v1"
+        }
+      }
+    }
+  ],
+  [
+    "externalProperties",
+    {
+      "$ref": "/data/properties",
+      "sample:asset": {
+        "$ref": "/data/externalValue"
+      }
+    }
+  ],
+  [
+    "externalItem",
+    {
+      "$ref": "/data/item",
+      "properties": {
+        "$ref": "/data/externalProperties"
+      }
+    }
+  ],
+  [
+    "externalCheckpoint",
+    {
+      "$ref": "/data/checkpoint",
+      "snapshot": {
+        "$ref": "/data/snapshot",
+        "model": {
+          "$ref": "/data/model",
+          "elements": [
+            {
+              "$ref": "/data/externalItem"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  [
+    "observation",
+    {
+      "authority": "sample:inventory",
+      "id": "A-17",
+      "issuer": "reader",
+      "observedAt": 90,
+      "outcome": "found",
+      "target": {
+        "authority": "sample:inventory",
+        "id": "A-17",
+        "revision": "v1"
+      }
+    }
+  ],
+  [
+    "evidence",
+    {
+      "version": "1",
+      "asOf": 100,
+      "policies": [
+        {
+          "authority": "sample:inventory",
+          "issuer": "reader",
+          "maxAge": 10
+        }
+      ],
+      "observations": [
+        {
+          "$ref": "/data/observation"
+        }
+      ]
+    }
+  ],
+  [
+    "emptyEnvelopeHex",
+    "0a7b22666f726d6174223a2261726368696d61747269782d646f63756d656e74222c22656e76656c6f706556657273696f6e223a312c22636865636b706f696e74223a7b22736e617073686f74223a7b226d6f64656c223a7b22666f726d617456657273696f6e223a322c226964223a2273616d706c65222c227265766973696f6e223a2230222c226e616d65223a2253616d706c65222c2270726f66696c65223a7b226964223a2273616d706c65222c2276657273696f6e223a2231227d2c22656c656d656e7473223a5b5d2c2272656c6174696f6e7368697073223a5b5d2c226d656d62657273223a5b5d7d2c2270726f66696c65223a7b226964223a2273616d706c65222c2276657273696f6e223a2231222c2273656c656374696f6e73223a5b7b2264696d656e73696f6e223a226d6574686f64222c227061636b223a7b226964223a22636f72707573222c2276657273696f6e223a2231222c22636f6e747261637456657273696f6e223a22312e32227d7d5d7d2c22636f6e73747261696e7473223a5b5d2c227669657773223a5b5d2c22657874656e73696f6e73223a5b5d2c226e6f746174696f6e42696e64696e6773223a5b5d2c226170706c696564223a5b5d2c22626173656c696e6573223a5b5d7d2c22636f6d6d616e6473223a5b5d7d7d0a"
+  ],
+  [
+    "addonPin",
+    {
+      "id": "review:metadata",
+      "version": "3",
+      "contractVersion": "1.1"
+    }
+  ],
+  [
+    "reviewProperty",
+    {
+      "id": "review:flag",
+      "required": false,
+      "value": {
+        "kind": "scalar",
+        "valueType": "boolean"
+      }
+    }
+  ],
+  [
+    "addon",
+    {
+      "id": "review:metadata",
+      "version": "3",
+      "contractVersion": "1.1",
+      "displayName": "Review",
+      "implementation": "scaffold",
+      "dimensions": ["provenance"],
+      "requires": [
+        {
+          "$ref": "/data/pin"
+        }
+      ],
+      "conflicts": [],
+      "extensions": [],
+      "constraints": [],
+      "types": [],
+      "additiveProfile": {
+        "targets": [
+          {
+            "$ref": "/data/itemType"
+          }
+        ],
+        "properties": [
+          {
+            "$ref": "/data/reviewProperty"
+          }
+        ]
+      }
+    }
+  ]
+]

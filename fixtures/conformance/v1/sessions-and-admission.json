@@ -1,0 +1,379 @@
+[
+  {
+    "id": "open",
+    "op": "openDocumentSession",
+    "args": [
+      {
+        "$ref": "/data/checkpoint"
+      }
+    ],
+    "expect": {
+      "/checkpoint": {
+        "$ref": "/data/checkpoint"
+      },
+      "/history": {
+        "undo": [],
+        "redo": []
+      }
+    }
+  },
+  {
+    "id": "atomic-rejection",
+    "op": "prepareSessionCommand",
+    "args": [
+      {
+        "$ref": "/results/open"
+      },
+      {
+        "$ref": "/data/command",
+        "edits": [
+          {
+            "$ref": "/data/renameEdit"
+          },
+          {
+            "$ref": "/data/renameEdit",
+            "target": {
+              "$ref": "/data/target",
+              "id": "z"
+            },
+            "expected": "wrong"
+          }
+        ]
+      },
+      {
+        "$ref": "/data/context"
+      }
+    ],
+    "expect": {
+      "/status": "rejected",
+      "/diagnostics/0/code": "command.precondition",
+      "/diagnostics/0/location/path": ["edits", 1]
+    },
+    "absent": ["/candidate", "/diagnostics/1"]
+  },
+  {
+    "id": "apply",
+    "op": "prepareSessionCommand",
+    "args": [
+      {
+        "$ref": "/results/open"
+      },
+      {
+        "$ref": "/data/command"
+      },
+      {
+        "$ref": "/data/context"
+      }
+    ],
+    "expect": {
+      "/status": "prepared",
+      "/assessment/status": "valid",
+      "/candidate/checkpoint/snapshot/model/revision": "next",
+      "/candidate/checkpoint/snapshot/model/elements/0": {
+        "$ref": "/data/item",
+        "name": "After"
+      },
+      "/candidate/checkpoint/commands/0/command": {
+        "$ref": "/data/command"
+      },
+      "/candidate/checkpoint/commands/0/beforeRevision": "0",
+      "/candidate/checkpoint/commands/0/afterRevision": "next",
+      "/candidate/history": {
+        "undo": ["rename"],
+        "redo": []
+      }
+    },
+    "absent": ["/candidate/checkpoint/commands/1"]
+  },
+  {
+    "id": "stale",
+    "op": "prepareSessionCommand",
+    "args": [
+      {
+        "$ref": "/results/apply/candidate"
+      },
+      {
+        "$ref": "/data/command",
+        "id": "fresh"
+      },
+      {
+        "$ref": "/data/context"
+      }
+    ],
+    "expect": {
+      "/status": "rejected",
+      "/diagnostics/0/code": "command.stale-revision",
+      "/diagnostics/0/location/path": []
+    },
+    "absent": ["/candidate"]
+  },
+  {
+    "id": "id-conflict",
+    "op": "prepareSessionCommand",
+    "args": [
+      {
+        "$ref": "/results/apply/candidate"
+      },
+      {
+        "$ref": "/data/command",
+        "actor": "another"
+      },
+      {
+        "$ref": "/data/context"
+      }
+    ],
+    "expect": {
+      "/status": "rejected",
+      "/diagnostics/0/code": "command.identity-conflict",
+      "/diagnostics/0/location/path": []
+    },
+    "absent": ["/candidate"]
+  },
+  {
+    "id": "undo",
+    "op": "prepareSessionCommand",
+    "args": [
+      {
+        "$ref": "/results/apply/candidate"
+      },
+      {
+        "kind": "undo",
+        "id": "undo",
+        "transactionId": "rename",
+        "actor": "editor",
+        "source": {
+          "id": "test",
+          "revision": "v1"
+        },
+        "modelId": "sample",
+        "expectedRevision": "next",
+        "nextRevision": "undone"
+      },
+      {
+        "$ref": "/data/context"
+      }
+    ],
+    "expect": {
+      "/status": "prepared",
+      "/candidate/checkpoint/snapshot/model": {
+        "$ref": "/data/model",
+        "revision": "undone"
+      },
+      "/candidate/history": {
+        "undo": [],
+        "redo": ["rename"]
+      },
+      "/candidate/checkpoint/commands/1/command": {
+        "kind": "undo",
+        "id": "undo",
+        "transactionId": "rename",
+        "actor": "editor",
+        "source": {
+          "id": "test",
+          "revision": "v1"
+        },
+        "modelId": "sample",
+        "expectedRevision": "next",
+        "nextRevision": "undone"
+      }
+    }
+  },
+  {
+    "id": "encode",
+    "op": "encodeDocument",
+    "args": [
+      {
+        "$ref": "/results/undo/candidate/checkpoint"
+      },
+      {
+        "$ref": "/data/context"
+      }
+    ],
+    "expect": {
+      "/status": "encoded",
+      "/classification": "valid"
+    }
+  },
+  {
+    "id": "decode",
+    "op": "decodeDocument",
+    "args": [
+      {
+        "$ref": "/results/encode/bytes"
+      },
+      {
+        "$ref": "/data/context"
+      }
+    ],
+    "expect": {
+      "/status": "decoded",
+      "/classification": "valid",
+      "/envelopeVersion": 1,
+      "/source": {
+        "$ref": "/results/encode/bytes"
+      },
+      "/checkpoint": {
+        "$ref": "/results/undo/candidate/checkpoint"
+      }
+    }
+  },
+  {
+    "id": "reopen",
+    "op": "openDocumentSession",
+    "args": [
+      {
+        "$ref": "/results/decode/checkpoint"
+      }
+    ],
+    "expect": {
+      "/history": {
+        "undo": [],
+        "redo": []
+      },
+      "/checkpoint": {
+        "$ref": "/results/undo/candidate/checkpoint"
+      }
+    }
+  },
+  {
+    "id": "retry-after-reopen",
+    "op": "prepareSessionCommand",
+    "args": [
+      {
+        "$ref": "/results/reopen"
+      },
+      {
+        "$ref": "/data/command"
+      },
+      {
+        "$ref": "/data/context"
+      }
+    ],
+    "expect": {
+      "/status": "replayed",
+      "/receipt": {
+        "$ref": "/results/apply/candidate/checkpoint/commands/0"
+      }
+    },
+    "absent": ["/candidate"]
+  },
+  {
+    "id": "strict-missing-field",
+    "op": "prepareSessionCommand",
+    "args": [
+      {
+        "$ref": "/results/open"
+      },
+      {
+        "$ref": "/data/command",
+        "edits": [
+          {
+            "kind": "set-property",
+            "target": {
+              "$ref": "/data/target"
+            },
+            "property": "sample:title",
+            "expected": {
+              "present": true,
+              "value": {
+                "kind": "scalar",
+                "value": "First"
+              }
+            },
+            "value": {
+              "present": false
+            }
+          }
+        ]
+      },
+      {
+        "$ref": "/data/context"
+      }
+    ],
+    "expect": {
+      "/status": "rejected",
+      "/diagnostics/0/code": "command.invalid-candidate",
+      "/diagnostics/0/location/path": []
+    },
+    "absent": ["/candidate"]
+  },
+  {
+    "id": "admit-valid",
+    "op": "prepareAuthoringImport",
+    "args": [
+      {
+        "$ref": "/data/checkpoint"
+      },
+      {
+        "$ref": "/data/importCommand"
+      },
+      {
+        "$ref": "/data/authoring"
+      }
+    ],
+    "expect": {
+      "/status": "authoring-prepared",
+      "/assessment/admission": "complete",
+      "/assessment/assessment/status": "valid"
+    }
+  },
+  {
+    "id": "admit-incomplete",
+    "op": "prepareAuthoringImport",
+    "args": [
+      {
+        "$ref": "/data/incomplete"
+      },
+      {
+        "$ref": "/data/importCommand"
+      },
+      {
+        "$ref": "/data/authoring"
+      }
+    ],
+    "expect": {
+      "/status": "authoring-prepared",
+      "/assessment/admission": "incomplete",
+      "/assessment/assessment/status": "invalid",
+      "/assessment/deficiencies": [
+        {
+          "entity": {
+            "$ref": "/data/target"
+          },
+          "property": "sample:title",
+          "type": {
+            "$ref": "/data/itemType"
+          },
+          "policy": {
+            "id": "draft",
+            "version": "1",
+            "contractVersion": "1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "policy-unavailable",
+    "op": "prepareAuthoringImport",
+    "args": [
+      {
+        "$ref": "/data/incomplete"
+      },
+      {
+        "$ref": "/data/importCommand"
+      },
+      {
+        "document": {
+          "$ref": "/data/context"
+        }
+      }
+    ],
+    "expect": {
+      "/status": "rejected",
+      "/diagnostics/0/code": "authoring.import",
+      "/diagnostics/0/location/path": ["admission"]
+    },
+    "absent": ["/candidate"]
+  }
+]

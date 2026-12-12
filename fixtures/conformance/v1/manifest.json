@@ -1,0 +1,25 @@
+{
+  "fixtureVersion": 1,
+  "references": {
+    "source": "e14145ff2dcf7401e88d723ecc30573dcd223e64",
+    "registry": {
+      "@anarchitects/modeling-core": {
+        "version": "0.0.4",
+        "integrity": "sha512-ChypeCB1glqWm03r2MtQ904++vkKTg4QuND+Ffh0YECREqiC3XbO4CiysB1Lkx4ZMXMnfYvQZNiZZ+/0tA6Y4w=="
+      },
+      "@anarchitects/modeling-metamodel": {
+        "version": "0.0.4",
+        "integrity": "sha512-5v5f3pCnE/0nzA7oZKeSO1ClclxSAguuv2VOhDHcvsU3dPpmMF1bBF3HszIg52uqBiFw2LO6F0p0DvtjbP+VWg=="
+      }
+    }
+  },
+  "inputs": "inputs.json",
+  "suites": [
+    "identity-and-extensions.json",
+    "sessions-and-admission.json",
+    "document-codec.json",
+    "comparison.json",
+    "external-evidence.json"
+  ],
+  "negativeControl": "wrong-expectation.json"
+}
