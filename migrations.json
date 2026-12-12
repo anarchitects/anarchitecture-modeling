@@ -67,6 +67,18 @@
       "subject": "chore: prepare Modeling Foundation 0.0.4 (#97)"
     },
     "targetVersion": "latest",
-    "confirmedPackageUpdates": true
+    "confirmedPackageUpdates": true,
+    "runningMigrations": [
+      "24-1-0-replace-powerpack-conformance"
+    ],
+    "completedMigrations": {
+      "24-1-0-replace-powerpack-conformance": {
+        "type": "successful",
+        "name": "24-1-0-replace-powerpack-conformance",
+        "changedFiles": [],
+        "ref": "36e645704fbf9d40fd94d4e60a42a259c740f185",
+        "nextSteps": []
+      }
+    }
   }
 }
