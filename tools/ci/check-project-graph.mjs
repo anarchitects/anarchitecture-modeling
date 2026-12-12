@@ -24,6 +24,12 @@ const projects = {
     dependencies: ['rust-modeling-core'],
     targets: cargoTargets,
   },
+  'node-binding-reference': {
+    root: 'fixtures/node-binding-reference',
+    type: 'binding-fixture',
+    dependencies: ['rust-modeling-metamodel', 'modeling-metamodel'],
+    targets: ['binding-check'],
+  },
 };
 
 // Check the resolved graph, including plugin-inferred targets. Missing packages
@@ -62,7 +68,10 @@ export function checkProjectGraph(graph) {
     ]) {
       const resolved = data.targets?.[target];
       if (!resolved) errors.push(`${name}: missing resolved ${target} target`);
-      else if (resolved.cache !== true || !resolved.inputs?.length) {
+      else if (target === 'binding-check') {
+        if (resolved.cache !== false)
+          errors.push(`${name}: run the consumer probe fresh`);
+      } else if (resolved.cache !== true || !resolved.inputs?.length) {
         errors.push(`${name}:${target}: declare cache eligibility and inputs`);
       }
       if (
