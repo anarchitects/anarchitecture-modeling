@@ -69,7 +69,7 @@
     "targetVersion": "latest",
     "confirmedPackageUpdates": true,
     "runningMigrations": [
-      "update-24-1-0-replace-babel-class-properties-loose"
+      "update-24-1-0-add-verdaccio-jwt-security"
     ],
     "completedMigrations": {
       "24-1-0-replace-powerpack-conformance": {
@@ -83,7 +83,14 @@
         "type": "successful",
         "name": "update-24-1-0-replace-babel-class-properties-loose",
         "changedFiles": [],
-        "ref": "f1fc8a186263d25f8f7b84c7e74d534c643bd980",
+        "ref": "5f3832caca9714f28b4acbb110e8975a8fdaff93",
+        "nextSteps": []
+      },
+      "update-24-1-0-add-verdaccio-jwt-security": {
+        "type": "successful",
+        "name": "update-24-1-0-add-verdaccio-jwt-security",
+        "changedFiles": [],
+        "ref": "18f48f45bc6296f12c0c09189d500575cfff7169",
         "nextSteps": []
       }
     }
