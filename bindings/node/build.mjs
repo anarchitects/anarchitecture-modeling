@@ -88,7 +88,7 @@ const build = {
   ...(!mac && {
     libc:
       platform === 'linux-x64-musl'
-        ? output('apk', ['info', '-v', 'musl'])
+        ? output('apk', ['list', '--installed', 'musl'])
         : output('dpkg-query', ['-W', 'libc6']),
   }),
   rustFlags: env.RUSTFLAGS ?? null,
