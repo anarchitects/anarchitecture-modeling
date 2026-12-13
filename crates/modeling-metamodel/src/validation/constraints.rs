@@ -144,8 +144,10 @@ impl Validator<'_> {
             return;
         }
         if count == 0
-            || def.rule.operator.id != "foundation:member-group"
-            || def.rule.operator.version != "1"
+            || (
+                def.rule.operator.id.as_str(),
+                def.rule.operator.version.as_str(),
+            ) != crate::MEMBER_GROUP_OPERATOR
         {
             self.report(
                 "validation.unsupported-rule",

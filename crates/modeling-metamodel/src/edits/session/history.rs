@@ -255,6 +255,16 @@ pub(super) fn eligible(
             )
         })
 }
+/// Inspect live undo/redo stacks against the retained command lifecycle.
+pub fn history_diagnostics<T>(session: &DocumentSession<T>) -> Vec<SessionDiagnostic> {
+    let cp = &session.checkpoint;
+    check_stacks(&cp.snapshot.model.id, &session.history, &inspect(cp))
+        .err()
+        .into_iter()
+        .map(|error| *error)
+        .collect()
+}
+
 pub fn inspect_document_reversal<T>(
     session: &DocumentSession<T>,
     direction: Reversal,

@@ -4,13 +4,27 @@ use std::fmt::Write;
 
 // The wire identity is the compact JSON array of strings used by the public reference.
 fn string_tuple(parts: &[&str]) -> String {
+    write_tuple(parts.iter().map(|part| part.chars().map(Ok)))
+}
+
+fn write_tuple<I>(parts: impl Iterator<Item = I>) -> String
+where
+    I: Iterator<Item = Result<char, std::char::DecodeUtf16Error>>,
+{
     let mut out = String::from("[");
-    for (i, part) in parts.iter().enumerate() {
+    for (i, part) in parts.enumerate() {
         if i > 0 {
             out.push(',');
         }
         out.push('"');
-        for c in part.chars() {
+        for unit in part {
+            let c = match unit {
+                Ok(c) => c,
+                Err(err) => {
+                    write!(out, "\\u{:04x}", err.unpaired_surrogate()).unwrap();
+                    continue;
+                }
+            };
             match c {
                 '"' => out.push_str("\\\""),
                 '\\' => out.push_str("\\\\"),
@@ -36,6 +50,15 @@ pub fn generated_member_identity(
     output_key: &str,
 ) -> MemberId {
     let tuple = string_tuple(&[model_id, subject_id, pack_id, rule_id, output_key]);
+    MemberId::new(format!("generated:{tuple}")).expect("prefixed identity")
+}
+/// JSON string tuples retain standalone JavaScript surrogate code units as escapes.
+pub fn generated_member_identity_utf16(parts: [&[u16]; 5]) -> MemberId {
+    let tuple = write_tuple(
+        parts
+            .into_iter()
+            .map(|part| char::decode_utf16(part.iter().copied())),
+    );
     MemberId::new(format!("generated:{tuple}")).expect("prefixed identity")
 }
 impl ChangeTarget {

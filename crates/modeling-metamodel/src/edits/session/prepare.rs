@@ -162,6 +162,23 @@ fn prepare_defaults<T>(
 }
 
 /// Prepare one transaction against the supplied snapshot. Only the host can adopt its candidate.
+/// Bindings comparing a richer caller representation must also check that the
+/// complete recorded intent matches before returning a typed replay.
+pub fn replay_conflict(command: &DocumentCommand, recorded_id: &str) -> SessionDiagnostic {
+    let (code, message) = if command.id == recorded_id {
+        (
+            "command.identity-conflict",
+            "A recorded command ID cannot identify changed content.",
+        )
+    } else {
+        (
+            "plan.identity-conflict",
+            "A retained plan ID cannot identify different reviewed content.",
+        )
+    };
+    SessionDiagnostic::error(&command.model_id, Some(&command.id), code, message, vec![])
+}
+
 pub fn prepare_session_command<T>(
     session: &DocumentSession<T>,
     command: &DocumentCommand,
@@ -251,10 +268,10 @@ pub(crate) fn prepare_transaction<T>(
         return if r.command == *command {
             Replayed { receipt: r.clone() }
         } else {
-            reject(
-                "command.identity-conflict",
-                "A recorded command ID cannot identify changed content.",
-            )
+            Rejected {
+                diagnostics: vec![replay_conflict(command, &r.command.id)],
+                assessment: None,
+            }
         };
     }
     if let SessionIntent::ApplyDefaults(plan) = &command.intent
@@ -266,10 +283,10 @@ pub(crate) fn prepare_transaction<T>(
         return if plan == prior {
             Replayed { receipt: r.clone() }
         } else {
-            reject(
-                "plan.identity-conflict",
-                "A retained plan ID cannot identify different reviewed content.",
-            )
+            Rejected {
+                diagnostics: vec![replay_conflict(command, &r.command.id)],
+                assessment: None,
+            }
         };
     }
     if command.expected_revision != s.model.revision {

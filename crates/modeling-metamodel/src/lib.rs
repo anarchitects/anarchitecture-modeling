@@ -58,7 +58,7 @@ mod composition;
 mod definitions;
 mod guards;
 
-pub use composition::{compose_modeling_profile, resolve_type_definition};
+pub use composition::{compose_modeling_profile, compose_profile_input, resolve_type_definition};
 pub use definitions::*;
 
 mod validation;

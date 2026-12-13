@@ -10,8 +10,13 @@ mod session;
 pub use session::*;
 mod stage;
 mod view;
-pub use deletion::{DeletionCoverage, DeletionImpact, inspect_document_deletion};
-pub use prepare::{prepare_semantic_command, prepare_view_command};
+pub use deletion::{
+    DeletionCoverage, DeletionImpact, DeletionReviewIssue, ReviewPosition,
+    inspect_document_deletion, review_deletion,
+};
+pub use prepare::{
+    DocumentEditScope, prepare_document_edits, prepare_semantic_command, prepare_view_command,
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum RecordEdit<T> {
@@ -394,14 +399,14 @@ pub struct EditAssessment {
     pub diagnostics: Vec<DocumentDiagnostic>,
 }
 #[derive(Debug, PartialEq)]
-pub enum PrepareEditResult<T> {
+pub enum PrepareEditResult<T, R = EditReceipt> {
     Prepared {
         expected_revision: ModelRevision,
-        candidate: Box<EditCheckpoint<T>>,
+        candidate: Box<EditCheckpoint<T, R>>,
         assessment: EditAssessment,
     },
     Replayed {
-        receipt: EditReceipt,
+        receipt: R,
     },
     Rejected {
         diagnostics: Vec<EditDiagnostic>,

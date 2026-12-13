@@ -1,5 +1,31 @@
 use modeling_core::{ModelProfile, ModelValue, Scalar};
 
+pub const METAMODEL_CONTRACT_VERSION: &str = "1";
+pub const MEMBER_GROUP_OPERATOR: (&str, &str) = ("foundation:member-group", "1");
+pub const PROFILE_DIMENSIONS: [Dimension; 5] = [
+    Dimension::Abstraction,
+    Dimension::Method,
+    Dimension::ProcessingArchitecture,
+    Dimension::Provenance,
+    Dimension::Target,
+];
+
+/// Select the descriptor by exact ID and version. On failure report the match count.
+/// The caller retains the original descriptor, including any host-owned metadata.
+pub fn resolve_modeling_pack<T: PartialEq>(
+    packs: &[(T, T)],
+    profile: &(T, T),
+) -> Result<usize, usize> {
+    let mut matches = packs.iter().enumerate().filter(|(_, key)| *key == profile);
+    let Some((index, _)) = matches.next() else {
+        return Err(0);
+    };
+    match matches.count() {
+        0 => Ok(index),
+        extra => Err(1 + extra),
+    }
+}
+
 /// Exact package identity, including the version of the manifest contract.
 #[derive(Clone, Debug, Eq, PartialEq, Hash)]
 pub struct PackReference {
@@ -240,14 +266,14 @@ pub fn inspect_extension_support<'a, T>(
     envelope: &'a ExtensionEnvelope<T>,
     composition: &ComposedProfile,
 ) -> ExtensionSupport<'a, T> {
-    let mut owners = composition.packs.iter().filter(|p| p.pin == envelope.pack);
-    let supported = owners.next().is_some_and(|p| {
-        p.extensions
+    let supported = extension_registered(
+        &envelope.pack,
+        &envelope.extension,
+        composition
+            .packs
             .iter()
-            .filter(|e| **e == envelope.extension)
-            .count()
-            == 1
-    }) && owners.next().is_none();
+            .map(|p| (&p.pin, p.extensions.as_slice())),
+    );
     ExtensionSupport {
         status: if supported {
             Registration::Supported
@@ -257,4 +283,17 @@ pub fn inspect_extension_support<'a, T>(
         semantic_validation: SemanticValidation::NotPerformed,
         envelope,
     }
+}
+
+/// Match registration pins independently of descriptor contents and opaque payloads.
+pub fn extension_registered<'a, P: PartialEq + 'a, E: PartialEq + 'a>(
+    owner: &P,
+    extension: &E,
+    packs: impl Iterator<Item = (&'a P, &'a [E])>,
+) -> bool {
+    let mut matching = packs.filter(|(pin, _)| *pin == owner);
+    matching
+        .next()
+        .is_some_and(|(_, extensions)| extensions.iter().filter(|e| *e == extension).count() == 1)
+        && matching.next().is_none()
 }
