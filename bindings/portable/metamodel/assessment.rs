@@ -1,8 +1,8 @@
+use super::{Outcome, Problem};
 use super::{
     read_argument,
     wire::{Read, Wire},
 };
-use crate::{fixture::Problem, operations::Outcome};
 use modeling_core::*;
 use modeling_metamodel::*;
 use serde_json::{Value, json};
@@ -18,7 +18,7 @@ fn path(parts: &[PathSegment]) -> Value {
             .collect(),
     )
 }
-fn location(at: &ModelLocation) -> Value {
+pub(crate) fn location(at: &ModelLocation) -> Value {
     let mut v = json!({"modelId":at.model_id.as_str(),"path":path(&at.path)});
     if let Some(entity) = &at.entity {
         v["entity"] = entity.write();
@@ -32,7 +32,7 @@ fn status(s: AssessmentStatus) -> &'static str {
         AssessmentStatus::Unsupported => "unsupported",
     }
 }
-fn semantics(r: &ModelValidationResult<Value>) -> Value {
+pub(crate) fn semantics(r: &ModelValidationResult<Value>) -> Value {
     let diagnostics: Vec<_> = r.diagnostics.iter().map(|d| {
         let severity = match d.severity { Severity::Error => "error", Severity::Warning => "warning" };
         let mut v = json!({
@@ -105,7 +105,7 @@ fn view_error(d: &ViewDiagnostic) -> Value {
     }
     v
 }
-fn notation_result(result: &Result<ResolvedNotation, Vec<NotationDiagnostic>>) -> Value {
+pub(crate) fn notation_result(result: &Result<ResolvedNotation, Vec<NotationDiagnostic>>) -> Value {
     match result {
         Ok(resolved) => {
             let v = &resolved.validated;
@@ -158,7 +158,7 @@ fn assessment_registry(input: &Value) -> Read<Vec<PackDefinition>> {
     read_argument(&registry)
 }
 
-pub(super) struct Context {
+pub(crate) struct Context {
     packs: Vec<PackDefinition>,
     rules: Vec<RuleRegistration>,
     notations: Vec<NotationDefinition>,
@@ -204,7 +204,7 @@ pub(crate) fn assess(args: &[Value]) -> Read<Outcome> {
         &cp.snapshot.extensions,
     )))
 }
-pub(super) fn render(checked: EditAssessment, envelopes: &[ExtensionEnvelope<Value>]) -> Value {
+pub(crate) fn render(checked: EditAssessment, envelopes: &[ExtensionEnvelope<Value>]) -> Value {
     let diagnostics: Vec<_> = checked.diagnostics.iter().map(|d| {
         let section = match d.location.section {
             DocumentSection::Constraints => "constraints",

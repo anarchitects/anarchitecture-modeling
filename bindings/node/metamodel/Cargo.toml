@@ -1,0 +1,19 @@
+[package]
+name = "modeling-metamodel-node"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+modeling-metamodel.workspace = true
+modeling-core.workspace = true
+napi = { workspace = true, features = ["serde-json"] }
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
+napi-derive.workspace = true
+
+[build-dependencies]
+napi-build.workspace = true

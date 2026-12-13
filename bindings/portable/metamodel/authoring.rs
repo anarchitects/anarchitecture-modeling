@@ -5,9 +5,9 @@ fn with_context<T>(input: &Value, f: impl FnOnce(&AuthoringContext) -> Read<T>) 
     let doc = &input["document"];
     // Binding compares exact definition content. Require the registry to survive
     // conversion losslessly even where assessment can tolerate redundant fields.
-    let defs = assessment::Context::with_packs(doc, read_argument(&doc["packs"])?)?;
-    let rules: Vec<DefaultRule> = read_argument(&doc["defaultRules"])?;
-    let policy: Option<AuthoringPolicy> = input.get("policy").and_then(|p| read_argument(p).ok());
+    let defs = assessment::Context::with_packs(doc, read_exact(&doc["packs"])?)?;
+    let rules: Vec<DefaultRule> = read_exact(&doc["defaultRules"])?;
+    let policy: Option<AuthoringPolicy> = input.get("policy").and_then(|p| read_exact(p).ok());
     let defs_ctx = defs.assessment();
     f(&AuthoringContext {
         document: SessionContext {
@@ -122,32 +122,33 @@ fn arguments(args: &[Value]) -> Read<(&Value, &Value, Option<&Value>)> {
         )),
     }
 }
-pub fn encode(args: &[Value]) -> Read<Outcome> {
+pub fn encode(args: &[Value]) -> Read<(Value, Option<Vec<u8>>)> {
     let (cp, ctx, limits) = arguments(args)?;
     let data = DocumentJson::read(cp)?;
     with_context(ctx, |ctx| {
-        Ok(Outcome::Returned(
+        Ok(
             match codec::limits(limits)
                 .and_then(|limits| encode_authoring_document_data(&data, ctx, limits))
             {
-                Err(e) => codec::failed("not-encoded", e),
+                Err(e) => (codec::failed("not-encoded", e), None),
                 Ok(encoded) => {
                     let extensions = Vec::read(&cp["document"]["snapshot"]["extensions"])?;
-                    json!({
-                        "status": "encoded", "bytes": codec::hex(&encoded.bytes),
-                        "assessment": render(encoded.assessment, &extensions),
-                    })
+                    (
+                        json!({
+                            "status": "encoded",
+                            "assessment": render(encoded.assessment, &extensions),
+                        }),
+                        Some(encoded.bytes),
+                    )
                 }
             },
-        ))
+        )
     })
 }
-pub fn decode(args: &[Value]) -> Read<Outcome> {
-    let (source, ctx, limits) = arguments(args)?;
-    let bytes = crate::fixture::raw_bytes(source)?;
+pub fn decode(bytes: &[u8], ctx: &Value, limits: Option<&Value>) -> Read<Value> {
     with_context(ctx, |ctx| {
-        let mut v = match codec::limits(limits)
-            .and_then(|l| decode_authoring_document(&bytes, ctx, l).result)
+        let v = match codec::limits(limits)
+            .and_then(|l| decode_authoring_document(bytes, ctx, l).result)
         {
             Err(e) => codec::failed("not-decoded", e),
             Ok(d) => {
@@ -165,7 +166,6 @@ pub fn decode(args: &[Value]) -> Read<Outcome> {
                 json!({"status":"decoded","session":session.write(),"assessment":assessment})
             }
         };
-        v["source"] = json!(codec::hex(&bytes));
-        Ok(Outcome::Returned(v))
+        Ok(v)
     })
 }

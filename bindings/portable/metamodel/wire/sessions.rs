@@ -1,21 +1,5 @@
 use super::*;
-use modeling_core::*;
-primitive!(usize);
 enumeration!(EditSection, "profile"=>Profile,"extensions"=>Extensions,"applied"=>Applied,"model"=>Model,"views"=>Views,"constraints"=>Constraints,"notationBindings"=>NotationBindings,"command"=>Command,"baselines"=>Baselines);
-impl Wire for PathSegment {
-    fn read(v: &Value) -> Read<Self> {
-        match v {
-            Value::String(s) => Ok(Self::Key(s.clone())),
-            _ => Ok(Self::Index(usize::read(v)?)),
-        }
-    }
-    fn write(&self) -> Value {
-        match self {
-            Self::Key(s) => json!(s),
-            Self::Index(i) => json!(i),
-        }
-    }
-}
 record!(EditLocation,{model_id:"modelId",section:"section",path:"path"},optional{view:"view",occurrence:"occurrence"});
 record!(ReviewedDependent,{location:"location",resolved_by:"resolvedBy"});
 record!(DeletionReview,{operation_index:"operationIndex",dependents:"dependents"});
@@ -235,5 +219,21 @@ impl Wire for DocumentCheckpoint<Value> {
     }
 }
 record!(DocumentHistory,{undo:"undo",redo:"redo"});
-record!(DocumentHistoryPolicy,{max_transactions:"maxTransactions",max_receipts:"maxReceipts"});
+impl Wire for DocumentHistoryPolicy {
+    fn read(v: &Value) -> Read<Self> {
+        let capacity = |key: &str| {
+            v[key]
+                .as_u64()
+                .and_then(|n| usize::try_from(n).ok())
+                .unwrap_or(usize::MAX)
+        };
+        Ok(Self {
+            max_transactions: capacity("maxTransactions"),
+            max_receipts: capacity("maxReceipts"),
+        })
+    }
+    fn write(&self) -> Value {
+        json!({"maxTransactions":self.max_transactions,"maxReceipts":self.max_receipts})
+    }
+}
 record!(DocumentSession<Value>,{checkpoint:"checkpoint",history:"history"});

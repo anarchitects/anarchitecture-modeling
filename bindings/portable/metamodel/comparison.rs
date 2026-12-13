@@ -61,7 +61,7 @@ fn unknown(raw: &Value, known: &Value, ordered: bool) -> Read<Vec<Vec<PathSegmen
                 paths.push(p);
             }
         }
-    } else if !crate::fixture::same(raw, known) {
+    } else if !super::same(raw, known) {
         return Err(Problem::Invalid(
             "comparison field cannot be represented losslessly".into(),
         ));
@@ -77,7 +77,7 @@ fn read_fields<T: Wire>(
 ) -> Read<T> {
     let typed = T::read(v)?;
     let projected = typed.write();
-    if !crate::fixture::same(v, &projected) {
+    if !super::same(v, &projected) {
         let paths = unknown(v, &projected, false)?;
         for p in paths {
             let mut path = base.to_vec();

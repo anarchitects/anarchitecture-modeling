@@ -42,6 +42,11 @@ async function operations(reference, root) {
   }
   async function entry(suffix) {
     const name = '@anarchitects/modeling-' + suffix;
+    if (reference === 'native') {
+      return import(
+        pathToFileURL(path.join(root, 'modeling-' + suffix, 'index.mjs'))
+      );
+    }
     const relative = 'node_modules/' + name;
     const directory = realpathSync(path.join(root, relative));
     const pin = pins.registry[name];
@@ -186,21 +191,7 @@ function checkCase(test, scope, ops) {
   scope.results[id] = result;
 }
 
-async function main() {
-  const [reference, root, flag, ...rest] = process.argv.slice(2);
-  if (reference === '--capabilities' && !root) {
-    console.log(JSON.stringify(capabilities));
-    return;
-  }
-  assert.ok(
-    ['source', 'registry'].includes(reference) &&
-      root &&
-      (!flag || ['--negative-control', '--cases'].includes(flag)) &&
-      !rest.length,
-    'Usage: node tools/conformance/typescript.mjs source|registry REFERENCE_ROOT [--negative-control | --cases]',
-  );
-  assert.equal(manifest.fixtureVersion, capabilities.fixtureVersion);
-  const ops = await operations(reference, realpathSync(root));
+export function fixtureInputs() {
   const data = Object.create(null);
   for (const [key, value] of read(new URL(manifest.inputs, corpus))) {
     assert.ok(
@@ -209,6 +200,25 @@ async function main() {
     );
     data[key] = resolve(value, { data });
   }
+  return data;
+}
+
+async function main() {
+  const [reference, root, flag, ...rest] = process.argv.slice(2);
+  if (reference === '--capabilities' && !root) {
+    console.log(JSON.stringify(capabilities));
+    return;
+  }
+  assert.ok(
+    ['source', 'registry', 'native'].includes(reference) &&
+      root &&
+      (!flag || ['--negative-control', '--cases'].includes(flag)) &&
+      !rest.length,
+    'Usage: node tools/conformance/typescript.mjs source|registry|native ENTRY_ROOT [--negative-control | --cases]',
+  );
+  assert.equal(manifest.fixtureVersion, capabilities.fixtureVersion);
+  const ops = await operations(reference, realpathSync(root));
+  const data = fixtureInputs();
   const files =
     flag === '--negative-control'
       ? [manifest.negativeControl]
@@ -239,7 +249,8 @@ async function main() {
   console.log('Fixture v1 (' + reference + '): ' + passed + ' passed');
 }
 
-main().catch((error) => {
-  console.error(error.message);
-  process.exitCode = 1;
-});
+if (import.meta.main)
+  main().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });

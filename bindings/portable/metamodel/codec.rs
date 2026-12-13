@@ -1,7 +1,5 @@
 use super::*;
-use crate::fixture::raw_bytes;
 use assessment::{Context, render};
-use std::fmt::Write as _;
 
 impl Wire for DocumentJson {
     fn read(value: &Value) -> Read<Self> {
@@ -114,43 +112,37 @@ fn arguments(args: &[Value]) -> Read<(&Value, Context, Option<&Value>)> {
         )),
     }
 }
-pub(super) fn hex(bytes: &[u8]) -> String {
-    let mut output = String::with_capacity(bytes.len() * 2);
-    for b in bytes {
-        write!(output, "{b:02x}").expect("writing to string");
-    }
-    output
-}
-pub fn decode(args: &[Value]) -> Read<Outcome> {
-    let (source, ctx, overrides) = arguments(args)?;
-    let bytes = raw_bytes(source)?;
+pub fn decode(bytes: &[u8], context: &Value, overrides: Option<&Value>) -> Read<Value> {
+    let ctx = Context::read(context)?;
     let decoded = match limits(overrides) {
-        Ok(bounds) => decode_document(&bytes, &ctx.assessment(), ctx.evidence.as_ref(), bounds),
+        Ok(bounds) => decode_document(bytes, &ctx.assessment(), ctx.evidence.as_ref(), bounds),
         Err(error) => DocumentDecodeResult {
-            source: &bytes,
+            source: bytes,
             result: Err(error),
         },
     };
-    let mut v = match decoded.result {
+    let v = match decoded.result {
         Err(e) => failed("not-decoded", e),
         Ok(d) => {
             let cp = checkpoint(d.checkpoint);
             json!({"status":"decoded","envelopeVersion":d.envelope_version,"classification":status(d.classification),"assessment":render(d.assessment,&cp.snapshot.extensions),"checkpoint":cp.write()})
         }
     };
-    v["source"] = Value::String(hex(decoded.source));
-    Ok(Outcome::Returned(v))
+    Ok(v)
 }
-pub fn encode(args: &[Value]) -> Read<Outcome> {
+pub fn encode(args: &[Value]) -> Read<(Value, Option<Vec<u8>>)> {
     let (cp, ctx, overrides) = arguments(args)?;
     let input = DocumentJson::read(cp)?;
     let result = limits(overrides)
         .and_then(|l| encode_document_data(&input, &ctx.assessment(), ctx.evidence.as_ref(), l));
-    Ok(Outcome::Returned(match result {
-        Err(e) => failed("not-encoded", e),
+    Ok(match result {
+        Err(e) => (failed("not-encoded", e), None),
         Ok(encoded) => {
             let envelopes = Vec::read(&cp["snapshot"]["extensions"])?;
-            json!({"status":"encoded","classification":status(encoded.classification),"assessment":render(encoded.assessment,&envelopes),"bytes":hex(&encoded.bytes)})
+            (
+                json!({"status":"encoded","classification":status(encoded.classification),"assessment":render(encoded.assessment,&envelopes)}),
+                Some(encoded.bytes),
+            )
         }
-    }))
+    })
 }

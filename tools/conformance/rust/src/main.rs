@@ -1,8 +1,11 @@
+#[path = "../../../../bindings/portable/equality.rs"]
+mod equality;
 mod fixture;
+#[path = "../../../../bindings/portable/metamodel/mod.rs"]
 mod metamodel;
 mod operations;
 
-use fixture::{Case, Manifest, Problem, Scope};
+use fixture::{Case, Manifest, Problem, Scope, same};
 use operations::Outcome;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -221,3 +224,5 @@ fn main() -> ExitCode {
         ExitCode::FAILURE
     })
 }
+
+const REQUIRE_LOSSLESS_PROJECTION: bool = true;

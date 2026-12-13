@@ -1,0 +1,67 @@
+name: Node binding proof
+on:
+  pull_request:
+    paths:
+      - 'bindings/**'
+      - 'crates/**'
+      - 'Cargo.*'
+      - '.cargo/config.toml'
+      - 'rust-toolchain.toml'
+      - 'tools/conformance/**'
+      - 'fixtures/conformance/**'
+      - '.github/workflows/node-bindings.yml'
+permissions:
+  contents: read
+env:
+  MODELING_SOURCE_REVISION: ${{ github.event.pull_request.head.sha }}
+jobs:
+  ubuntu:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Build and execute Ubuntu x64 addons
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.1
+        run: |
+          test "$(uname -m)" = x86_64
+          test "$(getconf GNU_LIBC_VERSION)" = 'glibc 2.39'
+          dpkg-query -W libc6
+          ld --version
+          node bindings/node/build.mjs
+          readelf --version-info dist/node-bindings/modeling-*/*.node
+          node bindings/node/check.mjs linux-x64-gnu
+      - uses: actions/upload-artifact@v7
+        with:
+          name: node-addons-ubuntu-x64
+          path: dist/node-bindings/modeling-*
+          if-no-files-found: error
+  alpine:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Build and execute Alpine x64 addons
+        run: |
+          test "$(uname -m)" = x86_64
+          docker build --build-arg MODELING_SOURCE_REVISION --file bindings/node/alpine.Dockerfile --tag modeling-node-proof .
+          docker run --name alpine-proof modeling-node-proof sh -ec '
+            test "$(cat /etc/alpine-release)" = 3.24.4
+            apk info -v musl | grep "^musl-1\.2\.6-r"
+            for addon in dist/node-bindings/modeling-*/*.node; do ldd "$addon"; done
+            node bindings/node/check.mjs linux-x64-musl
+          '
+          docker cp alpine-proof:/work/dist ./dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: node-addons-alpine-x64
+          path: dist/node-bindings/modeling-*
+          if-no-files-found: error

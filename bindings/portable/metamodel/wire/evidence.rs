@@ -2,7 +2,7 @@ use super::*;
 
 // Evidence shape failures belong to the assessment, including for fields the
 // typed adapter would otherwise drop. Check the version before decoding its body.
-pub(in crate::metamodel) fn read_evidence(value: &Value) -> ExternalEvidence {
+pub(crate) fn read_evidence(value: &Value) -> ExternalEvidence {
     let keys = ["version", "asOf", "policies", "observations"];
     if !value
         .as_object()
@@ -13,7 +13,7 @@ pub(in crate::metamodel) fn read_evidence(value: &Value) -> ExternalEvidence {
     if value["version"] != "1" {
         return ExternalEvidence::UnsupportedVersion;
     }
-    match crate::metamodel::read_argument(value) {
+    match crate::metamodel::read_exact(value) {
         Ok(ctx) => ExternalEvidence::V1(ctx),
         Err(_) => ExternalEvidence::Malformed,
     }
