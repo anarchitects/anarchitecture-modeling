@@ -1,0 +1,10 @@
+{
+  "0.0.2": {
+    "@anarchitects/modeling-core": "sha512-5aUihMV/XZwcQREDF+HFJJKh1P2qtm+LdCs1lek9VeydKSQxQ5AgSooyLTFmw6HcTfx/NIVsak4Y1VtV85B0sw==",
+    "@anarchitects/modeling-metamodel": "sha512-tWElAWQK9695GuypVc8TGQw2P6ENsVaFe/6n3jgXY5ealIlwMSxLHpiF2KCtAK/+6Q2J2KEb8zj0vD2XSVbRGA=="
+  },
+  "0.0.3": {
+    "@anarchitects/modeling-core": "sha512-29vx+GgezsLtia1JSj+LX7UqY56ByJ/OTfzLJyXjkyz3Bh72BNnzqkCjB4UKSit2AAnXE9aLvDdOWU4zkMjmaw==",
+    "@anarchitects/modeling-metamodel": "sha512-Xp5n1qjy8NZ9NG3dxVXa7BSBEDJMSSqNuL4246/WWKe92mF/CXyGmdRUoGZTUaCWn9lAcgM+vMBpPnztaaSjDw=="
+  }
+}

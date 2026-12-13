@@ -1,0 +1,1511 @@
+{
+  "source": "288d7755dd57fbdeb9d7d57020bab61ec112e9c6",
+  "fixtureTree": "921f6c9b50afcd964613d02732144865b528b8e5",
+  "references": {
+    "source": "e14145ff2dcf7401e88d723ecc30573dcd223e64",
+    "registry": {
+      "@anarchitects/modeling-core": "cff6cef5d61d7b13722e690a367d466f5f0e0cad860989190867242d0b1ed132",
+      "@anarchitects/modeling-metamodel": "9ce94599858bc67bb4e4a58caa865a22d78a519cfb1a893520986271b3fb0ead"
+    }
+  },
+  "oracleSha256": "6458177e8227fa0ccb0e78ab37ef324542744c170125b179f3d75e433498b9af",
+  "lanes": {
+    "rust": {
+      "packages": [
+        {
+          "package": "modeling-core",
+          "entry": "crate",
+          "target": "aarch64-apple-darwin",
+          "source": "288d7755dd57fbdeb9d7d57020bab61ec112e9c6",
+          "version": "0.0.0",
+          "archive": "b49e6e3dfcfaf2359757766d2e35a253550edaaf27296fe90cd0f4ee63467572",
+          "payload": "b49e6e3dfcfaf2359757766d2e35a253550edaaf27296fe90cd0f4ee63467572"
+        },
+        {
+          "package": "modeling-metamodel",
+          "entry": "crate",
+          "target": "aarch64-apple-darwin",
+          "source": "288d7755dd57fbdeb9d7d57020bab61ec112e9c6",
+          "version": "0.0.0",
+          "archive": "fd780c2df56d7bf8bbf254a313389e78f00645d6806a04ce3d3a4f0492761457",
+          "payload": "fd780c2df56d7bf8bbf254a313389e78f00645d6806a04ce3d3a4f0492761457"
+        }
+      ],
+      "runtime": {
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+        "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+        "macOS": "27.2.1",
+        "sdk": "27.2"
+      },
+      "probe": "ef085c9d6d91daef116b914cde2c3a8f1609c55ba9b62d3beae7bf9aaeee0b34",
+      "lockedReinstallMatched": true,
+      "cases": [
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "exact-id",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "blank-id",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "opaque-revision",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "typed-pack",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "wrong-pack-version",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "registered",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "unregistered",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "compose-additive",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "bound-property",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "wrong-type-pin",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "open",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "atomic-rejection",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "apply",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "stale",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "id-conflict",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "undo",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "encode",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "decode",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "reopen",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "retry-after-reopen",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "strict-missing-field",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "admit-valid",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "admit-incomplete",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "policy-unavailable",
+          "status": "passed"
+        },
+        {
+          "suite": "document-codec.json",
+          "id": "known-envelope",
+          "status": "passed"
+        },
+        {
+          "suite": "document-codec.json",
+          "id": "future-envelope",
+          "status": "passed"
+        },
+        {
+          "suite": "document-codec.json",
+          "id": "unsafe-envelope",
+          "status": "passed"
+        },
+        {
+          "suite": "document-codec.json",
+          "id": "future-model",
+          "status": "passed"
+        },
+        {
+          "suite": "document-codec.json",
+          "id": "invalid-utf8",
+          "status": "passed"
+        },
+        {
+          "suite": "document-codec.json",
+          "id": "byte-limit",
+          "status": "passed"
+        },
+        {
+          "suite": "document-codec.json",
+          "id": "negative-zero",
+          "status": "passed"
+        },
+        {
+          "suite": "document-codec.json",
+          "id": "rounded-decimal",
+          "status": "passed"
+        },
+        {
+          "suite": "comparison.json",
+          "id": "stable-ids",
+          "status": "passed"
+        },
+        {
+          "suite": "comparison.json",
+          "id": "ordered-values",
+          "status": "passed"
+        },
+        {
+          "suite": "comparison.json",
+          "id": "identically-invalid",
+          "status": "passed"
+        },
+        {
+          "suite": "comparison.json",
+          "id": "opaque-extension",
+          "status": "passed"
+        },
+        {
+          "suite": "comparison.json",
+          "id": "unknown-contract",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "inclusive-age",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "age-exceeded",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "future",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "safe-max",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "unsafe-instant",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "fractional-instant",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "zero-instant",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "negative-instant",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "wrong-revision",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "malformed-id",
+          "status": "passed"
+        }
+      ],
+      "negativeControl": [
+        {
+          "suite": "wrong-expectation.json",
+          "id": "deliberately-wrong-identity",
+          "status": "mismatched",
+          "reason": "at \"\": actual \"001\", expected \"1\""
+        }
+      ],
+      "envelopes": {
+        "strict": {
+          "sha256": "b821d5e0ef388aa0ded99e0744251b9f6110f850ed7ba73995be8b4a489d59eb",
+          "referenceSha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "length": 1616,
+          "status": "byte-mismatch",
+          "firstDifferentOffset": 718,
+          "decodedJSONMatches": true
+        },
+        "authoring": {
+          "sha256": "c4453cce592c7ebdd089f246852bc1b48a304ccbff0ec308f48ca9e22a5f3fd2",
+          "referenceSha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+          "length": 3278,
+          "status": "byte-mismatch",
+          "firstDifferentOffset": 593,
+          "decodedJSONMatches": true
+        }
+      }
+    },
+    "darwin-arm64": {
+      "packages": [
+        {
+          "package": "@anarchitects/modeling-core",
+          "entry": "./native",
+          "target": "darwin-arm64",
+          "source": "288d7755dd57fbdeb9d7d57020bab61ec112e9c6",
+          "version": "0.0.4",
+          "archive": "fbf13a689c6a311dce7fdca4c911af892e9b326fd751ddee4a58e3cf0b45a092",
+          "payload": "1e8e1e675cee773f194b0d0c5b730ffb35acd05565892b5c765fa0edce326a56"
+        },
+        {
+          "package": "@anarchitects/modeling-metamodel",
+          "entry": "./native",
+          "target": "darwin-arm64",
+          "source": "288d7755dd57fbdeb9d7d57020bab61ec112e9c6",
+          "version": "0.0.4",
+          "archive": "2346142a02df5384aa16698843a59d9a3e49520595d64e4b9fae3e8a04066b3c",
+          "payload": "405768afc4e49e9e5fbe08a8ba04470b4d4ef577c42a9004105b632a212078a4"
+        }
+      ],
+      "runtime": {
+        "system": "Darwin 27.2.0 arm64",
+        "node": "v24.24.0",
+        "npm": "11.21.3"
+      },
+      "harness": {
+        "tools/conformance/typescript.mjs": "841572307fdd4d2434adb5f008c9f7293d0c12b9915ae9919d320838784f4108",
+        "tools/binding-candidates/consumer.mjs": "286c0e5d451abaed34c53771203f547aa271d7da5bc02e5675f72df324a563b8",
+        "tools/binding-candidates/installed.mjs": "2aec43391c35b3ca26b04eb7a93d7d2d40657d29588b88761ada43aad1659bcd",
+        "tools/binding-parity/installed.mjs": "b6dc648da02862927351d313938f996f29bb4ebc062f31d60ba597737b89eaad",
+        "tools/binding-parity/check.mjs": "70877311ed664c07b338b237ecc5f37e99943d9efdba0d0d006659d979c62ae3",
+        "tools/binding-parity/replay.mjs": "675b05da6a2ae98f3f37e905b1e625c03ae89f550d827a5d464f8c6c29b53c76",
+        "bindings/wasm/browser-suite.mjs": "60e054fe90b782a7f7b1c7f088bf15b41ce3406bbfb99f6f48b37b752f070bf5",
+        "bindings/wasm/browser-check.mjs": "a6248880625951cc70f1b65cd3b28bfe6317cd45e9581385068094a54d19178b"
+      },
+      "negativeControl": {
+        "id": "deliberately-wrong-identity",
+        "actual": "001",
+        "expected": "1",
+        "detected": true
+      },
+      "caseCount": 112,
+      "passed": 103,
+      "differences": [
+        {
+          "suite": "recovery",
+          "id": "authoring-encode",
+          "package": "modeling-metamodel",
+          "operation": "encodeAuthoringDocument",
+          "input": "393fcf9d09d130ff527f62e8ccefdf0e715c7752c121e1ec64d38ae09373f157",
+          "result": "2d3c22e9f66c06fa6f153c49609e14331c7c4f3033a66968f0c05cba41a98b21",
+          "summary": "encoded",
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "393fcf9d09d130ff527f62e8ccefdf0e715c7752c121e1ec64d38ae09373f157",
+            "result": "5a3bffbd6e9fe9f8beca3e0518612ed2f051e50653e233143a7e1a68c3d254a5",
+            "summary": "encoded"
+          },
+          "status": "semantic-mismatch"
+        },
+        {
+          "suite": "recovery",
+          "id": "authoring-decode-offset",
+          "package": "modeling-metamodel",
+          "operation": "decodeAuthoringDocument",
+          "input": "55fbb058dec0183cafc6cf60bce44a3af355cf52634eb99ac0030de66fc7c0cd",
+          "result": "e584af5ef03f7440cdcb5790eec5da069af19d1c05b31b69e6c04d4689f6c54b",
+          "summary": "decoded",
+          "diagnostic": "prior operation produced different input",
+          "reference": {
+            "input": "b369fffab3fd8975928f0f2fad3161c46ef0b4bcbe23502345e01a1933af1565",
+            "result": "dea402bedc2cc2edfe759da5d5755b8b2f11fab04d2f87dd76a5952706167986",
+            "summary": "decoded"
+          },
+          "status": "different-input"
+        },
+        {
+          "suite": "recovery",
+          "id": "authoring-view-identity",
+          "package": "modeling-metamodel",
+          "operation": "decodeAuthoringDocument",
+          "input": "9fd681fefcab2840bb9616abcd4da38daabcd333ac211dd88aec9d44b514925a",
+          "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+          "summary": "undefined",
+          "diagnostic": "prior operation produced different input",
+          "reference": {
+            "input": "d1bf0121abc5c16d07e31f352c5ce467e468db71f1b3d108de31cdd594d09367",
+            "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+            "summary": "undefined"
+          },
+          "status": "different-input"
+        },
+        {
+          "suite": "recovery",
+          "id": "strict-reader-keeps-draft",
+          "package": "modeling-metamodel",
+          "operation": "decodeDocument",
+          "input": "3fc06357acb64258c6d9e976d9cd105dce9f077034e660fc4ab7d5b02a539cdd",
+          "result": "366ea600f5bb4eb67870f2c03476d1a915cd0219bd2a544b4d23146be8ce1788",
+          "summary": "not-decoded",
+          "diagnostic": "prior operation produced different input",
+          "reference": {
+            "input": "671b443d67f8b2244af5feef98ddadc6219ca3370da53cfabf085bdb635fa914",
+            "result": "ec166d126197a537cb76fcd6edbb4d72291e1f093483d1b41a6201006384e2eb",
+            "summary": "not-decoded"
+          },
+          "status": "different-input"
+        },
+        {
+          "suite": "recovery",
+          "id": "refusal-view-identity",
+          "package": "modeling-metamodel",
+          "operation": "decodeDocument",
+          "input": "9fd681fefcab2840bb9616abcd4da38daabcd333ac211dd88aec9d44b514925a",
+          "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+          "summary": "undefined",
+          "diagnostic": "prior operation produced different input",
+          "reference": {
+            "input": "d1bf0121abc5c16d07e31f352c5ce467e468db71f1b3d108de31cdd594d09367",
+            "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+            "summary": "undefined"
+          },
+          "status": "different-input"
+        },
+        {
+          "suite": "malformed",
+          "id": "missing-authoring-binding",
+          "package": "modeling-metamodel",
+          "operation": "prepareAuthoringCommand",
+          "input": "13e5fad946f93d9b85a7f75d4e98873c01a2a2ad872ed30885b33c212d88927e",
+          "result": "11ce678fbc4ce8c45f35029139aea63b455aa7ac263a3ea6d118497a5965e757",
+          "summary": {
+            "name": "Error",
+            "message": "missing manifest field binding"
+          },
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "13e5fad946f93d9b85a7f75d4e98873c01a2a2ad872ed30885b33c212d88927e",
+            "result": "b97969274966620802d0c8c6de79cef46c8c9577524184bd6ef5719f936b0427",
+            "summary": "rejected"
+          },
+          "status": "semantic-mismatch"
+        },
+        {
+          "suite": "malformed",
+          "id": "extra-plan-fields",
+          "package": "modeling-metamodel",
+          "operation": "applyChangePlan",
+          "input": "f72ac70f2761bc1e12abb826b60416c8be91957c0a1805f832b99351eba2d1b0",
+          "result": "a24c7613bfac85599af2d0e37a7b8a8995ad1a93d137f29a0058b59251f8b360",
+          "summary": "applied",
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "f72ac70f2761bc1e12abb826b60416c8be91957c0a1805f832b99351eba2d1b0",
+            "result": "8f27759d0beed811b48169ea0cc87b4267c006664b3cf22a2aa3c3d59eafa7be",
+            "summary": "applied"
+          },
+          "status": "semantic-mismatch"
+        },
+        {
+          "suite": "malformed",
+          "id": "incomplete-resolveOccurrenceNotation",
+          "package": "modeling-metamodel",
+          "operation": "resolveOccurrenceNotation",
+          "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+          "result": "3b85c68bcb67408afed802a7eb733e03403225662ce51188e318042636cac515",
+          "summary": {
+            "name": "Error",
+            "message": "missing manifest field modelId"
+          },
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+            "result": "19e30500d83342477fd005d9f29b57e843888a2c499cd6fa2ce023bcbbec16ab",
+            "summary": "object"
+          },
+          "status": "semantic-mismatch"
+        },
+        {
+          "suite": "malformed",
+          "id": "incomplete-validateOccurrenceNotation",
+          "package": "modeling-metamodel",
+          "operation": "validateOccurrenceNotation",
+          "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+          "result": "3b85c68bcb67408afed802a7eb733e03403225662ce51188e318042636cac515",
+          "summary": {
+            "name": "Error",
+            "message": "missing manifest field modelId"
+          },
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+            "result": "19e30500d83342477fd005d9f29b57e843888a2c499cd6fa2ce023bcbbec16ab",
+            "summary": "object"
+          },
+          "status": "semantic-mismatch"
+        }
+      ],
+      "hostOnly": {
+        "nativeLoader": "darwin-arm64"
+      },
+      "envelopes": {
+        "strict": {
+          "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "referenceSha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "length": 1616,
+          "status": "passed",
+          "firstDifferentOffset": null,
+          "decodedJSONMatches": true
+        },
+        "authoring": {
+          "sha256": "5a47d372bf6539c2e796e4ded58d927f4e4b42be7a8a010ff799b8abb9717093",
+          "referenceSha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+          "length": 3278,
+          "status": "byte-mismatch",
+          "firstDifferentOffset": 898,
+          "decodedJSONMatches": true
+        }
+      }
+    },
+    "safari": {
+      "packages": [
+        {
+          "package": "@anarchitects/modeling-core",
+          "entry": "./wasm",
+          "target": "safari",
+          "source": "288d7755dd57fbdeb9d7d57020bab61ec112e9c6",
+          "version": "0.0.4",
+          "archive": "fbf13a689c6a311dce7fdca4c911af892e9b326fd751ddee4a58e3cf0b45a092",
+          "payload": "fb954d27ebd63a0b6221f0cd23d12ccb9bac9e9d981ceefba5942327b5ea9644"
+        },
+        {
+          "package": "@anarchitects/modeling-metamodel",
+          "entry": "./wasm",
+          "target": "safari",
+          "source": "288d7755dd57fbdeb9d7d57020bab61ec112e9c6",
+          "version": "0.0.4",
+          "archive": "2346142a02df5384aa16698843a59d9a3e49520595d64e4b9fae3e8a04066b3c",
+          "payload": "34426e9536dee73a5927c463991a47213ec319f383131b79f2a023848af5eecb"
+        }
+      ],
+      "runtime": {
+        "os": "27.2.1",
+        "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
+      },
+      "harness": {
+        "tools/conformance/typescript.mjs": "841572307fdd4d2434adb5f008c9f7293d0c12b9915ae9919d320838784f4108",
+        "tools/binding-candidates/consumer.mjs": "286c0e5d451abaed34c53771203f547aa271d7da5bc02e5675f72df324a563b8",
+        "tools/binding-candidates/installed.mjs": "2aec43391c35b3ca26b04eb7a93d7d2d40657d29588b88761ada43aad1659bcd",
+        "tools/binding-parity/installed.mjs": "b6dc648da02862927351d313938f996f29bb4ebc062f31d60ba597737b89eaad",
+        "tools/binding-parity/check.mjs": "70877311ed664c07b338b237ecc5f37e99943d9efdba0d0d006659d979c62ae3",
+        "tools/binding-parity/replay.mjs": "675b05da6a2ae98f3f37e905b1e625c03ae89f550d827a5d464f8c6c29b53c76",
+        "bindings/wasm/browser-suite.mjs": "60e054fe90b782a7f7b1c7f088bf15b41ce3406bbfb99f6f48b37b752f070bf5",
+        "bindings/wasm/browser-check.mjs": "a6248880625951cc70f1b65cd3b28bfe6317cd45e9581385068094a54d19178b"
+      },
+      "negativeControl": {
+        "id": "deliberately-wrong-identity",
+        "actual": "001",
+        "expected": "1",
+        "detected": true
+      },
+      "caseCount": 112,
+      "passed": 103,
+      "differences": [
+        {
+          "suite": "recovery",
+          "id": "authoring-encode",
+          "package": "modeling-metamodel",
+          "operation": "encodeAuthoringDocument",
+          "input": "393fcf9d09d130ff527f62e8ccefdf0e715c7752c121e1ec64d38ae09373f157",
+          "result": "2d3c22e9f66c06fa6f153c49609e14331c7c4f3033a66968f0c05cba41a98b21",
+          "summary": "encoded",
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "393fcf9d09d130ff527f62e8ccefdf0e715c7752c121e1ec64d38ae09373f157",
+            "result": "5a3bffbd6e9fe9f8beca3e0518612ed2f051e50653e233143a7e1a68c3d254a5",
+            "summary": "encoded"
+          },
+          "status": "semantic-mismatch"
+        },
+        {
+          "suite": "recovery",
+          "id": "authoring-decode-offset",
+          "package": "modeling-metamodel",
+          "operation": "decodeAuthoringDocument",
+          "input": "55fbb058dec0183cafc6cf60bce44a3af355cf52634eb99ac0030de66fc7c0cd",
+          "result": "e584af5ef03f7440cdcb5790eec5da069af19d1c05b31b69e6c04d4689f6c54b",
+          "summary": "decoded",
+          "diagnostic": "prior operation produced different input",
+          "reference": {
+            "input": "b369fffab3fd8975928f0f2fad3161c46ef0b4bcbe23502345e01a1933af1565",
+            "result": "dea402bedc2cc2edfe759da5d5755b8b2f11fab04d2f87dd76a5952706167986",
+            "summary": "decoded"
+          },
+          "status": "different-input"
+        },
+        {
+          "suite": "recovery",
+          "id": "authoring-view-identity",
+          "package": "modeling-metamodel",
+          "operation": "decodeAuthoringDocument",
+          "input": "9fd681fefcab2840bb9616abcd4da38daabcd333ac211dd88aec9d44b514925a",
+          "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+          "summary": "undefined",
+          "diagnostic": "prior operation produced different input",
+          "reference": {
+            "input": "d1bf0121abc5c16d07e31f352c5ce467e468db71f1b3d108de31cdd594d09367",
+            "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+            "summary": "undefined"
+          },
+          "status": "different-input"
+        },
+        {
+          "suite": "recovery",
+          "id": "strict-reader-keeps-draft",
+          "package": "modeling-metamodel",
+          "operation": "decodeDocument",
+          "input": "3fc06357acb64258c6d9e976d9cd105dce9f077034e660fc4ab7d5b02a539cdd",
+          "result": "366ea600f5bb4eb67870f2c03476d1a915cd0219bd2a544b4d23146be8ce1788",
+          "summary": "not-decoded",
+          "diagnostic": "prior operation produced different input",
+          "reference": {
+            "input": "671b443d67f8b2244af5feef98ddadc6219ca3370da53cfabf085bdb635fa914",
+            "result": "ec166d126197a537cb76fcd6edbb4d72291e1f093483d1b41a6201006384e2eb",
+            "summary": "not-decoded"
+          },
+          "status": "different-input"
+        },
+        {
+          "suite": "recovery",
+          "id": "refusal-view-identity",
+          "package": "modeling-metamodel",
+          "operation": "decodeDocument",
+          "input": "9fd681fefcab2840bb9616abcd4da38daabcd333ac211dd88aec9d44b514925a",
+          "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+          "summary": "undefined",
+          "diagnostic": "prior operation produced different input",
+          "reference": {
+            "input": "d1bf0121abc5c16d07e31f352c5ce467e468db71f1b3d108de31cdd594d09367",
+            "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+            "summary": "undefined"
+          },
+          "status": "different-input"
+        },
+        {
+          "suite": "malformed",
+          "id": "missing-authoring-binding",
+          "package": "modeling-metamodel",
+          "operation": "prepareAuthoringCommand",
+          "input": "13e5fad946f93d9b85a7f75d4e98873c01a2a2ad872ed30885b33c212d88927e",
+          "result": "11ce678fbc4ce8c45f35029139aea63b455aa7ac263a3ea6d118497a5965e757",
+          "summary": {
+            "name": "Error",
+            "message": "missing manifest field binding"
+          },
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "13e5fad946f93d9b85a7f75d4e98873c01a2a2ad872ed30885b33c212d88927e",
+            "result": "b97969274966620802d0c8c6de79cef46c8c9577524184bd6ef5719f936b0427",
+            "summary": "rejected"
+          },
+          "status": "semantic-mismatch"
+        },
+        {
+          "suite": "malformed",
+          "id": "extra-plan-fields",
+          "package": "modeling-metamodel",
+          "operation": "applyChangePlan",
+          "input": "f72ac70f2761bc1e12abb826b60416c8be91957c0a1805f832b99351eba2d1b0",
+          "result": "a24c7613bfac85599af2d0e37a7b8a8995ad1a93d137f29a0058b59251f8b360",
+          "summary": "applied",
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "f72ac70f2761bc1e12abb826b60416c8be91957c0a1805f832b99351eba2d1b0",
+            "result": "8f27759d0beed811b48169ea0cc87b4267c006664b3cf22a2aa3c3d59eafa7be",
+            "summary": "applied"
+          },
+          "status": "semantic-mismatch"
+        },
+        {
+          "suite": "malformed",
+          "id": "incomplete-resolveOccurrenceNotation",
+          "package": "modeling-metamodel",
+          "operation": "resolveOccurrenceNotation",
+          "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+          "result": "3b85c68bcb67408afed802a7eb733e03403225662ce51188e318042636cac515",
+          "summary": {
+            "name": "Error",
+            "message": "missing manifest field modelId"
+          },
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+            "result": "19e30500d83342477fd005d9f29b57e843888a2c499cd6fa2ce023bcbbec16ab",
+            "summary": "object"
+          },
+          "status": "semantic-mismatch"
+        },
+        {
+          "suite": "malformed",
+          "id": "incomplete-validateOccurrenceNotation",
+          "package": "modeling-metamodel",
+          "operation": "validateOccurrenceNotation",
+          "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+          "result": "3b85c68bcb67408afed802a7eb733e03403225662ce51188e318042636cac515",
+          "summary": {
+            "name": "Error",
+            "message": "missing manifest field modelId"
+          },
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+            "result": "19e30500d83342477fd005d9f29b57e843888a2c499cd6fa2ce023bcbbec16ab",
+            "summary": "object"
+          },
+          "status": "semantic-mismatch"
+        }
+      ],
+      "hostOnly": {
+        "initAndRetryRequests": {
+          "/modeling-metamodel/wasm/backend_bg.wasm": 3,
+          "/modeling-core/wasm/backend_bg.wasm": 1
+        },
+        "referenceDifferences": []
+      },
+      "envelopes": {
+        "strict": {
+          "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "referenceSha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "length": 1616,
+          "status": "passed",
+          "firstDifferentOffset": null,
+          "decodedJSONMatches": true
+        },
+        "authoring": {
+          "sha256": "5a47d372bf6539c2e796e4ded58d927f4e4b42be7a8a010ff799b8abb9717093",
+          "referenceSha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+          "length": 3278,
+          "status": "byte-mismatch",
+          "firstDifferentOffset": 898,
+          "decodedJSONMatches": true
+        }
+      }
+    },
+    "linux-x64-gnu": {
+      "packages": [
+        {
+          "package": "@anarchitects/modeling-core",
+          "entry": "./native",
+          "target": "linux-x64-gnu",
+          "source": "288d7755dd57fbdeb9d7d57020bab61ec112e9c6",
+          "version": "0.0.4",
+          "archive": "fbf13a689c6a311dce7fdca4c911af892e9b326fd751ddee4a58e3cf0b45a092",
+          "payload": "36618be91a9fb5661b95c503f4d35dbb813c84aa9cef8dcd5b5243ccb5ad66a6"
+        },
+        {
+          "package": "@anarchitects/modeling-metamodel",
+          "entry": "./native",
+          "target": "linux-x64-gnu",
+          "source": "288d7755dd57fbdeb9d7d57020bab61ec112e9c6",
+          "version": "0.0.4",
+          "archive": "2346142a02df5384aa16698843a59d9a3e49520595d64e4b9fae3e8a04066b3c",
+          "payload": "d6b33adb7a0c81bac07875321b0f80dd6f21bf63fae93122d89b36371386c502"
+        }
+      ],
+      "runtime": {
+        "system": "Linux 7.0.0-1020-azure x86_64",
+        "node": "v24.24.0",
+        "npm": "11.21.3"
+      },
+      "harness": {
+        "tools/conformance/typescript.mjs": "841572307fdd4d2434adb5f008c9f7293d0c12b9915ae9919d320838784f4108",
+        "tools/binding-candidates/consumer.mjs": "286c0e5d451abaed34c53771203f547aa271d7da5bc02e5675f72df324a563b8",
+        "tools/binding-candidates/installed.mjs": "2aec43391c35b3ca26b04eb7a93d7d2d40657d29588b88761ada43aad1659bcd",
+        "tools/binding-parity/installed.mjs": "b6dc648da02862927351d313938f996f29bb4ebc062f31d60ba597737b89eaad",
+        "tools/binding-parity/check.mjs": "70877311ed664c07b338b237ecc5f37e99943d9efdba0d0d006659d979c62ae3",
+        "tools/binding-parity/replay.mjs": "675b05da6a2ae98f3f37e905b1e625c03ae89f550d827a5d464f8c6c29b53c76"
+      },
+      "negativeControl": {
+        "id": "deliberately-wrong-identity",
+        "actual": "001",
+        "expected": "1",
+        "detected": true
+      },
+      "caseCount": 112,
+      "passed": 103,
+      "differences": [
+        {
+          "suite": "recovery",
+          "id": "authoring-encode",
+          "package": "modeling-metamodel",
+          "operation": "encodeAuthoringDocument",
+          "input": "393fcf9d09d130ff527f62e8ccefdf0e715c7752c121e1ec64d38ae09373f157",
+          "result": "2d3c22e9f66c06fa6f153c49609e14331c7c4f3033a66968f0c05cba41a98b21",
+          "summary": "encoded",
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "393fcf9d09d130ff527f62e8ccefdf0e715c7752c121e1ec64d38ae09373f157",
+            "result": "5a3bffbd6e9fe9f8beca3e0518612ed2f051e50653e233143a7e1a68c3d254a5",
+            "summary": "encoded"
+          },
+          "status": "semantic-mismatch"
+        },
+        {
+          "suite": "recovery",
+          "id": "authoring-decode-offset",
+          "package": "modeling-metamodel",
+          "operation": "decodeAuthoringDocument",
+          "input": "55fbb058dec0183cafc6cf60bce44a3af355cf52634eb99ac0030de66fc7c0cd",
+          "result": "e584af5ef03f7440cdcb5790eec5da069af19d1c05b31b69e6c04d4689f6c54b",
+          "summary": "decoded",
+          "diagnostic": "prior operation produced different input",
+          "reference": {
+            "input": "b369fffab3fd8975928f0f2fad3161c46ef0b4bcbe23502345e01a1933af1565",
+            "result": "dea402bedc2cc2edfe759da5d5755b8b2f11fab04d2f87dd76a5952706167986",
+            "summary": "decoded"
+          },
+          "status": "different-input"
+        },
+        {
+          "suite": "recovery",
+          "id": "authoring-view-identity",
+          "package": "modeling-metamodel",
+          "operation": "decodeAuthoringDocument",
+          "input": "9fd681fefcab2840bb9616abcd4da38daabcd333ac211dd88aec9d44b514925a",
+          "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+          "summary": "undefined",
+          "diagnostic": "prior operation produced different input",
+          "reference": {
+            "input": "d1bf0121abc5c16d07e31f352c5ce467e468db71f1b3d108de31cdd594d09367",
+            "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+            "summary": "undefined"
+          },
+          "status": "different-input"
+        },
+        {
+          "suite": "recovery",
+          "id": "strict-reader-keeps-draft",
+          "package": "modeling-metamodel",
+          "operation": "decodeDocument",
+          "input": "3fc06357acb64258c6d9e976d9cd105dce9f077034e660fc4ab7d5b02a539cdd",
+          "result": "366ea600f5bb4eb67870f2c03476d1a915cd0219bd2a544b4d23146be8ce1788",
+          "summary": "not-decoded",
+          "diagnostic": "prior operation produced different input",
+          "reference": {
+            "input": "671b443d67f8b2244af5feef98ddadc6219ca3370da53cfabf085bdb635fa914",
+            "result": "ec166d126197a537cb76fcd6edbb4d72291e1f093483d1b41a6201006384e2eb",
+            "summary": "not-decoded"
+          },
+          "status": "different-input"
+        },
+        {
+          "suite": "recovery",
+          "id": "refusal-view-identity",
+          "package": "modeling-metamodel",
+          "operation": "decodeDocument",
+          "input": "9fd681fefcab2840bb9616abcd4da38daabcd333ac211dd88aec9d44b514925a",
+          "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+          "summary": "undefined",
+          "diagnostic": "prior operation produced different input",
+          "reference": {
+            "input": "d1bf0121abc5c16d07e31f352c5ce467e468db71f1b3d108de31cdd594d09367",
+            "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+            "summary": "undefined"
+          },
+          "status": "different-input"
+        },
+        {
+          "suite": "malformed",
+          "id": "missing-authoring-binding",
+          "package": "modeling-metamodel",
+          "operation": "prepareAuthoringCommand",
+          "input": "13e5fad946f93d9b85a7f75d4e98873c01a2a2ad872ed30885b33c212d88927e",
+          "result": "11ce678fbc4ce8c45f35029139aea63b455aa7ac263a3ea6d118497a5965e757",
+          "summary": {
+            "name": "Error",
+            "message": "missing manifest field binding"
+          },
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "13e5fad946f93d9b85a7f75d4e98873c01a2a2ad872ed30885b33c212d88927e",
+            "result": "b97969274966620802d0c8c6de79cef46c8c9577524184bd6ef5719f936b0427",
+            "summary": "rejected"
+          },
+          "status": "semantic-mismatch"
+        },
+        {
+          "suite": "malformed",
+          "id": "extra-plan-fields",
+          "package": "modeling-metamodel",
+          "operation": "applyChangePlan",
+          "input": "f72ac70f2761bc1e12abb826b60416c8be91957c0a1805f832b99351eba2d1b0",
+          "result": "a24c7613bfac85599af2d0e37a7b8a8995ad1a93d137f29a0058b59251f8b360",
+          "summary": "applied",
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "f72ac70f2761bc1e12abb826b60416c8be91957c0a1805f832b99351eba2d1b0",
+            "result": "8f27759d0beed811b48169ea0cc87b4267c006664b3cf22a2aa3c3d59eafa7be",
+            "summary": "applied"
+          },
+          "status": "semantic-mismatch"
+        },
+        {
+          "suite": "malformed",
+          "id": "incomplete-resolveOccurrenceNotation",
+          "package": "modeling-metamodel",
+          "operation": "resolveOccurrenceNotation",
+          "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+          "result": "3b85c68bcb67408afed802a7eb733e03403225662ce51188e318042636cac515",
+          "summary": {
+            "name": "Error",
+            "message": "missing manifest field modelId"
+          },
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+            "result": "19e30500d83342477fd005d9f29b57e843888a2c499cd6fa2ce023bcbbec16ab",
+            "summary": "object"
+          },
+          "status": "semantic-mismatch"
+        },
+        {
+          "suite": "malformed",
+          "id": "incomplete-validateOccurrenceNotation",
+          "package": "modeling-metamodel",
+          "operation": "validateOccurrenceNotation",
+          "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+          "result": "3b85c68bcb67408afed802a7eb733e03403225662ce51188e318042636cac515",
+          "summary": {
+            "name": "Error",
+            "message": "missing manifest field modelId"
+          },
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+            "result": "19e30500d83342477fd005d9f29b57e843888a2c499cd6fa2ce023bcbbec16ab",
+            "summary": "object"
+          },
+          "status": "semantic-mismatch"
+        }
+      ],
+      "hostOnly": {
+        "nativeLoader": "linux-x64-gnu"
+      },
+      "envelopes": {
+        "strict": {
+          "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "referenceSha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "length": 1616,
+          "status": "passed",
+          "firstDifferentOffset": null,
+          "decodedJSONMatches": true
+        },
+        "authoring": {
+          "sha256": "5a47d372bf6539c2e796e4ded58d927f4e4b42be7a8a010ff799b8abb9717093",
+          "referenceSha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+          "length": 3278,
+          "status": "byte-mismatch",
+          "firstDifferentOffset": 898,
+          "decodedJSONMatches": true
+        }
+      }
+    },
+    "linux-x64-musl": {
+      "packages": [
+        {
+          "package": "@anarchitects/modeling-core",
+          "entry": "./native",
+          "target": "linux-x64-musl",
+          "source": "288d7755dd57fbdeb9d7d57020bab61ec112e9c6",
+          "version": "0.0.4",
+          "archive": "fbf13a689c6a311dce7fdca4c911af892e9b326fd751ddee4a58e3cf0b45a092",
+          "payload": "b62aa698243e364e0cfeebbb24c0f8c57ec29aa52b3c64f6410fbc6c3cca6188"
+        },
+        {
+          "package": "@anarchitects/modeling-metamodel",
+          "entry": "./native",
+          "target": "linux-x64-musl",
+          "source": "288d7755dd57fbdeb9d7d57020bab61ec112e9c6",
+          "version": "0.0.4",
+          "archive": "2346142a02df5384aa16698843a59d9a3e49520595d64e4b9fae3e8a04066b3c",
+          "payload": "34b649ed80ca4800a5616e86fd910baa73e04d4e768a50ab9e9ecd52a8463113"
+        }
+      ],
+      "runtime": {
+        "system": "Linux 7.0.0-1018-aws x86_64",
+        "node": "v24.24.0",
+        "npm": "11.21.3"
+      },
+      "harness": {
+        "tools/conformance/typescript.mjs": "841572307fdd4d2434adb5f008c9f7293d0c12b9915ae9919d320838784f4108",
+        "tools/binding-candidates/consumer.mjs": "286c0e5d451abaed34c53771203f547aa271d7da5bc02e5675f72df324a563b8",
+        "tools/binding-candidates/installed.mjs": "2aec43391c35b3ca26b04eb7a93d7d2d40657d29588b88761ada43aad1659bcd",
+        "tools/binding-parity/installed.mjs": "b6dc648da02862927351d313938f996f29bb4ebc062f31d60ba597737b89eaad",
+        "tools/binding-parity/check.mjs": "70877311ed664c07b338b237ecc5f37e99943d9efdba0d0d006659d979c62ae3",
+        "tools/binding-parity/replay.mjs": "675b05da6a2ae98f3f37e905b1e625c03ae89f550d827a5d464f8c6c29b53c76"
+      },
+      "negativeControl": {
+        "id": "deliberately-wrong-identity",
+        "actual": "001",
+        "expected": "1",
+        "detected": true
+      },
+      "caseCount": 112,
+      "passed": 103,
+      "differences": [
+        {
+          "suite": "recovery",
+          "id": "authoring-encode",
+          "package": "modeling-metamodel",
+          "operation": "encodeAuthoringDocument",
+          "input": "393fcf9d09d130ff527f62e8ccefdf0e715c7752c121e1ec64d38ae09373f157",
+          "result": "2d3c22e9f66c06fa6f153c49609e14331c7c4f3033a66968f0c05cba41a98b21",
+          "summary": "encoded",
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "393fcf9d09d130ff527f62e8ccefdf0e715c7752c121e1ec64d38ae09373f157",
+            "result": "5a3bffbd6e9fe9f8beca3e0518612ed2f051e50653e233143a7e1a68c3d254a5",
+            "summary": "encoded"
+          },
+          "status": "semantic-mismatch"
+        },
+        {
+          "suite": "recovery",
+          "id": "authoring-decode-offset",
+          "package": "modeling-metamodel",
+          "operation": "decodeAuthoringDocument",
+          "input": "55fbb058dec0183cafc6cf60bce44a3af355cf52634eb99ac0030de66fc7c0cd",
+          "result": "e584af5ef03f7440cdcb5790eec5da069af19d1c05b31b69e6c04d4689f6c54b",
+          "summary": "decoded",
+          "diagnostic": "prior operation produced different input",
+          "reference": {
+            "input": "b369fffab3fd8975928f0f2fad3161c46ef0b4bcbe23502345e01a1933af1565",
+            "result": "dea402bedc2cc2edfe759da5d5755b8b2f11fab04d2f87dd76a5952706167986",
+            "summary": "decoded"
+          },
+          "status": "different-input"
+        },
+        {
+          "suite": "recovery",
+          "id": "authoring-view-identity",
+          "package": "modeling-metamodel",
+          "operation": "decodeAuthoringDocument",
+          "input": "9fd681fefcab2840bb9616abcd4da38daabcd333ac211dd88aec9d44b514925a",
+          "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+          "summary": "undefined",
+          "diagnostic": "prior operation produced different input",
+          "reference": {
+            "input": "d1bf0121abc5c16d07e31f352c5ce467e468db71f1b3d108de31cdd594d09367",
+            "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+            "summary": "undefined"
+          },
+          "status": "different-input"
+        },
+        {
+          "suite": "recovery",
+          "id": "strict-reader-keeps-draft",
+          "package": "modeling-metamodel",
+          "operation": "decodeDocument",
+          "input": "3fc06357acb64258c6d9e976d9cd105dce9f077034e660fc4ab7d5b02a539cdd",
+          "result": "366ea600f5bb4eb67870f2c03476d1a915cd0219bd2a544b4d23146be8ce1788",
+          "summary": "not-decoded",
+          "diagnostic": "prior operation produced different input",
+          "reference": {
+            "input": "671b443d67f8b2244af5feef98ddadc6219ca3370da53cfabf085bdb635fa914",
+            "result": "ec166d126197a537cb76fcd6edbb4d72291e1f093483d1b41a6201006384e2eb",
+            "summary": "not-decoded"
+          },
+          "status": "different-input"
+        },
+        {
+          "suite": "recovery",
+          "id": "refusal-view-identity",
+          "package": "modeling-metamodel",
+          "operation": "decodeDocument",
+          "input": "9fd681fefcab2840bb9616abcd4da38daabcd333ac211dd88aec9d44b514925a",
+          "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+          "summary": "undefined",
+          "diagnostic": "prior operation produced different input",
+          "reference": {
+            "input": "d1bf0121abc5c16d07e31f352c5ce467e468db71f1b3d108de31cdd594d09367",
+            "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+            "summary": "undefined"
+          },
+          "status": "different-input"
+        },
+        {
+          "suite": "malformed",
+          "id": "missing-authoring-binding",
+          "package": "modeling-metamodel",
+          "operation": "prepareAuthoringCommand",
+          "input": "13e5fad946f93d9b85a7f75d4e98873c01a2a2ad872ed30885b33c212d88927e",
+          "result": "11ce678fbc4ce8c45f35029139aea63b455aa7ac263a3ea6d118497a5965e757",
+          "summary": {
+            "name": "Error",
+            "message": "missing manifest field binding"
+          },
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "13e5fad946f93d9b85a7f75d4e98873c01a2a2ad872ed30885b33c212d88927e",
+            "result": "b97969274966620802d0c8c6de79cef46c8c9577524184bd6ef5719f936b0427",
+            "summary": "rejected"
+          },
+          "status": "semantic-mismatch"
+        },
+        {
+          "suite": "malformed",
+          "id": "extra-plan-fields",
+          "package": "modeling-metamodel",
+          "operation": "applyChangePlan",
+          "input": "f72ac70f2761bc1e12abb826b60416c8be91957c0a1805f832b99351eba2d1b0",
+          "result": "a24c7613bfac85599af2d0e37a7b8a8995ad1a93d137f29a0058b59251f8b360",
+          "summary": "applied",
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "f72ac70f2761bc1e12abb826b60416c8be91957c0a1805f832b99351eba2d1b0",
+            "result": "8f27759d0beed811b48169ea0cc87b4267c006664b3cf22a2aa3c3d59eafa7be",
+            "summary": "applied"
+          },
+          "status": "semantic-mismatch"
+        },
+        {
+          "suite": "malformed",
+          "id": "incomplete-resolveOccurrenceNotation",
+          "package": "modeling-metamodel",
+          "operation": "resolveOccurrenceNotation",
+          "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+          "result": "3b85c68bcb67408afed802a7eb733e03403225662ce51188e318042636cac515",
+          "summary": {
+            "name": "Error",
+            "message": "missing manifest field modelId"
+          },
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+            "result": "19e30500d83342477fd005d9f29b57e843888a2c499cd6fa2ce023bcbbec16ab",
+            "summary": "object"
+          },
+          "status": "semantic-mismatch"
+        },
+        {
+          "suite": "malformed",
+          "id": "incomplete-validateOccurrenceNotation",
+          "package": "modeling-metamodel",
+          "operation": "validateOccurrenceNotation",
+          "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+          "result": "3b85c68bcb67408afed802a7eb733e03403225662ce51188e318042636cac515",
+          "summary": {
+            "name": "Error",
+            "message": "missing manifest field modelId"
+          },
+          "diagnostic": "result differs on identical input",
+          "reference": {
+            "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+            "result": "19e30500d83342477fd005d9f29b57e843888a2c499cd6fa2ce023bcbbec16ab",
+            "summary": "object"
+          },
+          "status": "semantic-mismatch"
+        }
+      ],
+      "hostOnly": {
+        "nativeLoader": "linux-x64-musl"
+      },
+      "envelopes": {
+        "strict": {
+          "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "referenceSha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "length": 1616,
+          "status": "passed",
+          "firstDifferentOffset": null,
+          "decodedJSONMatches": true
+        },
+        "authoring": {
+          "sha256": "5a47d372bf6539c2e796e4ded58d927f4e4b42be7a8a010ff799b8abb9717093",
+          "referenceSha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+          "length": 3278,
+          "status": "byte-mismatch",
+          "firstDifferentOffset": 898,
+          "decodedJSONMatches": true
+        }
+      }
+    }
+  },
+  "rollback": {
+    "source": "288d7755dd57fbdeb9d7d57020bab61ec112e9c6",
+    "readers": {
+      "0.0.2": {
+        "@anarchitects/modeling-core": "sha512-5aUihMV/XZwcQREDF+HFJJKh1P2qtm+LdCs1lek9VeydKSQxQ5AgSooyLTFmw6HcTfx/NIVsak4Y1VtV85B0sw==",
+        "@anarchitects/modeling-metamodel": "sha512-tWElAWQK9695GuypVc8TGQw2P6ENsVaFe/6n3jgXY5ealIlwMSxLHpiF2KCtAK/+6Q2J2KEb8zj0vD2XSVbRGA=="
+      },
+      "0.0.3": {
+        "@anarchitects/modeling-core": "sha512-29vx+GgezsLtia1JSj+LX7UqY56ByJ/OTfzLJyXjkyz3Bh72BNnzqkCjB4UKSit2AAnXE9aLvDdOWU4zkMjmaw==",
+        "@anarchitects/modeling-metamodel": "sha512-Xp5n1qjy8NZ9NG3dxVXa7BSBEDJMSSqNuL4246/WWKe92mF/CXyGmdRUoGZTUaCWn9lAcgM+vMBpPnztaaSjDw=="
+      }
+    },
+    "results": [
+      {
+        "producer": "rust",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "b821d5e0ef388aa0ded99e0744251b9f6110f850ed7ba73995be8b4a489d59eb",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "rust",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "c4453cce592c7ebdd089f246852bc1b48a304ccbff0ec308f48ca9e22a5f3fd2",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "darwin-arm64",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "darwin-arm64",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "5a47d372bf6539c2e796e4ded58d927f4e4b42be7a8a010ff799b8abb9717093",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "safari",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "safari",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "5a47d372bf6539c2e796e4ded58d927f4e4b42be7a8a010ff799b8abb9717093",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "linux-x64-gnu",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "linux-x64-gnu",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "5a47d372bf6539c2e796e4ded58d927f4e4b42be7a8a010ff799b8abb9717093",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "linux-x64-musl",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "linux-x64-musl",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "5a47d372bf6539c2e796e4ded58d927f4e4b42be7a8a010ff799b8abb9717093",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "rust",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "b821d5e0ef388aa0ded99e0744251b9f6110f850ed7ba73995be8b4a489d59eb",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "rust",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "c4453cce592c7ebdd089f246852bc1b48a304ccbff0ec308f48ca9e22a5f3fd2",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "rust",
+        "reader": "0.0.3",
+        "entry": "decodeAuthoringDocument",
+        "envelope": "authoring",
+        "sha256": "c4453cce592c7ebdd089f246852bc1b48a304ccbff0ec308f48ca9e22a5f3fd2",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true,
+        "diagnostics": [
+          {
+            "code": "authoring.policy",
+            "path": ["checkpoint", "binding", "policy"],
+            "message": "Unsupported policy definition; preserve original bytes."
+          }
+        ],
+        "referenceStatus": "not-decoded"
+      },
+      {
+        "producer": "darwin-arm64",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "darwin-arm64",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "5a47d372bf6539c2e796e4ded58d927f4e4b42be7a8a010ff799b8abb9717093",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "darwin-arm64",
+        "reader": "0.0.3",
+        "entry": "decodeAuthoringDocument",
+        "envelope": "authoring",
+        "sha256": "5a47d372bf6539c2e796e4ded58d927f4e4b42be7a8a010ff799b8abb9717093",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true,
+        "diagnostics": [
+          {
+            "code": "authoring.policy",
+            "path": ["checkpoint", "binding", "policy"],
+            "message": "Unsupported policy definition; preserve original bytes."
+          }
+        ],
+        "referenceStatus": "not-decoded"
+      },
+      {
+        "producer": "safari",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "safari",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "5a47d372bf6539c2e796e4ded58d927f4e4b42be7a8a010ff799b8abb9717093",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "safari",
+        "reader": "0.0.3",
+        "entry": "decodeAuthoringDocument",
+        "envelope": "authoring",
+        "sha256": "5a47d372bf6539c2e796e4ded58d927f4e4b42be7a8a010ff799b8abb9717093",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true,
+        "diagnostics": [
+          {
+            "code": "authoring.policy",
+            "path": ["checkpoint", "binding", "policy"],
+            "message": "Unsupported policy definition; preserve original bytes."
+          }
+        ],
+        "referenceStatus": "not-decoded"
+      },
+      {
+        "producer": "linux-x64-gnu",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "linux-x64-gnu",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "5a47d372bf6539c2e796e4ded58d927f4e4b42be7a8a010ff799b8abb9717093",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "linux-x64-gnu",
+        "reader": "0.0.3",
+        "entry": "decodeAuthoringDocument",
+        "envelope": "authoring",
+        "sha256": "5a47d372bf6539c2e796e4ded58d927f4e4b42be7a8a010ff799b8abb9717093",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true,
+        "diagnostics": [
+          {
+            "code": "authoring.policy",
+            "path": ["checkpoint", "binding", "policy"],
+            "message": "Unsupported policy definition; preserve original bytes."
+          }
+        ],
+        "referenceStatus": "not-decoded"
+      },
+      {
+        "producer": "linux-x64-musl",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "linux-x64-musl",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "5a47d372bf6539c2e796e4ded58d927f4e4b42be7a8a010ff799b8abb9717093",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "linux-x64-musl",
+        "reader": "0.0.3",
+        "entry": "decodeAuthoringDocument",
+        "envelope": "authoring",
+        "sha256": "5a47d372bf6539c2e796e4ded58d927f4e4b42be7a8a010ff799b8abb9717093",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true,
+        "diagnostics": [
+          {
+            "code": "authoring.policy",
+            "path": ["checkpoint", "binding", "policy"],
+            "message": "Unsupported policy definition; preserve original bytes."
+          }
+        ],
+        "referenceStatus": "not-decoded"
+      }
+    ]
+  },
+  "pending": []
+}

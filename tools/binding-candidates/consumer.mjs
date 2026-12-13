@@ -18,16 +18,19 @@ import { tmpdir } from 'node:os';
 import { parseArgs } from 'node:util';
 
 const {
-  values: { pair, support, lane, safari, report },
+  values: { pair, support, lane, safari, report, parity, record },
 } = parseArgs({
   options: {
     pair: { type: 'string', default: 'dist/binding-candidates' },
     support: { type: 'string', default: 'dist/binding-inputs/support' },
     lane: { type: 'string' },
     safari: { type: 'boolean' },
+    parity: { type: 'string' },
+    record: { type: 'boolean' },
     report: { type: 'string' },
   },
 });
+if (record) assert.ok(parity, 'Recording differences requires a parity oracle');
 assert.ok(
   ['darwin-arm64', 'linux-x64-gnu', 'linux-x64-musl'].includes(lane),
   'Supply an explicit test lane',
@@ -221,6 +224,9 @@ try {
       Object.entries(receipts).map(([name, r]) => [name, r.artifact.sha256]),
     ),
   };
+  const matrix = parity && (await import('../binding-parity/check.mjs'));
+  if (matrix)
+    await matrix.collect({ result, app, receipts, parity, node, safari });
   if (safari) {
     assert.equal(lane, 'darwin-arm64');
     const browserReport = join(scratch, 'safari.json');
@@ -232,6 +238,7 @@ try {
         app,
         '--report',
         browserReport,
+        ...(parity ? ['--parity', join(app, 'oracle.json')] : []),
       ],
       { stdio: 'inherit' },
     );
@@ -239,7 +246,8 @@ try {
   }
   mkdirSync(resolve(output, '..'), { recursive: true });
   write(output, result);
-  console.log(JSON.stringify(result, null, 2));
+  if (matrix) matrix.checkReport(result, parity, record);
+  else console.log(JSON.stringify(result, null, 2));
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }

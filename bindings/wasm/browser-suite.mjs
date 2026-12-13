@@ -94,8 +94,9 @@ export async function run() {
   );
   await core.init();
 
-  const { calls, data, captures } = await json('/fixtures');
-  for (const test of calls) compare(test);
+  const fixtures = await json('/fixtures');
+  const { calls, data, captures } = fixtures;
+  for (const test of calls) compare(structuredClone(test));
   let captured = 0;
   for (let i = 0; i < captures; i++) {
     const response = await fetch('/captures/' + i);
@@ -230,5 +231,19 @@ export async function run() {
     equal(again(), before, 'subsequent encode');
     equal(bytes, before, 'retained bytes after growth and failure');
   }
-  return { fixtureCases: calls.length, captured };
+  const report = { fixtureCases: calls.length, captured };
+  if (fixtures.oracle) {
+    const { replay } = await import('/parity.mjs');
+    const browserRoot = await replay(
+      refCore,
+      refMeta,
+      fixtures,
+      fixtures.oracle,
+    );
+    report.referenceDifferences = browserRoot.rows.filter(
+      (r) => r.status !== 'passed',
+    );
+    report.parity = await replay(core, meta, fixtures, browserRoot);
+  }
+  return report;
 }
