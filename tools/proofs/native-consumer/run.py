@@ -77,6 +77,16 @@ def measure(binary, env):
               f"median peak RSS {statistics.median(rss):.0f} bytes")
 
 
+def native_tools(work, rust_bin):
+    tools = work / "bin"
+    tools.mkdir()
+    for name in ["cargo", "rustc"]:
+        (tools / name).symlink_to((rust_bin / name).resolve(strict=True))
+    for name in ["cc", "ld", "ar", "xcrun", "dsymutil"]:
+        (tools / name).symlink_to(Path("/usr/bin") / name)
+    return tools
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rust-bin", type=Path, required=True,
@@ -92,12 +102,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="modeling-native-") as temp:
         work = Path(temp).resolve()
         source = export_source(work, revision)
-        tools = work / "bin"
-        tools.mkdir()
-        for name in ["cargo", "rustc"]:
-            (tools / name).symlink_to((args.rust_bin / name).resolve(strict=True))
-        for name in ["cc", "ld", "ar", "xcrun", "dsymutil"]:
-            (tools / name).symlink_to(Path("/usr/bin") / name)
+        tools = native_tools(work, args.rust_bin)
         # PATH contains only the two Rust tools and the native linker utilities.
         env = {"HOME": str(work), "CARGO_HOME": str(work / "cargo-home"),
                "PATH": str(tools), "CARGO_NET_OFFLINE": "true"}
@@ -108,14 +113,7 @@ def main():
             print(version.strip(), flush=True)
             if f"release: {pin}" not in version.splitlines():
                 raise RuntimeError(f"{name} must match {pin}")
-        core = consumer(work, "core-only", [CORE], """
-use modeling_core::{ElementId, ModelDocument, ModelProfile, validate_model_structure};
-fn main() {
-    let model = ModelDocument::new("one", "One", ModelProfile { id: "p".into(), version: "1".into() }).unwrap();
-    assert!(validate_model_structure(&model).valid);
-    assert_eq!(ElementId::new(" 001 ").unwrap().as_str(), " 001 ");
-}
-""")
+        core = consumer(work, "core-only", [CORE], (HERE / "core.rs").read_text())
         build(core, env, {"core-only": [CORE], CORE: []})
         app = consumer(work, "native-proof", [CORE, META], (HERE / "main.rs").read_text())
         data = dict(json.loads((source / "fixtures/conformance/v1/inputs.json").read_text()))

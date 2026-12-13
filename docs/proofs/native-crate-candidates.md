@@ -54,4 +54,26 @@ In the consumer’s `Cargo.toml`, request the desired library. A core-only consu
 modeling-metamodel = { version = "=0.0.0", registry = "candidate" }
 ```
 
-From that project, run `cargo generate-lockfile --offline` followed by `cargo metadata --frozen --format-version 1` with a fresh `CARGO_HOME`. In the observed external resolution both crate checksums matched the table, and Cargo unpacked both packages under the external Cargo home. #149 owns the independent application build, locked reinstall and behavioral checks against these exact bytes.
+From that project, run `cargo generate-lockfile --offline` followed by `cargo metadata --frozen --format-version 1` with a fresh `CARGO_HOME`. In the observed external resolution both crate checksums matched the table, and Cargo unpacked both packages under the external Cargo home.
+
+## Installed native consumer proof
+
+On 13 December 2026, the initial install and a fresh locked reinstall each passed all 47 v1 cases through the archived public APIs. Both runs detected the deliberate identity mismatch and exited 1 with actual `"001"` and expected `"1"`. The [per-case JSON report](native-archive-consumer-results.json) records the artifact digests, fixture tree, dependency graphs, lockfile hashes and outcomes for [cross-runtime comparison #153](https://github.com/anarchitects/anarchitecture-modeling/issues/153). The result applies to the two archives above on Apple Silicon macOS 27.2.1, SDK 27.2, Homebrew Rust/Cargo 1.100.1 and Apple clang 21.0.0. [Consumer issue #149](https://github.com/anarchitects/anarchitecture-modeling/issues/149)
+
+| External application | Observed behavior on both installs                                                                                                                                                                                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core only            | Constructed and structurally validated a model and preserved the spelling of an element ID. Cargo resolved core as the sole dependency.                                                                                                                                                            |
+| Core and metamodel   | Strict assessment passed. A failed guard on the second edit preserved the input session. A successful rename survived encode, decode and reopen. An exact retry returned the existing receipt with empty live history. The decoder retained the original bytes on malformed and unsupported input. |
+| v1 fixture runner    | All five suites matched the pinned corpus, with zero unsupported or mismatched baseline cases. The negative control failed on its expected diagnostic. Only this application used the 14 locked third-party fixture dependencies.                                                                  |
+
+To reproduce, stage the pinned pair using the command above if needed. The fixture runner’s dependency archives must already be in the local Cargo cache. To populate an empty cache, run `cargo fetch --locked --manifest-path tools/conformance/rust/Cargo.toml` once before the proof.
+
+```sh
+NX_NO_CLOUD=true yarn nx run rust-modeling-metamodel:cargo-consumer-proof
+```
+
+The [driver](../../tools/proofs/native-consumer/archives.py) first checks both archives against the reviewed SHA-256 values and vendors the fixture tooling offline. It then builds the three applications in a temporary directory outside the checkout. Each application starts with an empty Cargo home. Its executable search path contains only Cargo, rustc and native linker utilities. Nx launches the proof from the workspace. The standalone command `python3 -B tools/proofs/native-consumer/archives.py` runs the same proof without Yarn or Nx.
+
+The initial pass generates the consumer locks offline. The reinstall copies those locks into fresh applications and uses new Cargo homes and a new target directory. Both passes run Cargo metadata and release builds with `--frozen` and verify that the modeling manifests resolve under each consumer’s Cargo registry. Substituting a modified archive, even with matching changes to the supplied index and staging evidence, failed the pinned digest check before installation.
+
+The target writes `dist/proofs/native-archive-consumer.json` after both runs agree. For #153, match the report’s two archive digests and fixture tree before comparing its suite and case IDs with the other runtimes. [Original source-consumer proof](native-parity-handoff.md)
