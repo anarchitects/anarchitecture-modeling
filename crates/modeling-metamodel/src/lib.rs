@@ -28,6 +28,11 @@
 //! definitions and caller-supplied evidence. Check coverage alongside differences. Both revision
 //! tokens remain available for the host’s separate concurrency checks.
 //!
+//! [`prepare_authoring_import`] admits an existing checkpoint under a caller-selected exact
+//! policy. [`prepare_authoring_command`] retains semantic diagnostics for incomplete drafts.
+//! Persist its separate version-1 envelope with [`encode_authoring_document`] and recover the
+//! checkpoint and historical receipts with [`decode_authoring_document`].
+//!
 //! A missing module produces a diagnostic at the selection that requested it.
 //! ```
 //! use modeling_core::ModelProfile;
@@ -71,3 +76,6 @@ pub use codec::*;
 
 mod comparison;
 pub use comparison::*;
+
+mod authoring;
+pub use authoring::*;

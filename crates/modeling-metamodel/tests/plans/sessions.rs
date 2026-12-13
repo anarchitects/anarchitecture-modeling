@@ -505,3 +505,6 @@ fn earlier_authored_checkpoints_keep_retries_and_legacy_plans_require_coordinati
         "command.not-editable",
     );
 }
+
+#[path = "authoring.rs"]
+mod authoring;

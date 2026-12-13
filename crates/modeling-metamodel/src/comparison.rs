@@ -3,8 +3,8 @@ use crate::codec::DocumentData;
 use crate::*;
 use data::{constraint_path, key, object, text, unordered};
 use modeling_core::*;
-mod data;
-mod definitions;
+pub(crate) mod data;
+pub(crate) mod definitions;
 mod diff;
 
 pub const SEMANTIC_COMPARISON_CONTRACT_VERSION: &str = "1";

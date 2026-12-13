@@ -180,15 +180,13 @@ pub fn assess_session_checkpoint<'a, T>(
 ) -> DocumentAssessment<'a, T> {
     assess(cp, ctx, evidence, &inspect(cp))
 }
-pub(super) fn check_stacks<T>(
-    session: &DocumentSession<T>,
+pub(super) fn check_stacks(
+    model_id: &ModelId,
+    history: &DocumentHistory,
     metadata: &Lifecycle,
 ) -> Result<(), Box<SessionDiagnostic>> {
     let mut seen = HashSet::new();
-    for (stack, active) in [
-        (&session.history.undo, true),
-        (&session.history.redo, false),
-    ] {
+    for (stack, active) in [(&history.undo, true), (&history.redo, false)] {
         for id in stack {
             if !seen.insert(id)
                 || !metadata
@@ -197,7 +195,7 @@ pub(super) fn check_stacks<T>(
                     .is_some_and(|(_, a)| *a == active)
             {
                 return Err(Box::new(SessionDiagnostic::error(
-                    &session.checkpoint.snapshot.model.id,
+                    model_id,
                     None,
                     "history.invalid-stack",
                     "History entries must be unique known transactions in the matching active/undone state.",
@@ -208,15 +206,16 @@ pub(super) fn check_stacks<T>(
     }
     Ok(())
 }
-pub(super) fn eligible<T>(
-    session: &DocumentSession<T>,
+pub(super) fn eligible(
+    model_id: &ModelId,
+    history: &DocumentHistory,
     direction: Reversal,
     id: &str,
     metadata: &Lifecycle,
 ) -> Result<DocumentExecution, Box<SessionDiagnostic>> {
     let fail = |code, msg| {
         Box::new(SessionDiagnostic::error(
-            &session.checkpoint.snapshot.model.id,
+            model_id,
             None,
             code,
             msg,
@@ -224,8 +223,8 @@ pub(super) fn eligible<T>(
         ))
     };
     let stack = match direction {
-        Reversal::Undo => &session.history.undo,
-        Reversal::Redo => &session.history.redo,
+        Reversal::Undo => &history.undo,
+        Reversal::Redo => &history.redo,
     };
     let top = stack.last().ok_or_else(|| {
         fail(
@@ -263,8 +262,14 @@ pub fn inspect_document_reversal<T>(
 ) -> Result<ReversalPreview, Box<SessionDiagnostic>> {
     let cp = &session.checkpoint;
     let metadata = inspect(cp);
-    check_stacks(session, &metadata)?;
-    let execution = eligible(session, direction, id, &metadata)?;
+    check_stacks(&cp.snapshot.model.id, &session.history, &metadata)?;
+    let execution = eligible(
+        &cp.snapshot.model.id,
+        &session.history,
+        direction,
+        id,
+        &metadata,
+    )?;
     let baselines = transition(&cp.baselines, &execution.baselines).ok_or_else(|| {
         SessionDiagnostic::error(
             &cp.snapshot.model.id, None, "history.baseline-conflict",

@@ -34,7 +34,11 @@ impl<T> Stage<'_, T> {
         {
             return None;
         }
-        Some(Stage {
+        Some(Self::after_admission(snapshot))
+    }
+    pub(super) fn after_admission(snapshot: &DocumentSnapshot<T>) -> Stage<'_, T> {
+        debug_assert!(snapshot.extensions.is_empty());
+        Stage {
             original: snapshot,
             candidate: DocumentSnapshot {
                 model: snapshot.model.clone(),
@@ -48,7 +52,7 @@ impl<T> Stage<'_, T> {
             slots: snapshot.constraints.iter().cloned().map(Some).collect(),
             added: vec![],
             changed_slots: vec![],
-        })
+        }
     }
     pub(super) fn touch(&mut self, owner: Owner, field: Field, message: &'static str) -> Guard {
         if self.touched.iter().any(|(o, f)| {

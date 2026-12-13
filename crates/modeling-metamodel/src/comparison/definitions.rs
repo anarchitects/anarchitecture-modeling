@@ -114,7 +114,7 @@ fn constraint(d: &mut ConstraintDefinition) -> DocumentJson {
         ("roles", roles),
     ])
 }
-pub(super) fn pack(p: &mut PackDefinition) -> DocumentJson {
+pub(crate) fn pack(p: &mut PackDefinition) -> DocumentJson {
     let mut fields = vec![
         ("id".into(), text(&p.pin.id)),
         ("version".into(), text(&p.pin.version)),
@@ -148,7 +148,7 @@ pub(super) fn pack(p: &mut PackDefinition) -> DocumentJson {
     }
     Object(fields)
 }
-pub(super) fn registration(r: &mut RuleRegistration) -> DocumentJson {
+pub(crate) fn registration(r: &mut RuleRegistration) -> DocumentJson {
     object([
         ("pack", r.pack.document_data()),
         ("rule", r.rule.document_data()),

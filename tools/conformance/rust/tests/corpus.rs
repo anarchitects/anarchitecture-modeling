@@ -11,7 +11,7 @@ fn run(args: &[&str]) -> (i32, Value) {
 }
 
 #[test]
-fn reports_each_manifest_case_once_and_marks_partial_coverage() {
+fn passes_every_baseline_case_once() {
     use std::{collections::BTreeSet, fs, path::Path};
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/conformance/v1");
     let read =
@@ -31,51 +31,13 @@ fn reports_each_manifest_case_once_and_marks_partial_coverage() {
             case["suite"].as_str().unwrap().to_owned(),
             case["id"].as_str().unwrap().to_owned()
         )));
-        assert!(
-            matches!(case["status"].as_str(), Some("passed" | "unsupported")),
-            "{case}"
-        );
+        assert_eq!(case["status"], "passed", "{case}");
     }
     assert_eq!(expected, seen);
-    for (suite, id) in &expected {
-        let required = match suite.as_str() {
-            "identity-and-extensions.json"
-            | "external-evidence.json"
-            | "document-codec.json"
-            | "comparison.json" => true,
-            "sessions-and-admission.json" => matches!(
-                id.as_str(),
-                "open"
-                    | "atomic-rejection"
-                    | "apply"
-                    | "stale"
-                    | "id-conflict"
-                    | "undo"
-                    | "strict-missing-field"
-                    | "encode"
-                    | "decode"
-                    | "reopen"
-                    | "retry-after-reopen"
-            ),
-            _ => false,
-        };
-        if !required {
-            continue;
-        }
-        assert!(
-            cases
-                .iter()
-                .any(|c| c["suite"] == *suite && c["id"] == *id && c["status"] == "passed")
-        );
-    }
-    let unsupported = cases
-        .iter()
-        .filter(|c| c["status"] == "unsupported")
-        .count();
-    assert_eq!(report["summary"]["unsupported"], unsupported);
-    assert_eq!(report["summary"]["passed"], cases.len() - unsupported);
+    assert_eq!(report["summary"]["unsupported"], 0);
+    assert_eq!(report["summary"]["passed"], cases.len());
     assert_eq!(report["summary"]["mismatched"], 0);
-    assert_eq!(exit, if unsupported == 0 { 0 } else { 2 });
+    assert_eq!(exit, 0);
 }
 
 #[test]

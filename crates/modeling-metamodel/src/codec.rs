@@ -2,6 +2,8 @@
 //! original bytes for recovery. Neither classification nor encoding commits state.
 use crate::*;
 use modeling_core::*;
+mod authoring_document;
+pub use authoring_document::*;
 mod inspect;
 mod json;
 mod schema;
@@ -193,3 +195,7 @@ impl<T: Wire> DocumentData for T {
     }
 }
 pub(crate) use json::spelling;
+
+pub(crate) fn fits_document_limits(value: &DocumentJson) -> bool {
+    write_json(value.node(), DOCUMENT_CODEC_LIMITS).is_ok()
+}

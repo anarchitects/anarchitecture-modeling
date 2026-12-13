@@ -167,7 +167,9 @@ pub(super) struct Context {
 }
 impl Context {
     pub fn read(context: &Value) -> Read<Self> {
-        let packs = assessment_registry(&context["packs"])?;
+        Self::with_packs(context, assessment_registry(&context["packs"])?)
+    }
+    pub(super) fn with_packs(context: &Value, packs: Vec<PackDefinition>) -> Read<Self> {
         let rules: Vec<_> = read_argument(&context["validationRules"])?;
         let notations: Vec<_> = read_argument(&context["notations"])?;
         let theme = read_argument(&context["theme"])?;

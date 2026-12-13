@@ -8,6 +8,7 @@ mod data;
 mod proposal;
 mod rules;
 pub use apply::apply_change_plan;
+pub(crate) use apply::apply_for_session;
 pub use data::generated_member_identity;
 pub(crate) use data::target as change_target;
 pub use proposal::{DefaultProposalInput, propose_default_plan};

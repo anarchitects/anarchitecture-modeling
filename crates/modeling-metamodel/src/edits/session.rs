@@ -6,6 +6,14 @@ mod history;
 mod prepare;
 pub use history::{assess_session_checkpoint, inspect_document_reversal};
 pub use prepare::prepare_session_command;
+pub(crate) use prepare::prepare_transaction;
+
+/// Caller-supplied definitions and evidence for coordinated document transactions.
+pub struct SessionContext<'a> {
+    pub assessment: &'a AssessmentContext<'a>,
+    pub default_rules: &'a [DefaultRule],
+    pub external_evidence: Option<&'a ExternalEvidence>,
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct DocumentCommand {
@@ -142,7 +150,7 @@ pub struct SessionDiagnostic {
     pub location: EditLocation,
 }
 impl SessionDiagnostic {
-    fn error(
+    pub(crate) fn error(
         model: &ModelId,
         id: Option<&str>,
         code: &str,

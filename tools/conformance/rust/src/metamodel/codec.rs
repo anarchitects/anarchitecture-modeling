@@ -34,7 +34,7 @@ impl Wire for DocumentJson {
         }
     }
 }
-fn limits(v: Option<&Value>) -> Result<DocumentCodecLimits, CodecFailure> {
+pub(super) fn limits(v: Option<&Value>) -> Result<DocumentCodecLimits, CodecFailure> {
     let mut limits = DOCUMENT_CODEC_LIMITS;
     let Some(v) = v else { return Ok(limits) };
     let invalid = |path| CodecFailure {
@@ -65,7 +65,7 @@ fn limits(v: Option<&Value>) -> Result<DocumentCodecLimits, CodecFailure> {
     }
     Ok(limits)
 }
-fn failed(tag: &str, e: CodecFailure) -> Value {
+pub(super) fn failed(tag: &str, e: CodecFailure) -> Value {
     let reason = match e.reason {
         CodecFailureReason::ResourceLimit => "resource-limit",
         CodecFailureReason::UnsupportedFormat => "unsupported-format",
@@ -83,7 +83,7 @@ fn extensions<T: Wire>(items: &[ExtensionEnvelope<T>]) -> Vec<ExtensionEnvelope<
         })
         .collect()
 }
-fn checkpoint(cp: DocumentCheckpoint<DocumentJson>) -> DocumentCheckpoint<Value> {
+pub(super) fn checkpoint(cp: DocumentCheckpoint<DocumentJson>) -> DocumentCheckpoint<Value> {
     let s = cp.snapshot;
     DocumentCheckpoint {
         snapshot: DocumentSnapshot {
@@ -114,7 +114,7 @@ fn arguments(args: &[Value]) -> Read<(&Value, Context, Option<&Value>)> {
         )),
     }
 }
-fn hex(bytes: &[u8]) -> String {
+pub(super) fn hex(bytes: &[u8]) -> String {
     let mut output = String::with_capacity(bytes.len() * 2);
     for b in bytes {
         write!(output, "{b:02x}").expect("writing to string");
