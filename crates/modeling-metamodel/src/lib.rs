@@ -24,6 +24,9 @@
 //! assert_eq!(diagnostics[0].path, "profile.selections.method");
 //! ```
 
+mod external;
+pub use external::*;
+
 mod checks;
 mod composition;
 mod definitions;

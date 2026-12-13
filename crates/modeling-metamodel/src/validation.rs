@@ -94,11 +94,6 @@ impl ValidationDiagnostic {
     }
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum ExternalReferenceOutcome {
-    MissingContext,
-    Malformed { field: Option<String> },
-}
-#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExternalReferenceResult {
     pub outcome: ExternalReferenceOutcome,
     pub location: ModelLocation,
@@ -170,6 +165,7 @@ struct EffectiveDefinition<'a> {
     sources: HashMap<&'a str, &'a PackReference>,
 }
 struct Validator<'a> {
+    evidence: crate::external::EvidenceLookup<'a>,
     model: &'a ModelDocument,
     composition: &'a ComposedProfile,
     diagnostics: Vec<ValidationDiagnostic>,
@@ -315,15 +311,25 @@ impl Validator<'_> {
 pub fn validate_model<'a, T>(
     input: &ModelValidationInput<'_, 'a, T>,
 ) -> ModelValidationResult<'a, T> {
+    validate_model_with_evidence(input, None)
+}
+
+/// Validate marked references against observations selected by the caller.
+pub fn validate_model_with_evidence<'a, T>(
+    input: &ModelValidationInput<'_, 'a, T>,
+    evidence: Option<&ExternalEvidence>,
+) -> ModelValidationResult<'a, T> {
     validate_composed(
         input,
         &compose_modeling_profile(input.profile, input.registry),
+        evidence,
     )
 }
 
 pub(crate) fn validate_composed<'a, T>(
     input: &ModelValidationInput<'_, 'a, T>,
     composed: &MetamodelResult<ComposedProfile>,
+    evidence: Option<&ExternalEvidence>,
 ) -> ModelValidationResult<'a, T> {
     let model = input.model;
     let root = ModelLocation {
@@ -338,6 +344,7 @@ pub(crate) fn validate_composed<'a, T>(
     };
     let composition = composed.as_ref().unwrap_or(&empty);
     let mut validator = Validator {
+        evidence: crate::external::EvidenceLookup::new(evidence),
         model,
         composition,
         external_references: vec![],

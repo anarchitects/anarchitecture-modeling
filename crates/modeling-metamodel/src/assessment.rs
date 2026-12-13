@@ -204,6 +204,16 @@ pub fn assess_document<'a, T>(
     history: &AssessmentHistory,
     context: &AssessmentContext,
 ) -> DocumentAssessment<'a, T> {
+    assess_document_with_evidence(snapshot, history, context, None)
+}
+
+/// Assess this snapshot using the host's current external-reference evidence.
+pub fn assess_document_with_evidence<'a, T>(
+    snapshot: &'a DocumentSnapshot<T>,
+    history: &AssessmentHistory,
+    context: &AssessmentContext,
+    evidence: Option<&ExternalEvidence>,
+) -> DocumentAssessment<'a, T> {
     let model = &snapshot.model;
     let input = ModelValidationInput {
         model,
@@ -214,7 +224,7 @@ pub fn assess_document<'a, T>(
         rules: context.validation_rules,
     };
     let composed = compose_modeling_profile(&snapshot.profile, context.packs);
-    let semantics = crate::validation::validate_composed(&input, &composed);
+    let semantics = crate::validation::validate_composed(&input, &composed, evidence);
     let views = validate_views(model, &snapshot.views);
     let mut diagnostics = vec![];
     for (i, b) in snapshot.constraints.iter().enumerate() {

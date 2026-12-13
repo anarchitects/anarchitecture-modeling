@@ -157,7 +157,7 @@ impl Inspector<'_> {
         for p in props {
             let path = format!("{path}.{}", p.id);
             self.name(&p.id, &path);
-            if p.external_reference.is_some() && !(external && valid_external(p)) {
+            if p.external_reference.is_some() && !(external && crate::external::valid_external(p)) {
                 self.report("invalid-definition",&path,"Use the exact external reference v1 declaration on a top-level contract-1.2 module property without a default.");
             }
             self.value(&p.value, &path);
@@ -346,40 +346,6 @@ impl Inspector<'_> {
 }
 
 // Contract 1.2 pins this declaration. Evidence lookup belongs to its own operation.
-fn valid_external(p: &PropertyDefinition) -> bool {
-    let ValueDefinition::Record { fields } = &p.value else {
-        return false;
-    };
-    let schema = [
-        ("ref:encoding", true),
-        ("ref:authority", true),
-        ("ref:id", true),
-        ("ref:kind", false),
-        ("ref:type", false),
-        ("ref:revision", false),
-        ("ref:source", false),
-    ];
-    if p.external_reference.as_deref() != Some("1")
-        || p.default_value.is_some()
-        || fields.len() != schema.len()
-    {
-        return false;
-    }
-    schema.into_iter().all(|(id, required)| {
-        fields.iter().any(|field| {
-            let ValueDefinition::Scalar { value_type: ScalarType::String, permitted_values } = &field.value else {
-                return false;
-            };
-            let allowed = match id {
-                "ref:encoding" => matches!(permitted_values.as_deref(), Some([Scalar::String(s)]) if s == "foundation:external-reference/1"),
-                _ => permitted_values.is_none(),
-            };
-            field.id == id && field.required == required && field.default_value.is_none()
-                && field.external_reference.is_none() && allowed
-        })
-    })
-}
-
 pub(crate) fn inspect_definitions(packs: &[PackDefinition], errors: &mut Vec<Diagnostic>) {
     let mut i = Inspector {
         packs,

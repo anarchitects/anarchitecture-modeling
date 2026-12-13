@@ -563,3 +563,97 @@ fn additive_fields_report_the_declaring_pack_and_check_unused_nested_defaults() 
     );
     assert!(!report.allows_strict_candidate());
 }
+
+#[test]
+fn supplied_evidence_verifies_only_this_assessment_and_preserves_the_observation() {
+    let mut f = fixture();
+    f.pack.pin.contract_version = "1.2".into();
+    // Use the independent type in a minimal pack so every definition refers to this exact pin.
+    f.pack.types = vec![TypeDefinition {
+        id: "data:table".into(),
+        shape: TypeShape::Element,
+        constraints: vec![],
+        properties: vec![external_reference_property("data:asset", true)],
+    }];
+    f.pack.constraints.clear();
+    f.snapshot.profile.selections[0].pack = f.pack.pin.clone();
+    f.snapshot.constraints.clear();
+    let model = &mut f.snapshot.model;
+    model.elements.truncate(1);
+    model.members.clear();
+    model.relationships.clear();
+    let mut fields = ModelProperties::default();
+    for (key, value) in [
+        ("ref:encoding", "foundation:external-reference/1"),
+        ("ref:authority", "asset:inventory"),
+        ("ref:id", "001"),
+        ("ref:source", "data:import"),
+    ] {
+        fields.insert(key, ModelValue::Scalar(Scalar::String(value.into())));
+    }
+    let properties = &mut model.elements[0].properties;
+    *properties = ModelProperties::default();
+    properties.insert("data:asset", ModelValue::Record(fields));
+    let observation = ExternalReferenceObservation {
+        authority: "asset:inventory".into(),
+        id: "001".into(),
+        issuer: "host".into(),
+        observed_at: EvidenceTime::new(0).unwrap(),
+        outcome: ObservationOutcome::Found(ExternalReferenceTarget {
+            authority: "asset:inventory".into(),
+            id: "001".into(),
+            kind: Some("asset:table".into()),
+            type_id: None,
+            revision: Some("observed-only".into()),
+        }),
+    };
+    let max = EvidenceTime::new((1 << 53) - 1).unwrap();
+    assert!(EvidenceTime::new(1 << 53).is_none());
+    let evidence = ExternalEvidence::V1(ExternalEvidenceContext {
+        as_of: max,
+        policies: vec![ExternalAuthorityPolicy {
+            authority: observation.authority.clone(),
+            issuer: observation.issuer.clone(),
+            max_age: max,
+        }],
+        observations: vec![observation.clone()],
+    });
+    let ctx = AssessmentContext {
+        packs: std::slice::from_ref(&f.pack),
+        validation_rules: &[],
+        notations: &[],
+        theme: &f.theme,
+    };
+    let history = AssessmentHistory::default();
+    let assess = || assess_document_with_evidence(&f.snapshot, &history, &ctx, Some(&evidence));
+    let checked = assess();
+    assert!(checked.allows_strict_candidate(), "{checked:?}");
+    assert_eq!(checked, assess());
+    let reference = &checked.semantics.external_references[0];
+    assert_eq!(reference.pack, f.pack.pin);
+    assert_eq!(
+        reference.outcome,
+        ExternalReferenceOutcome::Verified {
+            observation: Box::new(observation)
+        }
+    );
+    let input = ModelValidationInput {
+        model: &f.snapshot.model,
+        profile: &f.snapshot.profile,
+        registry: ctx.packs,
+        constraints: &[],
+        extensions: &f.snapshot.extensions,
+        rules: &[],
+    };
+    assert_eq!(
+        validate_model_with_evidence(&input, Some(&evidence)),
+        checked.semantics
+    );
+    let absent = assess_document(&f.snapshot, &history, &ctx);
+    assert!(!absent.allows_strict_candidate());
+    assert_eq!(absent.semantics, validate_model(&input));
+    assert_eq!(
+        absent.semantics.external_references[0].outcome,
+        ExternalReferenceOutcome::MissingContext
+    );
+}

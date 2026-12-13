@@ -38,7 +38,10 @@ fn reports_each_manifest_case_once_and_marks_partial_coverage() {
     }
     assert_eq!(expected, seen);
     for (suite, id) in &expected {
-        if suite != "identity-and-extensions.json" {
+        if !matches!(
+            suite.as_str(),
+            "identity-and-extensions.json" | "external-evidence.json"
+        ) {
             continue;
         }
         assert!(
