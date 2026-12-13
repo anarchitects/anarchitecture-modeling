@@ -1,4 +1,5 @@
 mod fixture;
+mod metamodel;
 mod operations;
 
 use fixture::{Case, Manifest, Problem, Scope};

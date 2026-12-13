@@ -42,7 +42,7 @@ cargo run --quiet --frozen --manifest-path "$manifest" -- --negative-control
 
 The baseline command emits one JSON entry per case with its suite, ID and status. Exit 0 means every case passed. Exit 2 means the run has unsupported cases and zero mismatches. An unsupported case names the unmapped operation or unavailable prerequisite. Exit 1 indicates a mismatch or a fixture or invocation error. For the negative control, verify the reported case and values as well as the exit code.
 
-On 13 December 2026, the Rust runner used the native `createElementId` and `createModelRevision` adapters. It passed `exact-id`, `blank-id` and `opaque-revision`, reported 44 unsupported cases and exited 2. The deliberate mismatch exited 1 with actual `"001"` and expected `"1"`. Both pinned TypeScript runs below passed all 47 cases and failed the same control. Subsequent Rust slices can extend the [operation table](../../tools/conformance/rust/src/operations.rs) as the owning crates implement each operation.
+On 13 December 2026, the Rust runner passed all 10 cases in `identity-and-extensions.json`. These exercise identity construction, exact pack and type resolution, additive property binding, and registered and unregistered opaque extensions. The other 37 cases reported unsupported, with zero mismatches and exit 2. The deliberate mismatch exited 1 with actual `"001"` and expected `"1"`. Both pinned TypeScript runs below passed all 47 cases and failed the same control. [Native operation table](../../tools/conformance/rust/src/operations.rs) · [Native composition tests](../../crates/modeling-metamodel/tests/composition.rs)
 
 ## Reproduce the two runs
 

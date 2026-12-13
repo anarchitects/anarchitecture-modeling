@@ -19,6 +19,7 @@ name = "modeling-conformance"
 version = "0.0.0"
 dependencies = [
  "modeling-core",
+ "modeling-metamodel",
  "serde",
  "serde_json",
 ]
@@ -26,6 +27,13 @@ dependencies = [
 [[package]]
 name = "modeling-core"
 version = "0.0.0"
+
+[[package]]
+name = "modeling-metamodel"
+version = "0.0.0"
+dependencies = [
+ "modeling-core",
+]
 
 [[package]]
 name = "proc-macro2"
