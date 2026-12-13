@@ -32,16 +32,16 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def dependency(name):
-    version = ARCHIVES[name][0]
+def dependency(name, archives):
+    version = archives[name][0]
     return f'{name} = {{ version = "={version}", registry = "candidate" }}'
 
 
-def prepare(work, candidate, rust_bin):
+def prepare(work, candidate, rust_bin, revision, archives, portable):
     registry = work / "registry"
     report = json.loads((candidate / "evidence.json").read_bytes())
-    check(report["sourceRevision"], REVISION, "candidate source")
-    for name, (version, digest) in ARCHIVES.items():
+    check(report["sourceRevision"], revision, "candidate source")
+    for name, (version, digest) in archives.items():
         filename = f"{name}-{version}.crate"
         for path in (Path(filename), Path("index/mo/de") / name):
             dest = registry / path
@@ -57,7 +57,8 @@ def prepare(work, candidate, rust_bin):
             [
                 "git",
                 "archive",
-                REVISION,
+                revision,
+                *(["bindings/portable"] if portable else []),
                 str(FIXTURES),
                 str(ADAPTER / "src"),
                 str(ADAPTER / "Cargo.toml"),
@@ -95,10 +96,15 @@ def prepare(work, candidate, rust_bin):
     (inputs / ADAPTER / "Cargo.lock").unlink()
     manifest = inputs / ADAPTER / "Cargo.toml"
     content = manifest.read_text()
-    for name in ARCHIVES:
+    for name in archives:
         old = f'{name} = {{ path = "../../../crates/{name}" }}'
         check(content.count(old), 1, "original adapter dependency")
-        content = content.replace(old, dependency(name))
+        content = content.replace(old, dependency(name, archives))
+    if portable:
+        shutil.copyfile(
+            REPO / "tools/binding-parity/recovery.rs", inputs / ADAPTER / "src/recovery.rs"
+        )
+        content += '\n[[bin]]\nname = "recovery"\npath = "src/recovery.rs"\n'
     manifest.write_text(content)
 
     for name, deps, main in [
@@ -110,7 +116,7 @@ def prepare(work, candidate, rust_bin):
         shutil.copyfile(main, app / "src/main.rs")
         (app / "Cargo.toml").write_text(
             f'[package]\nname = "{name}"\nversion = "0.0.0"\nedition = "2024"\n[dependencies]\n'
-            + "".join(dependency(d) + "\n" for d in deps)
+            + "".join(dependency(d, archives) + "\n" for d in deps)
         )
     data = dict(json.loads((inputs / FIXTURES / "inputs.json").read_bytes()))
     (inputs / "native-proof/empty.json").write_bytes(bytes.fromhex(data["emptyEnvelopeHex"]))
@@ -133,7 +139,7 @@ directory = {json.dumps(str(work / "vendor"))}
     return crate_tools
 
 
-def verify_resolution(app, metadata, env, vendor, crate_tools):
+def verify_resolution(app, metadata, env, vendor, crate_tools, archives):
     lock = tomllib.loads((app / "Cargo.lock").read_text())
     locked = {p["name"]: p for p in lock["package"]}
     names = {p["id"]: p["name"] for p in metadata["packages"]}
@@ -158,8 +164,8 @@ def verify_resolution(app, metadata, env, vendor, crate_tools):
         if name == root:
             check(manifest, app / "Cargo.toml", "application manifest")
             continue
-        if name in ARCHIVES:
-            version, digest = ARCHIVES[name]
+        if name in archives:
+            version, digest = archives[name]
             check(
                 (pkg["version"], pkg["source"], locked[name]["checksum"]),
                 (version, "registry+" + INDEX, digest),
@@ -212,7 +218,7 @@ def replay(binary, app, env, corpus):
     return reports
 
 
-def install(work, label, tools, crate_tools, locks):
+def install(work, label, tools, crate_tools, locks, archives):
     root = work / label
     shutil.copytree(work / "inputs", root)
     results = {}
@@ -238,7 +244,7 @@ def install(work, label, tools, crate_tools, locks):
         else:
             lock.write_bytes(locks[rel])
         metadata = json.loads(cargo("metadata", "--frozen", "--format-version", "1"))
-        edges = verify_resolution(app, metadata, env, work / "vendor", crate_tools)
+        edges = verify_resolution(app, metadata, env, work / "vendor", crate_tools, archives)
         cargo("build", "--release", "--frozen")
         check(lock.read_bytes(), locks[rel], "consumer lockfile")
         name = next(
@@ -247,6 +253,11 @@ def install(work, label, tools, crate_tools, locks):
         binary = root / "target/release" / name
         if rel == ADAPTER:
             results.update(replay(binary, app, env, root / FIXTURES))
+            if (app / "src/recovery.rs").exists():
+                results["envelopes"] = json.loads(
+                    subprocess.check_output([root / "target/release/recovery"], cwd=app, env=env)
+                )
+                results["recoveryProbeSha256"] = sha((app / "src/recovery.rs").read_bytes())
         else:
             subprocess.run([binary], cwd=app, env=env, check=True)
         results[name] = {
@@ -258,14 +269,99 @@ def install(work, label, tools, crate_tools, locks):
     return results
 
 
+def verify_semantics(pair, candidate, pin):
+    """Match both binary producers' semantic inputs to the independently pinned crates."""
+    revision = pin["source"]
+
+    def tracked(*args):
+        return subprocess.check_output(["git", *args], cwd=REPO)
+
+    paths = (
+        tracked(
+            "ls-tree", "-r", "--name-only", revision, "crates", "bindings/node", "bindings/portable"
+        )
+        .decode()
+        .splitlines()
+    )
+    native = sorted(
+        [p for p in paths if p.endswith((".rs", ".mjs", "Cargo.toml", "Cargo.lock"))]
+        + ["Cargo.toml", "Cargo.lock", ".cargo/config.toml", "rust-toolchain.toml"]
+    )
+    # The source snapshot is extracted once to avoid a Git process per file.
+    with tempfile.TemporaryDirectory() as temp, tempfile.TemporaryFile() as output:
+        subprocess.run(
+            [
+                "git",
+                "archive",
+                revision,
+                "crates",
+                "bindings/node",
+                "bindings/portable",
+                "Cargo.toml",
+                "Cargo.lock",
+                "rust-toolchain.toml",
+                ".cargo",
+            ],
+            cwd=REPO,
+            stdout=output,
+            check=True,
+        )
+        output.seek(0)
+        with tarfile.open(fileobj=output) as source:
+            source.extractall(temp, filter="data")
+        hashes = {p: sha((Path(temp) / p).read_bytes()) for p in native}
+    fingerprint = sha("".join(p + "\0" + hashes[p] + "\n" for p in native).encode())
+    for name, ids in pin["packages"].items():
+        receipt = json.loads((pair / name / "assembly.json").read_bytes())
+        archive = receipt["artifact"]["file"]
+        check(archive, Path(archive).name, "archive filename")
+        check(sha((pair / name / archive).read_bytes()), ids["npm"], name + " npm archive")
+        check(receipt["source"], revision, name + " source")
+        wasm = receipt["builders"]["wasm"]["inputs"]
+        for lane, digest in ids["payloads"].items():
+            builder = receipt["builders"][lane]
+            if lane != "wasm":
+                check(builder["sourceSha256"], fingerprint, lane + " compiled inputs")
+                check(builder["sourceRevision"], revision, lane + " source revision")
+            check(
+                builder["artifacts"]["backend_bg.wasm"] if lane == "wasm" else builder["sha256"],
+                digest,
+                lane,
+            )
+        for crate in [CORE] if name == CORE else [CORE, META]:
+            version = pin["packages"][crate]["cargoVersion"]
+            stem = f"{crate}-{version}"
+            path_to_crate = candidate / "registry" / (stem + ".crate")
+            check(sha(path_to_crate.read_bytes()), pin["packages"][crate]["cargo"], stem)
+            with tarfile.open(path_to_crate) as package:
+                for path in [p for p in hashes if p.startswith(f"crates/{crate}/src/")]:
+                    rel = path.removeprefix(f"crates/{crate}/")
+                    actual = sha(package.extractfile(f"{stem}/{rel}").read())
+                    check(actual, hashes[path], path + " native archive")
+                    check(wasm[path], actual, path + " WASM input")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--candidate", type=Path, default=REPO / "dist/crate-candidates" / REVISION)
+    parser.add_argument("--candidate", type=Path, default=None)
     parser.add_argument("--rust-bin", type=Path, default=Path("/opt/homebrew/opt/rust/bin"))
     parser.add_argument(
         "--report", type=Path, default=REPO / "dist/proofs/native-archive-consumer.json"
     )
+    parser.add_argument(
+        "--binding-pair",
+        type=Path,
+        help="Verify the exact #152 pair alongside matching Cargo inputs",
+    )
     args = parser.parse_args()
+    revision, archives = REVISION, ARCHIVES
+    if args.binding_pair:
+        pin = json.loads((REPO / "tools/binding-parity/candidate.json").read_bytes())
+        revision = pin["source"]
+        archives = {name: (p["cargoVersion"], p["cargo"]) for name, p in pin["packages"].items()}
+    candidate = args.candidate or REPO / "dist/crate-candidates" / revision
+    if args.binding_pair:
+        verify_semantics(args.binding_pair, candidate, pin)
     check((platform.mac_ver()[0], platform.machine()), ("27.2.1", "arm64"), "proof platform")
     with tempfile.TemporaryDirectory(prefix="modeling-archive-consumer-") as directory:
         work = Path(directory).resolve()
@@ -286,16 +382,18 @@ def main():
                 raise ValueError(f"Unexpected toolchain: {details}")
         sdk = version("xcrun", "--show-sdk-version")
         check(sdk, "27.2", "macOS SDK")
-        crate_tools = prepare(work, args.candidate, args.rust_bin.resolve())
+        crate_tools = prepare(
+            work, candidate, args.rust_bin.resolve(), revision, archives, bool(args.binding_pair)
+        )
         locks = {}
-        first = install(work, "first", tools, crate_tools, locks)
-        second = install(work, "reinstall", tools, crate_tools, locks)
+        first = install(work, "first", tools, crate_tools, locks, archives)
+        second = install(work, "reinstall", tools, crate_tools, locks, archives)
         check(second, first, "locked reinstall")
         tree = subprocess.check_output(
-            ["git", "rev-parse", f"{REVISION}:{FIXTURES}"], cwd=REPO, text=True
+            ["git", "rev-parse", f"{revision}:{FIXTURES}"], cwd=REPO, text=True
         ).strip()
         report = {
-            "sourceRevision": REVISION,
+            "sourceRevision": revision,
             "fixtureTree": tree,
             "macOS": platform.mac_ver()[0],
             "sdk": sdk,
@@ -303,7 +401,7 @@ def main():
             "cargo": cargo.splitlines()[0],
             "target": "aarch64-apple-darwin",
             "linkerDriver": version("cc", "--version").splitlines()[0],
-            "archives": {n: {"version": v, "sha256": d} for n, (v, d) in ARCHIVES.items()},
+            "archives": {n: {"version": v, "sha256": d} for n, (v, d) in archives.items()},
             "lockedReinstallMatched": True,
             **first,
         }

@@ -27,7 +27,7 @@ const capabilities = {
   operations: [...coreOps, ...metaOps],
 };
 
-async function operations(reference, root) {
+export async function referenceEntries(reference, root) {
   const local = createRequire(path.join(root, 'package.json'));
   const pins = manifest.references;
   const installed =
@@ -80,7 +80,7 @@ async function operations(reference, root) {
   }
   const core = await entry('core');
   const meta = await entry('metamodel');
-  return bindingOperations(core, meta);
+  return { core, meta };
 }
 
 function bindingOperations(core, meta) {
@@ -217,6 +217,7 @@ export function fixtureCalls(core, meta) {
     const scope = { data, results: Object.create(null) };
     for (const test of read(new URL(file, corpus))) {
       calls.push({
+        suite: file,
         id: test.id,
         name: test.op,
         args: resolve(test.args, scope),
@@ -241,7 +242,8 @@ async function main() {
     'Usage: node tools/conformance/typescript.mjs source|registry|native ENTRY_ROOT [--negative-control | --cases]',
   );
   assert.equal(manifest.fixtureVersion, capabilities.fixtureVersion);
-  const ops = await operations(reference, realpathSync(root));
+  const { core, meta } = await referenceEntries(reference, realpathSync(root));
+  const ops = bindingOperations(core, meta);
   const data = fixtureInputs();
   const files =
     flag === '--negative-control'

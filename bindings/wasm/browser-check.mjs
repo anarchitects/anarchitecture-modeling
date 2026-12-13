@@ -21,13 +21,14 @@ import { parseArgs } from 'node:util';
 import { stageCandidates } from './stage.mjs';
 
 const {
-  values: { reference, root, installed, report: reportFile },
+  values: { reference, root, installed, parity, report: reportFile },
   positionals: captures,
 } = parseArgs({
   options: {
     reference: { type: 'string', default: 'workspace' },
     root: { type: 'string' },
     installed: { type: 'string' },
+    parity: { type: 'string' },
     report: { type: 'string' },
   },
   allowPositionals: true,
@@ -69,6 +70,12 @@ const fixtures = JSON.stringify({
   calls: fixtureCalls(core, meta),
   data: fixtureInputs(),
   captures: captures.length,
+  ...(parity && {
+    oracle: JSON.parse(readFileSync(parity)),
+    control: JSON.parse(
+      readFileSync('fixtures/conformance/v1/wrong-expectation.json'),
+    )[0],
+  }),
 });
 
 if (reference !== 'workspace' || root) {
@@ -112,7 +119,8 @@ const server = createServer(async (req, res) => {
       let body = '';
       for await (const chunk of req) {
         body += chunk;
-        if (body.length > 16000) throw new Error('Invalid result size');
+        if (body.length > (parity ? 256000 : 16000))
+          throw new Error('Invalid result size');
       }
       finish(JSON.parse(body));
     } catch (error) {
@@ -123,6 +131,8 @@ const server = createServer(async (req, res) => {
   if (path === '/fixtures') return res.end(fixtures);
   let file;
   if (path === '/suite.mjs') file = resolve('bindings/wasm/browser-suite.mjs');
+  if (path === '/parity.mjs' && parity)
+    file = resolve('tools/binding-parity/replay.mjs');
   const capture = /^\/captures\/(\d+)$/.exec(path);
   if (capture) file = captures[Number(capture[1])];
   for (const [prefix, root] of roots) {
@@ -198,7 +208,8 @@ try {
     reportFile ?? `dist/wasm-bindings/safari-proof-${reference}.json`,
     JSON.stringify(report, null, 2) + '\n',
   );
-  console.log(report);
+  if (parity) console.log('Safari parity receipt written');
+  else console.log(report);
 } finally {
   clearTimeout(timeout);
   server.close();

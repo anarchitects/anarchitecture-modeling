@@ -1,0 +1,1145 @@
+{
+  "fixtureTree": "921f6c9b50afcd964613d02732144865b528b8e5",
+  "references": {
+    "source": "e14145ff2dcf7401e88d723ecc30573dcd223e64",
+    "registry": {
+      "@anarchitects/modeling-core": "cff6cef5d61d7b13722e690a367d466f5f0e0cad860989190867242d0b1ed132",
+      "@anarchitects/modeling-metamodel": "9ce94599858bc67bb4e4a58caa865a22d78a519cfb1a893520986271b3fb0ead"
+    }
+  },
+  "rows": [
+    {
+      "suite": "identity-and-extensions.json",
+      "id": "exact-id",
+      "package": "modeling-core",
+      "operation": "createElementId",
+      "input": "556f75aad5ca8dd398b8f75e3ff5d9d8a13bdf078e2a6c7826e356be043fd55b",
+      "result": "ce3a8ba7b334c100247644beee269cc4f359038dbdfc6dc8dc78301c782f4c87",
+      "summary": "string",
+      "status": "passed"
+    },
+    {
+      "suite": "identity-and-extensions.json",
+      "id": "blank-id",
+      "package": "modeling-core",
+      "operation": "createElementId",
+      "input": "fb1213c042d9a2f46293e418b5d48495757d9142a158cccee7b73819d2c8c52b",
+      "result": "509271e2240576c6d3fa987cf6a9eabaede42495aef161ab66f6358fbd348add",
+      "summary": {
+        "name": "Error",
+        "message": "element identity must be non-empty."
+      },
+      "status": "passed"
+    },
+    {
+      "suite": "identity-and-extensions.json",
+      "id": "opaque-revision",
+      "package": "modeling-core",
+      "operation": "createModelRevision",
+      "input": "1815522af61cea0a242cd8e49ebb02ba8d3967a0f092ba0a3bdfb73205fc7fb9",
+      "result": "c6bc23069d271dc2cecbfd1db352bd051bd3a76e814837fb2a79743ae3c3c59b",
+      "summary": "string",
+      "status": "passed"
+    },
+    {
+      "suite": "identity-and-extensions.json",
+      "id": "typed-pack",
+      "package": "modeling-metamodel",
+      "operation": "composeModelingProfile",
+      "input": "888867d0cc5667821386d3befa1ef6bf2e37ec5fbb8d3b537222d7f2c8b0e789",
+      "result": "337056f8e6dee5595a2f504ef187315d6d1362db99eadbeb6fff0cfdd6f0054a",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "identity-and-extensions.json",
+      "id": "wrong-pack-version",
+      "package": "modeling-metamodel",
+      "operation": "composeModelingProfile",
+      "input": "3524c25692f50d0bb6d68a98db0546bea069197224fe73ba7de9a6563d85d393",
+      "result": "d00d86fe8deefe8eb76cacfd8568728553264682423e95b6103d6dc7c85d1f24",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "identity-and-extensions.json",
+      "id": "registered",
+      "package": "modeling-metamodel",
+      "operation": "inspectExtensionSupport",
+      "input": "a21caf5e142c0cd8f268414dd4c691ed9421c7b293e83f905c48ce3c46549096",
+      "result": "6ef75130fc160016f8e6a57beeda7ea36c4cfa032ad3c921fad00135d2f594ae",
+      "summary": "supported",
+      "status": "passed"
+    },
+    {
+      "suite": "identity-and-extensions.json",
+      "id": "unregistered",
+      "package": "modeling-metamodel",
+      "operation": "inspectExtensionSupport",
+      "input": "49f88535c2c325385201638561743292872c70c4878b7d68403808f93cbe2e86",
+      "result": "b2faf62177fd0bcc2c9f34ce520d4411b6fbb378537148f221b960a3c5b9fdd1",
+      "summary": "unsupported",
+      "status": "passed"
+    },
+    {
+      "suite": "identity-and-extensions.json",
+      "id": "compose-additive",
+      "package": "modeling-metamodel",
+      "operation": "composeModelingProfile",
+      "input": "b3dc0dfcb4e6e7f605aaf8aea713edf9285071f6bb2259b1ac4053b50f9c5ab2",
+      "result": "e40f9aabfa76595f78bb4b01e7ed9e040c9db8e70c9a3f49af41ea8232cdd302",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "identity-and-extensions.json",
+      "id": "bound-property",
+      "package": "modeling-metamodel",
+      "operation": "resolveTypeDefinition",
+      "input": "ceaa8a39c1532f22a4cf5a88b8e6f3d8a756765698afead622cf11dc55019409",
+      "result": "16ed9b9804f526f6c978998df7f1abda4c025fb46c4f805aba0f72972ad51273",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "identity-and-extensions.json",
+      "id": "wrong-type-pin",
+      "package": "modeling-metamodel",
+      "operation": "resolveTypeDefinition",
+      "input": "3817b819738ddab7249905180aa608ae7dcd5b1a2e7d5ed1eca59c28164a101a",
+      "result": "8cd6f3d606103b11ba68863c00586c14c97bcc9b96faa1f4b149e40a792cb06c",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "sessions-and-admission.json",
+      "id": "open",
+      "package": "modeling-metamodel",
+      "operation": "openDocumentSession",
+      "input": "77131267c05c3fee3e650a6154a48f7e03f301629c0a44ac7b54a3d7ac7d8a32",
+      "result": "24c68f4b9605e282e00a398c98c82b88c5ceae0a5593c018e5d63b30843a40c0",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "sessions-and-admission.json",
+      "id": "atomic-rejection",
+      "package": "modeling-metamodel",
+      "operation": "prepareSessionCommand",
+      "input": "05959671749a43e7a1e5f34a78a92216244432cac597b80a82adf11da2880760",
+      "result": "1a963723bdbac33abd265fa7ccae6d9c0873d2eab7c7171bf486983546eca6c1",
+      "summary": "rejected",
+      "status": "passed"
+    },
+    {
+      "suite": "sessions-and-admission.json",
+      "id": "apply",
+      "package": "modeling-metamodel",
+      "operation": "prepareSessionCommand",
+      "input": "37f9454ecafa1c8ca8391eafd4e455d1275d2302e68a6db4b07424a2f322d570",
+      "result": "ff448b8b73a4950396b43aa9c41e23a318c3b970efa59a339c30c6ceb9f68b8c",
+      "summary": "prepared",
+      "status": "passed"
+    },
+    {
+      "suite": "sessions-and-admission.json",
+      "id": "stale",
+      "package": "modeling-metamodel",
+      "operation": "prepareSessionCommand",
+      "input": "eb20ee874b198bcc1d0afe1fd67bfab6eb5074c55c04ce923e5cd2032955e98d",
+      "result": "af0c573ad0f6c6a4a8007bed2e580761bbf38e16d379e2ed424ce5f9f6533469",
+      "summary": "rejected",
+      "status": "passed"
+    },
+    {
+      "suite": "sessions-and-admission.json",
+      "id": "id-conflict",
+      "package": "modeling-metamodel",
+      "operation": "prepareSessionCommand",
+      "input": "63084f73ee2756588175815edbdcfe498d902e1feeec86f7be4de97f64f89509",
+      "result": "cb4e0a92a1a0c94542a7fac4bdc99cafe3aab90955dd0d9d84afb1c13b50dfcc",
+      "summary": "rejected",
+      "status": "passed"
+    },
+    {
+      "suite": "sessions-and-admission.json",
+      "id": "undo",
+      "package": "modeling-metamodel",
+      "operation": "prepareSessionCommand",
+      "input": "0ee22c09ee181094e60e07efb4545c5a2504cb3206fa61db8be5111ec587a051",
+      "result": "0fada8bb98a6ea217a74cf586ec4ea28bc32b2febe54159c8d791a8c69ccf8f1",
+      "summary": "prepared",
+      "status": "passed"
+    },
+    {
+      "suite": "sessions-and-admission.json",
+      "id": "encode",
+      "package": "modeling-metamodel",
+      "operation": "encodeDocument",
+      "input": "3e640cbcbcd487f9539fdc6a9519d15f370200bba44564f1218ec9f7948d8d66",
+      "result": "d0dcad6c80ba1afeff63cbd48c5ecbb50a9d0babc9a2a80e73c5186388965ec4",
+      "summary": "encoded",
+      "status": "passed"
+    },
+    {
+      "suite": "sessions-and-admission.json",
+      "id": "decode",
+      "package": "modeling-metamodel",
+      "operation": "decodeDocument",
+      "input": "776130af648e515b181f4fdba4c3e694b7d6a0feea80f3209322d44f30c06384",
+      "result": "e0d9e47c54b43f8ed6738899a5ca2b95c71a3d2daa7d1da9c11c9006806a2cec",
+      "summary": "decoded",
+      "status": "passed"
+    },
+    {
+      "suite": "sessions-and-admission.json",
+      "id": "reopen",
+      "package": "modeling-metamodel",
+      "operation": "openDocumentSession",
+      "input": "fe7b7558b98e9628ee99cff3a0d7b74ae22e96f9a9687a00c91a739d73f1446d",
+      "result": "c93b91a717dc3d58d9cf2a3884f589852f4207d999412c433d08d02b12aa46bc",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "sessions-and-admission.json",
+      "id": "retry-after-reopen",
+      "package": "modeling-metamodel",
+      "operation": "prepareSessionCommand",
+      "input": "079a45ddb6e8df91251b397309018a226938f65bab54ea82d0b0bd1f790b264c",
+      "result": "c8d07f4727e07826ed9cd3f80ff63efa326255941b15bddf22700596c916cf71",
+      "summary": "replayed",
+      "status": "passed"
+    },
+    {
+      "suite": "sessions-and-admission.json",
+      "id": "strict-missing-field",
+      "package": "modeling-metamodel",
+      "operation": "prepareSessionCommand",
+      "input": "22d4414c2bccaa59f931cd141acb30ea8ccd4fd69be31d9088ac67b177d9d3ba",
+      "result": "8fa30d9a6ef09116d25988a723f18545c03a9c1ef977dc907e8b6b26aaf49702",
+      "summary": "rejected",
+      "status": "passed"
+    },
+    {
+      "suite": "sessions-and-admission.json",
+      "id": "admit-valid",
+      "package": "modeling-metamodel",
+      "operation": "prepareAuthoringImport",
+      "input": "c9384ae07d7d4509210323a65bd4afaefa72f677f5f7df00e763e5e3f3ab059e",
+      "result": "2eb70f155ec1a02a20aa056a3316f961c9c3eb976b8e273fa7684cd63b85afbb",
+      "summary": "authoring-prepared",
+      "status": "passed"
+    },
+    {
+      "suite": "sessions-and-admission.json",
+      "id": "admit-incomplete",
+      "package": "modeling-metamodel",
+      "operation": "prepareAuthoringImport",
+      "input": "44f303b3a288193f09a149f256f308e61a19ea80ce5732ce31d6c479e8ea6342",
+      "result": "1637103640dc3f181b37d0d2eef69bf646494ea034cb687cb0a5234b88c698aa",
+      "summary": "authoring-prepared",
+      "status": "passed"
+    },
+    {
+      "suite": "sessions-and-admission.json",
+      "id": "policy-unavailable",
+      "package": "modeling-metamodel",
+      "operation": "prepareAuthoringImport",
+      "input": "f634d4295c3649ee2e0b0269fc06721d2707e3fbb1416a74b43df2269ca91c32",
+      "result": "319d47aedcc7ee42cfe0ccbd91d1c18f8972fd6a2ab145f51a851521dec1529c",
+      "summary": "rejected",
+      "status": "passed"
+    },
+    {
+      "suite": "document-codec.json",
+      "id": "known-envelope",
+      "package": "modeling-metamodel",
+      "operation": "decodeDocument",
+      "input": "c6996da6d6423a467e39e4aed0fbf2e56969797b15edc56fe8253e2983bed47d",
+      "result": "0b51affb1e836acf1f9457c517264352355249aac4c486ad1b80a15dbf3f498c",
+      "summary": "decoded",
+      "status": "passed"
+    },
+    {
+      "suite": "document-codec.json",
+      "id": "future-envelope",
+      "package": "modeling-metamodel",
+      "operation": "decodeDocument",
+      "input": "da0535a6f1310b8ab25ccfb8ab93d1016c1416d650e5ef0af1520bb304f980c5",
+      "result": "a656a5efc25e4976288af814a93653a477224b4f32c0f9ef430cd64b7f85c878",
+      "summary": "not-decoded",
+      "status": "passed"
+    },
+    {
+      "suite": "document-codec.json",
+      "id": "unsafe-envelope",
+      "package": "modeling-metamodel",
+      "operation": "decodeDocument",
+      "input": "0ad3dd84db4effb076a22315f61d5c14d99f70dfe4dbe0426dbe70973b28ebb6",
+      "result": "73f61f66a8b5a080c6bad8624542d75af7fac87bb3fb9dea0b33602dba8beb6d",
+      "summary": "not-decoded",
+      "status": "passed"
+    },
+    {
+      "suite": "document-codec.json",
+      "id": "future-model",
+      "package": "modeling-metamodel",
+      "operation": "decodeDocument",
+      "input": "cef515df7c2850cd8bd485d44b33e4b5dce48f78858b19b56a4f6a3166701e90",
+      "result": "9793d0f9faa7f1d80acbc0784bd2bcff337328ac81d612673380e72a8daeedaa",
+      "summary": "not-decoded",
+      "status": "passed"
+    },
+    {
+      "suite": "document-codec.json",
+      "id": "invalid-utf8",
+      "package": "modeling-metamodel",
+      "operation": "decodeDocument",
+      "input": "43a79d9153b004bd9913f101ac69d0206a331cd7e752878752405bf3c371a124",
+      "result": "fda88c4400ab5134525a0d185f7f0c856b4791283ff9aecdd327124bddabbdfc",
+      "summary": "not-decoded",
+      "status": "passed"
+    },
+    {
+      "suite": "document-codec.json",
+      "id": "byte-limit",
+      "package": "modeling-metamodel",
+      "operation": "decodeDocument",
+      "input": "2cc4e1917b5193bc1712c45e347f3139b5fb2611f925620d02042d14aeafeb1a",
+      "result": "efbf6337989396de83805e334b109ecd7e8be5172ae2612edf826d2c4617dede",
+      "summary": "not-decoded",
+      "status": "passed"
+    },
+    {
+      "suite": "document-codec.json",
+      "id": "negative-zero",
+      "package": "modeling-metamodel",
+      "operation": "decodeDocument",
+      "input": "f8399022854a6f96058687ef7a9e205bf8710c65765113e69c29d7c3d90086a8",
+      "result": "b2a6788ebdc1408a939f74bbeb7fcbf80e7524a44bcacd28d9df9f39a22da9b8",
+      "summary": "not-decoded",
+      "status": "passed"
+    },
+    {
+      "suite": "document-codec.json",
+      "id": "rounded-decimal",
+      "package": "modeling-metamodel",
+      "operation": "decodeDocument",
+      "input": "b72cbec512aae39cd0b8039eea90e368093a3d8f7b6048d6859c011a09975d94",
+      "result": "b9be1e440009b3eb4eb12d9baa5168578bc6b8c9f3ed9db71c39943243edb5db",
+      "summary": "not-decoded",
+      "status": "passed"
+    },
+    {
+      "suite": "comparison.json",
+      "id": "stable-ids",
+      "package": "modeling-metamodel",
+      "operation": "compareDocumentSnapshots",
+      "input": "e0f3a2b9eb1c8e9e3afb25031ddc96709d5139e60574d1ff2a28a8eadc325e88",
+      "result": "b66ae46dbd046209c05044529a72c00017e1c7d1f845307ac4abc92475bc76dd",
+      "summary": "equivalent",
+      "status": "passed"
+    },
+    {
+      "suite": "comparison.json",
+      "id": "ordered-values",
+      "package": "modeling-metamodel",
+      "operation": "compareDocumentSnapshots",
+      "input": "2b3643c7e7c842a0f0a4ef063855abcc4a5e56efa6867e6f3c3034a2ed5569fe",
+      "result": "c7bb6d06f0ed8d177c8aa80f5c4a75f5e06bdea94d9da3089fe55a5abe33582a",
+      "summary": "different",
+      "status": "passed"
+    },
+    {
+      "suite": "comparison.json",
+      "id": "identically-invalid",
+      "package": "modeling-metamodel",
+      "operation": "compareDocumentSnapshots",
+      "input": "4f7ade53f9a2c9f48508e508cad969b16b72702b51435c657c628552378261ca",
+      "result": "327ccc4692d1822ff4d3750b10f7fc8084a057c1f39d9c9605b1935ffda945c7",
+      "summary": "incomplete",
+      "status": "passed"
+    },
+    {
+      "suite": "comparison.json",
+      "id": "opaque-extension",
+      "package": "modeling-metamodel",
+      "operation": "compareDocumentSnapshots",
+      "input": "67215c3da5f96c1bc93c6e02ec94e84e1db382685f1f0fdc113f53c60320f330",
+      "result": "b6b9b25a5cf1ae381dc09c949989d5977175618d3ca8894b7df71a76eba252eb",
+      "summary": "incomplete",
+      "status": "passed"
+    },
+    {
+      "suite": "comparison.json",
+      "id": "unknown-contract",
+      "package": "modeling-metamodel",
+      "operation": "compareDocumentSnapshots",
+      "input": "a34041fca97ab70653fce5d7e0e00d797ab2ca33a9dae17fef970727114054c5",
+      "result": "027e4a49700270244919c9c0a8a25bf2e0d9cc2e66a1726114586554817b91e8",
+      "summary": "incompatible",
+      "status": "passed"
+    },
+    {
+      "suite": "external-evidence.json",
+      "id": "inclusive-age",
+      "package": "modeling-metamodel",
+      "operation": "assessDocument",
+      "input": "b3384f4d72ddd8b2f65a2b8a5d0c439de6d0ede018f6a44cc37ca745dbc88b5f",
+      "result": "8c827d87ede3054c79760a2290bd46c37da4b71c7d6f077ab444b228575b7779",
+      "summary": "valid",
+      "status": "passed"
+    },
+    {
+      "suite": "external-evidence.json",
+      "id": "age-exceeded",
+      "package": "modeling-metamodel",
+      "operation": "assessDocument",
+      "input": "d9ed0fdb5c56f18b9c422908c91a7d1a294ec9e9d9fdf9d69c850c326768691e",
+      "result": "b886479fbe09d3ba502f5e9f343497addae4090c831e9d9f5fa025278ce1b7fb",
+      "summary": "unsupported",
+      "status": "passed"
+    },
+    {
+      "suite": "external-evidence.json",
+      "id": "future",
+      "package": "modeling-metamodel",
+      "operation": "assessDocument",
+      "input": "ad54af2d04412436aff32d08c6e449c5854fcf0a78916cb1525039334d7899a9",
+      "result": "9d97c1299916aed91ab4b7de1c4ff638ea96606cf2142633bbb091ef343e4642",
+      "summary": "unsupported",
+      "status": "passed"
+    },
+    {
+      "suite": "external-evidence.json",
+      "id": "safe-max",
+      "package": "modeling-metamodel",
+      "operation": "assessDocument",
+      "input": "af8c488cf424ce616756db168e86c419d8e3a9b410c5d904cce84f55f4349826",
+      "result": "70284aae11a0d68ff131f5ee3084e19d8ae363f3ca3dcd76b8c10ecea88059e4",
+      "summary": "valid",
+      "status": "passed"
+    },
+    {
+      "suite": "external-evidence.json",
+      "id": "unsafe-instant",
+      "package": "modeling-metamodel",
+      "operation": "assessDocument",
+      "input": "99909cab66db4b25fc4f3939a5e2cc3b4e5a185965ae293879d9059f33828c49",
+      "result": "e6431acc03b50381e4cff5a89465fca62de9ba46b7fbbeb36a2dc88e28056acd",
+      "summary": "unsupported",
+      "status": "passed"
+    },
+    {
+      "suite": "external-evidence.json",
+      "id": "fractional-instant",
+      "package": "modeling-metamodel",
+      "operation": "assessDocument",
+      "input": "02a5970d8f0706277eb30010a8204365439749dfd42f4716440716fba171e73a",
+      "result": "e6431acc03b50381e4cff5a89465fca62de9ba46b7fbbeb36a2dc88e28056acd",
+      "summary": "unsupported",
+      "status": "passed"
+    },
+    {
+      "suite": "external-evidence.json",
+      "id": "zero-instant",
+      "package": "modeling-metamodel",
+      "operation": "assessDocument",
+      "input": "50f0d2839919d509c87ea52807032bd54e614d0a09125c1f7a56cbb5437b9ac1",
+      "result": "871d6cd3823ad66b9adb8288893a63a4ab523a48488d5b483193767105fc3f55",
+      "summary": "valid",
+      "status": "passed"
+    },
+    {
+      "suite": "external-evidence.json",
+      "id": "negative-instant",
+      "package": "modeling-metamodel",
+      "operation": "assessDocument",
+      "input": "460429d045426f0d175fcb84227ee104b11ae46636a9d097b84e8cf490373386",
+      "result": "e6431acc03b50381e4cff5a89465fca62de9ba46b7fbbeb36a2dc88e28056acd",
+      "summary": "unsupported",
+      "status": "passed"
+    },
+    {
+      "suite": "external-evidence.json",
+      "id": "wrong-revision",
+      "package": "modeling-metamodel",
+      "operation": "assessDocument",
+      "input": "4d48239107fbf0b2cd56933d8c9fb5c9f40c5d832de166c7f06733ac7fe08312",
+      "result": "ea4152785c2edec874dca8f14417e38d861bd671d4dcdc2d328ffa570f24d089",
+      "summary": "invalid",
+      "status": "passed"
+    },
+    {
+      "suite": "external-evidence.json",
+      "id": "malformed-id",
+      "package": "modeling-metamodel",
+      "operation": "assessDocument",
+      "input": "832e3bb378dbeda124803d6df03c13e11fe7949dfbb9e5d7212c308203dee155",
+      "result": "ca488c4c6a61ef401e8c07af82a17c97f0c8e7f8841fc5e485c2e10e1cea5801",
+      "summary": "invalid",
+      "status": "passed"
+    },
+    {
+      "suite": "recovery",
+      "id": "prepare",
+      "package": "modeling-metamodel",
+      "operation": "prepareSessionCommand",
+      "input": "37f9454ecafa1c8ca8391eafd4e455d1275d2302e68a6db4b07424a2f322d570",
+      "result": "ff448b8b73a4950396b43aa9c41e23a318c3b970efa59a339c30c6ceb9f68b8c",
+      "summary": "prepared",
+      "status": "passed"
+    },
+    {
+      "suite": "recovery",
+      "id": "admit-incomplete",
+      "package": "modeling-metamodel",
+      "operation": "prepareAuthoringImport",
+      "input": "44f303b3a288193f09a149f256f308e61a19ea80ce5732ce31d6c479e8ea6342",
+      "result": "1637103640dc3f181b37d0d2eef69bf646494ea034cb687cb0a5234b88c698aa",
+      "summary": "authoring-prepared",
+      "status": "passed"
+    },
+    {
+      "suite": "recovery",
+      "id": "strict-encode",
+      "package": "modeling-metamodel",
+      "operation": "encodeDocument",
+      "input": "4ada71f2d395fbb266b23daaeda9a3427b1497b8aea01da9785533b3bdc7b554",
+      "result": "15ce68751f3357998790b69d6ab1485b6e309cf08e3f268d8673cd636895d6d6",
+      "summary": "encoded",
+      "status": "passed"
+    },
+    {
+      "suite": "recovery",
+      "id": "strict-reference-bytes",
+      "package": "modeling-metamodel",
+      "operation": "decodeDocument",
+      "input": "bb17d2ac66c3c9e20020dff368dfb76e75f770da4555fa849453607b782c874a",
+      "result": "bf5c57058cd873d3cf59abe066ff834d3d90ff91e7946fb55e900dbac878c1ee",
+      "summary": "decoded",
+      "status": "passed"
+    },
+    {
+      "suite": "recovery",
+      "id": "strict-reference-view",
+      "package": "modeling-metamodel",
+      "operation": "decodeDocument",
+      "input": "30ba286afeb2522b95e647e2228051f8abe53ee1e75a0666c8d7635b27ebd499",
+      "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "recovery",
+      "id": "strict-decode-offset",
+      "package": "modeling-metamodel",
+      "operation": "decodeDocument",
+      "input": "bb17d2ac66c3c9e20020dff368dfb76e75f770da4555fa849453607b782c874a",
+      "result": "bf5c57058cd873d3cf59abe066ff834d3d90ff91e7946fb55e900dbac878c1ee",
+      "summary": "decoded",
+      "status": "passed"
+    },
+    {
+      "suite": "recovery",
+      "id": "strict-view-identity",
+      "package": "modeling-metamodel",
+      "operation": "decodeDocument",
+      "input": "30ba286afeb2522b95e647e2228051f8abe53ee1e75a0666c8d7635b27ebd499",
+      "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "recovery",
+      "id": "replay-after-reopen",
+      "package": "modeling-metamodel",
+      "operation": "prepareSessionCommand",
+      "input": "046a2f0bb1c0e0e3494535d22cad27e0de7737d7fc54bf41a8e7fbf5a4401dff",
+      "result": "c8d07f4727e07826ed9cd3f80ff63efa326255941b15bddf22700596c916cf71",
+      "summary": "replayed",
+      "status": "passed"
+    },
+    {
+      "suite": "recovery",
+      "id": "authoring-encode",
+      "package": "modeling-metamodel",
+      "operation": "encodeAuthoringDocument",
+      "input": "393fcf9d09d130ff527f62e8ccefdf0e715c7752c121e1ec64d38ae09373f157",
+      "result": "5a3bffbd6e9fe9f8beca3e0518612ed2f051e50653e233143a7e1a68c3d254a5",
+      "summary": "encoded",
+      "status": "passed"
+    },
+    {
+      "suite": "recovery",
+      "id": "authoring-reference-bytes",
+      "package": "modeling-metamodel",
+      "operation": "decodeAuthoringDocument",
+      "input": "b369fffab3fd8975928f0f2fad3161c46ef0b4bcbe23502345e01a1933af1565",
+      "result": "dea402bedc2cc2edfe759da5d5755b8b2f11fab04d2f87dd76a5952706167986",
+      "summary": "decoded",
+      "status": "passed"
+    },
+    {
+      "suite": "recovery",
+      "id": "authoring-reference-view",
+      "package": "modeling-metamodel",
+      "operation": "decodeAuthoringDocument",
+      "input": "d1bf0121abc5c16d07e31f352c5ce467e468db71f1b3d108de31cdd594d09367",
+      "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "recovery",
+      "id": "authoring-decode-offset",
+      "package": "modeling-metamodel",
+      "operation": "decodeAuthoringDocument",
+      "input": "b369fffab3fd8975928f0f2fad3161c46ef0b4bcbe23502345e01a1933af1565",
+      "result": "dea402bedc2cc2edfe759da5d5755b8b2f11fab04d2f87dd76a5952706167986",
+      "summary": "decoded",
+      "status": "passed"
+    },
+    {
+      "suite": "recovery",
+      "id": "authoring-view-identity",
+      "package": "modeling-metamodel",
+      "operation": "decodeAuthoringDocument",
+      "input": "d1bf0121abc5c16d07e31f352c5ce467e468db71f1b3d108de31cdd594d09367",
+      "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "recovery",
+      "id": "strict-reader-keeps-draft",
+      "package": "modeling-metamodel",
+      "operation": "decodeDocument",
+      "input": "671b443d67f8b2244af5feef98ddadc6219ca3370da53cfabf085bdb635fa914",
+      "result": "ec166d126197a537cb76fcd6edbb4d72291e1f093483d1b41a6201006384e2eb",
+      "summary": "not-decoded",
+      "status": "passed"
+    },
+    {
+      "suite": "recovery",
+      "id": "refusal-view-identity",
+      "package": "modeling-metamodel",
+      "operation": "decodeDocument",
+      "input": "d1bf0121abc5c16d07e31f352c5ce467e468db71f1b3d108de31cdd594d09367",
+      "result": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "modeling-core",
+      "package": "modeling-core",
+      "operation": "exports",
+      "input": "377a0f672f66d9c1f778275404da357c06dc59f7c06c3f31d82b864cd366bdb8",
+      "result": "56076f595956c22a673e71a8e74fa720908ff7624c3a2846a36c97101608d20b",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "createConnectorOccurrenceId",
+      "package": "modeling-core",
+      "operation": "createConnectorOccurrenceId",
+      "input": "68ff672515876b0c7553ce69d87379125cfba2876dcbcb5f474c50392c60ae05",
+      "result": "9772bdd4fda0231614336d48009a002852141671cf383704492bf7f624bfe882",
+      "summary": "string",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "createElementOccurrenceId",
+      "package": "modeling-core",
+      "operation": "createElementOccurrenceId",
+      "input": "68ff672515876b0c7553ce69d87379125cfba2876dcbcb5f474c50392c60ae05",
+      "result": "9772bdd4fda0231614336d48009a002852141671cf383704492bf7f624bfe882",
+      "summary": "string",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "createMemberId",
+      "package": "modeling-core",
+      "operation": "createMemberId",
+      "input": "68ff672515876b0c7553ce69d87379125cfba2876dcbcb5f474c50392c60ae05",
+      "result": "9772bdd4fda0231614336d48009a002852141671cf383704492bf7f624bfe882",
+      "summary": "string",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "createModel",
+      "package": "modeling-core",
+      "operation": "createModel",
+      "input": "defb4a2b1b882c5ff95768bad1b2ff7064faeea116d03ec18e868e09b3973c3d",
+      "result": "cccf92de8970ce942e5cefd1e34b5c0d806b4b947a717bcbbf0d038a009745e2",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "createModelId",
+      "package": "modeling-core",
+      "operation": "createModelId",
+      "input": "68ff672515876b0c7553ce69d87379125cfba2876dcbcb5f474c50392c60ae05",
+      "result": "9772bdd4fda0231614336d48009a002852141671cf383704492bf7f624bfe882",
+      "summary": "string",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "createRelationshipId",
+      "package": "modeling-core",
+      "operation": "createRelationshipId",
+      "input": "68ff672515876b0c7553ce69d87379125cfba2876dcbcb5f474c50392c60ae05",
+      "result": "9772bdd4fda0231614336d48009a002852141671cf383704492bf7f624bfe882",
+      "summary": "string",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "createViewId",
+      "package": "modeling-core",
+      "operation": "createViewId",
+      "input": "68ff672515876b0c7553ce69d87379125cfba2876dcbcb5f474c50392c60ae05",
+      "result": "9772bdd4fda0231614336d48009a002852141671cf383704492bf7f624bfe882",
+      "summary": "string",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "validateModelReference",
+      "package": "modeling-core",
+      "operation": "validateModelReference",
+      "input": "64981edb401c536f0513262108bbb917807552275676cc08770c9dfc7d758b07",
+      "result": "8c00cf57a518c486cec9ae5e0aafe247241797e7a1781141bab2fd6dadc942a4",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "validateModelStructure",
+      "package": "modeling-core",
+      "operation": "validateModelStructure",
+      "input": "289c6a2d270a472580db8e7d872ba46b0fc77084c81b13111aa68320ada81b71",
+      "result": "505a0313e5af5364b2efbd150f9feef7c2cf82e0a6502a87a62ee511de177f16",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "validateModelValue",
+      "package": "modeling-core",
+      "operation": "validateModelValue",
+      "input": "89571b8e77cc8ce46244313525b2cadd307d4d29c32cb13bb931258a60bfad92",
+      "result": "d92df03ea23772fff31dc50c7be678ff58e511cc2e08e0d0fd7881a27f68143d",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "validateViews",
+      "package": "modeling-core",
+      "operation": "validateViews",
+      "input": "f8d2f82fc3220ba52555fee7408ccae06180ac0691c16f20995871639a9e6642",
+      "result": "8c00cf57a518c486cec9ae5e0aafe247241797e7a1781141bab2fd6dadc942a4",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "modeling-metamodel",
+      "package": "modeling-metamodel",
+      "operation": "exports",
+      "input": "377a0f672f66d9c1f778275404da357c06dc59f7c06c3f31d82b864cd366bdb8",
+      "result": "115cbd82f2071a7dfd95430b28d1d4bb42ba279faca6213e68a0871d8d7f95e4",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "AUTHORING_ENVELOPE_FORMAT",
+      "package": "modeling-metamodel",
+      "operation": "AUTHORING_ENVELOPE_FORMAT",
+      "input": "377a0f672f66d9c1f778275404da357c06dc59f7c06c3f31d82b864cd366bdb8",
+      "result": "3042cb77bafefd5d58a335f0195d31ab72f8f9e3a8c24065fc4ef66624247ce3",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "AUTHORING_ENVELOPE_VERSION",
+      "package": "modeling-metamodel",
+      "operation": "AUTHORING_ENVELOPE_VERSION",
+      "input": "377a0f672f66d9c1f778275404da357c06dc59f7c06c3f31d82b864cd366bdb8",
+      "result": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "AUTHORING_POLICY_CONTRACT_VERSION",
+      "package": "modeling-metamodel",
+      "operation": "AUTHORING_POLICY_CONTRACT_VERSION",
+      "input": "377a0f672f66d9c1f778275404da357c06dc59f7c06c3f31d82b864cd366bdb8",
+      "result": "391552c099c101b131feaf24c5795a6a15bc8ec82015424e0d2b4274a369a0bf",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "DEFAULTS_OPERATOR",
+      "package": "modeling-metamodel",
+      "operation": "DEFAULTS_OPERATOR",
+      "input": "377a0f672f66d9c1f778275404da357c06dc59f7c06c3f31d82b864cd366bdb8",
+      "result": "a788d8c67decbf8a919087222ad1898e289b54c787f3ddbf82685fdb61012ca2",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "DEFAULT_DOCUMENT_HISTORY_POLICY",
+      "package": "modeling-metamodel",
+      "operation": "DEFAULT_DOCUMENT_HISTORY_POLICY",
+      "input": "377a0f672f66d9c1f778275404da357c06dc59f7c06c3f31d82b864cd366bdb8",
+      "result": "d86f58c14a6fea1b8db4c3b7cc45a19c1d8b02550aa175320ea987ac5f76ffab",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "DOCUMENT_CODEC_LIMITS",
+      "package": "modeling-metamodel",
+      "operation": "DOCUMENT_CODEC_LIMITS",
+      "input": "377a0f672f66d9c1f778275404da357c06dc59f7c06c3f31d82b864cd366bdb8",
+      "result": "85b50288dcc68c6eeb3d1305530c07530f35fddc85e3260d64bbb75d4254e577",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "DOCUMENT_ENVELOPE_FORMAT",
+      "package": "modeling-metamodel",
+      "operation": "DOCUMENT_ENVELOPE_FORMAT",
+      "input": "377a0f672f66d9c1f778275404da357c06dc59f7c06c3f31d82b864cd366bdb8",
+      "result": "cc9f8ff714753c35b87b48662f6f668295053bd5444e3087c5a3ed6a7664a4a9",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "DOCUMENT_ENVELOPE_VERSION",
+      "package": "modeling-metamodel",
+      "operation": "DOCUMENT_ENVELOPE_VERSION",
+      "input": "377a0f672f66d9c1f778275404da357c06dc59f7c06c3f31d82b864cd366bdb8",
+      "result": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "MEMBER_GROUP_OPERATOR",
+      "package": "modeling-metamodel",
+      "operation": "MEMBER_GROUP_OPERATOR",
+      "input": "377a0f672f66d9c1f778275404da357c06dc59f7c06c3f31d82b864cd366bdb8",
+      "result": "2131bebc8b2cd35a8fee57e076797bb3e083cc79ac03474ff5450bafff427dda",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "METAMODEL_CONTRACT_VERSION",
+      "package": "modeling-metamodel",
+      "operation": "METAMODEL_CONTRACT_VERSION",
+      "input": "377a0f672f66d9c1f778275404da357c06dc59f7c06c3f31d82b864cd366bdb8",
+      "result": "391552c099c101b131feaf24c5795a6a15bc8ec82015424e0d2b4274a369a0bf",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "PROFILE_DIMENSIONS",
+      "package": "modeling-metamodel",
+      "operation": "PROFILE_DIMENSIONS",
+      "input": "377a0f672f66d9c1f778275404da357c06dc59f7c06c3f31d82b864cd366bdb8",
+      "result": "0d7338580cf6a10ae9f756d466eabe2655e5ec59ccc20509e22f243234ba7358",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "SEMANTIC_COMPARISON_CONTRACT_VERSION",
+      "package": "modeling-metamodel",
+      "operation": "SEMANTIC_COMPARISON_CONTRACT_VERSION",
+      "input": "377a0f672f66d9c1f778275404da357c06dc59f7c06c3f31d82b864cd366bdb8",
+      "result": "391552c099c101b131feaf24c5795a6a15bc8ec82015424e0d2b4274a369a0bf",
+      "summary": "undefined",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "applyChangePlan",
+      "package": "modeling-metamodel",
+      "operation": "applyChangePlan",
+      "input": "cec73f12a4e34ac7cce340333e2d212698eaba1689af88684229ba59b0664a93",
+      "result": "dd030d24023f04d0fab9e93d21038b19474363d18f10bb48c586ce20e9c6191f",
+      "summary": "applied",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "assessAuthoringCheckpoint",
+      "package": "modeling-metamodel",
+      "operation": "assessAuthoringCheckpoint",
+      "input": "393fcf9d09d130ff527f62e8ccefdf0e715c7752c121e1ec64d38ae09373f157",
+      "result": "fd1db0ddb99b3b4b902a215f59684354f91ba71b204c8c080b362698de9936c9",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "externalReferenceProperty",
+      "package": "modeling-metamodel",
+      "operation": "externalReferenceProperty",
+      "input": "196a943c5b439390b281abaeca4510554ba76e7390098b9167e095f198658c08",
+      "result": "dd4c77d973bb4f5e07dd71abb9f945f61fc450d5273c801ec5344dca5f74b133",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "generatedMemberIdentity",
+      "package": "modeling-metamodel",
+      "operation": "generatedMemberIdentity",
+      "input": "7d73082f37f5a784dd9082de71dd522e144660ea9530f685ecb3e542bc865f52",
+      "result": "75fccfffb058717228508216641b1d8d171a451ecf38518905c70edbe0c97b7b",
+      "summary": "string",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "historyDiagnostics",
+      "package": "modeling-metamodel",
+      "operation": "historyDiagnostics",
+      "input": "a316b8055d05c2f213c32c88ad6178dbac94ab5e65151f82bef99a93380135c1",
+      "result": "9e78a1f7ed443709da72d43eb4968afdcee6aeea86d99b5bc304e9a89da7d17f",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "inspectDocumentDeletion",
+      "package": "modeling-metamodel",
+      "operation": "inspectDocumentDeletion",
+      "input": "8ac0b96387441dd97fe968386475f26eb17fc87c30375ad9c9537bb7009459dd",
+      "result": "d4999b06d37c2f89c6d2155f1f53d839b4cd2ff7b8bd2c2f137d41120c2c6c4a",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "inspectDocumentReversal",
+      "package": "modeling-metamodel",
+      "operation": "inspectDocumentReversal",
+      "input": "f6f96647a13f52e492646cd02f3d8eb379952c38f16de1ac29c9512a34c03bd4",
+      "result": "925bccf31f2ee2e267b314c84e5d6944415f455abf90b246e3e40c4dca5f3ecf",
+      "summary": "rejected",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "packReference",
+      "package": "modeling-metamodel",
+      "operation": "packReference",
+      "input": "f2644b6614c65dc6ca645eade91701d204c5f516ceb6f94a821e5362dd4c4a21",
+      "result": "47739d7580403339a5db35a247c348270080b01857b6155af4b036158f82821b",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "prepareAuthoringCommand",
+      "package": "modeling-metamodel",
+      "operation": "prepareAuthoringCommand",
+      "input": "885b5808d4265abe7941c72ed5b001561feaefc2daf7819e0ed2d7ed18a175c7",
+      "result": "c8cdb71c4f3ff13f2a7cb8a08667582465f2df5f451cc7a2c698bbb42395cfee",
+      "summary": "rejected",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "prepareSemanticCommand",
+      "package": "modeling-metamodel",
+      "operation": "prepareSemanticCommand",
+      "input": "4289c70e4325a4439b00113af5e46d1af472cac5638f8afb069dee1eba79cd1c",
+      "result": "4beb478e46de75102354c89c220111c60e54d6fdce91c893dc0061b845735c9f",
+      "summary": "prepared",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "prepareViewCommand",
+      "package": "modeling-metamodel",
+      "operation": "prepareViewCommand",
+      "input": "4289c70e4325a4439b00113af5e46d1af472cac5638f8afb069dee1eba79cd1c",
+      "result": "9dda13acce6ea1c641b65bea594a92632041f4c01b26ba3488f97c4823c10f52",
+      "summary": "rejected",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "proposeDefaultPlan",
+      "package": "modeling-metamodel",
+      "operation": "proposeDefaultPlan",
+      "input": "29358993707b4b19e5975093e2ca896fe71d581042acaf309fd955d56fae6a84",
+      "result": "80d6612bbee2a75e2e650fbce80ed9a1f5e5c4199ff3b06c3da05a91e89b5978",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "pruneDocumentHistory",
+      "package": "modeling-metamodel",
+      "operation": "pruneDocumentHistory",
+      "input": "3fe3def2eb7fbdcd65693972016ee350c4a7955ba12748f9e6e0c88e87195f26",
+      "result": "24c68f4b9605e282e00a398c98c82b88c5ceae0a5593c018e5d63b30843a40c0",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "resolveModelingPack",
+      "package": "modeling-metamodel",
+      "operation": "resolveModelingPack",
+      "input": "b2c1c15da81a99c91c3ce6154d0d4c9fc575145922098b6dc9224e8b76a87718",
+      "result": "7fd53feeab4b76f2ef693fa5f77182707c86075df5181df102f689dc31685843",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "resolveOccurrenceNotation",
+      "package": "modeling-metamodel",
+      "operation": "resolveOccurrenceNotation",
+      "input": "5839adc484740058bd0e89495015aa54eb1008711614179e555ee040de49cc06",
+      "result": "2db24bdb375aa19fb90e80fff60a5c9d75130973dbaa169fd010456b65c2b946",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "reviewDeletion",
+      "package": "modeling-metamodel",
+      "operation": "reviewDeletion",
+      "input": "630598e2b33c10791c22c3e003f07a32b58314ad5e48112175bd956324c82081",
+      "result": "5fba04c8c9d7640ed44829bb57dea3c1ce42ce4a5e312965e7a76a5762f6dab8",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "validateModel",
+      "package": "modeling-metamodel",
+      "operation": "validateModel",
+      "input": "455ba0afe56efd29b81506f4b3219f48cdb84f472e3fc0e7e7ef3daf87030394",
+      "result": "c6d2aa0f6d48fa3625cee61faf6c039d14e2433db161a52ae6e0991246bb467b",
+      "summary": "valid",
+      "status": "passed"
+    },
+    {
+      "suite": "exports",
+      "id": "validateOccurrenceNotation",
+      "package": "modeling-metamodel",
+      "operation": "validateOccurrenceNotation",
+      "input": "5839adc484740058bd0e89495015aa54eb1008711614179e555ee040de49cc06",
+      "result": "2db24bdb375aa19fb90e80fff60a5c9d75130973dbaa169fd010456b65c2b946",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "malformed",
+      "id": "missing-authoring-binding",
+      "package": "modeling-metamodel",
+      "operation": "prepareAuthoringCommand",
+      "input": "13e5fad946f93d9b85a7f75d4e98873c01a2a2ad872ed30885b33c212d88927e",
+      "result": "b97969274966620802d0c8c6de79cef46c8c9577524184bd6ef5719f936b0427",
+      "summary": "rejected",
+      "status": "passed"
+    },
+    {
+      "suite": "malformed",
+      "id": "extra-plan-fields",
+      "package": "modeling-metamodel",
+      "operation": "applyChangePlan",
+      "input": "f72ac70f2761bc1e12abb826b60416c8be91957c0a1805f832b99351eba2d1b0",
+      "result": "8f27759d0beed811b48169ea0cc87b4267c006664b3cf22a2aa3c3d59eafa7be",
+      "summary": "applied",
+      "status": "passed"
+    },
+    {
+      "suite": "malformed",
+      "id": "incomplete-resolveOccurrenceNotation",
+      "package": "modeling-metamodel",
+      "operation": "resolveOccurrenceNotation",
+      "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+      "result": "19e30500d83342477fd005d9f29b57e843888a2c499cd6fa2ce023bcbbec16ab",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "malformed",
+      "id": "incomplete-validateOccurrenceNotation",
+      "package": "modeling-metamodel",
+      "operation": "validateOccurrenceNotation",
+      "input": "7ff5a3e2f3a6248f653540ca08093c5b6ac9a5c4112ad7b588873bfe22b24db3",
+      "result": "19e30500d83342477fd005d9f29b57e843888a2c499cd6fa2ce023bcbbec16ab",
+      "summary": "object",
+      "status": "passed"
+    },
+    {
+      "suite": "numeric",
+      "id": "codec--0",
+      "package": "modeling-metamodel",
+      "operation": "encodeDocument",
+      "input": "7e45a5ee5619ed6f1b0c4fb6387eb42912242650d46a24ab9193bec99747d9dd",
+      "result": "36de2ef2da58197efb0e03ceaaa771c4ff20008af58f7b1c98c583c69ee4c9f5",
+      "summary": "not-encoded",
+      "status": "passed"
+    },
+    {
+      "suite": "numeric",
+      "id": "codec-Infinity",
+      "package": "modeling-metamodel",
+      "operation": "encodeDocument",
+      "input": "01c65b8fef55c92a5cf04a32b85500434697e5bdac2ae97b7b909def85fd2616",
+      "result": "36de2ef2da58197efb0e03ceaaa771c4ff20008af58f7b1c98c583c69ee4c9f5",
+      "summary": "not-encoded",
+      "status": "passed"
+    },
+    {
+      "suite": "numeric",
+      "id": "codec-9007199254740992",
+      "package": "modeling-metamodel",
+      "operation": "encodeDocument",
+      "input": "303c586fa2a692a7bfe1bb77d020b9f435e10defbd6748198cacfd94fd949c3a",
+      "result": "36de2ef2da58197efb0e03ceaaa771c4ff20008af58f7b1c98c583c69ee4c9f5",
+      "summary": "not-encoded",
+      "status": "passed"
+    }
+  ],
+  "negativeControl": {
+    "id": "deliberately-wrong-identity",
+    "actual": "001",
+    "expected": "1",
+    "detected": true
+  },
+  "envelopes": {
+    "strict": "7b22666f726d6174223a2261726368696d61747269782d646f63756d656e74222c22656e76656c6f706556657273696f6e223a312c22636865636b706f696e74223a7b22736e617073686f74223a7b226d6f64656c223a7b22666f726d617456657273696f6e223a322c226964223a2273616d706c65222c227265766973696f6e223a226e657874222c226e616d65223a2253616d706c65222c2270726f66696c65223a7b226964223a2273616d706c65222c2276657273696f6e223a2231227d2c22656c656d656e7473223a5b7b226964223a2261222c2274797065223a2273616d706c653a6974656d222c226e616d65223a224166746572222c22636f6e7461696e6572223a7b226b696e64223a226d6f64656c222c226964223a2273616d706c65227d2c2270726f70657274696573223a7b2273616d706c653a7469746c65223a7b226b696e64223a227363616c6172222c2276616c7565223a224669727374227d2c2273616d706c653a6f72646572223a7b226b696e64223a226c697374222c226974656d73223a5b7b226b696e64223a227363616c6172222c2276616c7565223a2262227d2c7b226b696e64223a227363616c6172222c2276616c7565223a2261227d5d7d7d7d2c7b226964223a227a222c2274797065223a2273616d706c653a6974656d222c226e616d65223a224f74686572222c22636f6e7461696e6572223a7b226b696e64223a226d6f64656c222c226964223a2273616d706c65227d2c2270726f70657274696573223a7b2273616d706c653a7469746c65223a7b226b696e64223a227363616c6172222c2276616c7565223a224669727374227d2c2273616d706c653a6f72646572223a7b226b696e64223a226c697374222c226974656d73223a5b7b226b696e64223a227363616c6172222c2276616c7565223a2262227d2c7b226b696e64223a227363616c6172222c2276616c7565223a2261227d5d7d7d7d5d2c2272656c6174696f6e7368697073223a5b5d2c226d656d62657273223a5b5d7d2c2270726f66696c65223a7b226964223a2273616d706c65222c2276657273696f6e223a2231222c2273656c656374696f6e73223a5b7b2264696d656e73696f6e223a226d6574686f64222c227061636b223a7b226964223a22636f72707573222c2276657273696f6e223a2231222c22636f6e747261637456657273696f6e223a22312e32227d7d5d7d2c22636f6e73747261696e7473223a5b5d2c227669657773223a5b5d2c22657874656e73696f6e73223a5b5d2c226e6f746174696f6e42696e64696e6773223a5b5d2c226170706c696564223a5b5d2c22626173656c696e6573223a5b5d7d2c22636f6d6d616e6473223a5b7b22636f6d6d616e64223a7b226b696e64223a2265646974222c226964223a2272656e616d65222c226163746f72223a22656469746f72222c22736f75726365223a7b226964223a2274657374222c227265766973696f6e223a227631227d2c226d6f64656c4964223a2273616d706c65222c2265787065637465645265766973696f6e223a2230222c226e6578745265766973696f6e223a226e657874222c226564697473223a5b7b226b696e64223a2272656e616d65222c22746172676574223a7b226b696e64223a22656c656d656e74222c226964223a2261222c226d6f64656c4964223a2273616d706c65227d2c226578706563746564223a224265666f7265222c2276616c7565223a224166746572227d5d2c2264656c6574696f6e52657669657773223a5b5d7d2c226265666f72655265766973696f6e223a2230222c2261667465725265766973696f6e223a226e657874222c22657865637574696f6e223a7b226564697473223a5b7b226b696e64223a2272656e616d65222c22746172676574223a7b226b696e64223a22656c656d656e74222c226964223a2261222c226d6f64656c4964223a2273616d706c65227d2c226578706563746564223a224265666f7265222c2276616c7565223a224166746572227d5d2c22626173656c696e6573223a5b5d7d2c22696e7665727365223a5b7b226b696e64223a2272656e616d65222c22746172676574223a7b226b696e64223a22656c656d656e74222c226964223a2261222c226d6f64656c4964223a2273616d706c65227d2c226578706563746564223a224166746572222c2276616c7565223a224265666f7265227d5d7d5d7d7d",
+    "authoring": "7b22666f726d6174223a22616e617263686974656374732d617574686f72696e672d646f63756d656e74222c22656e76656c6f706556657273696f6e223a312c22636865636b706f696e74223a7b22646f63756d656e74223a7b22736e617073686f74223a7b226d6f64656c223a7b22666f726d617456657273696f6e223a322c226964223a2273616d706c65222c227265766973696f6e223a226e657874222c226e616d65223a2253616d706c65222c2270726f66696c65223a7b226964223a2273616d706c65222c2276657273696f6e223a2231227d2c22656c656d656e7473223a5b7b226964223a2261222c2274797065223a2273616d706c653a6974656d222c226e616d65223a224265666f7265222c22636f6e7461696e6572223a7b226b696e64223a226d6f64656c222c226964223a2273616d706c65227d2c2270726f70657274696573223a7b7d7d2c7b226964223a227a222c2274797065223a2273616d706c653a6974656d222c226e616d65223a224f74686572222c22636f6e7461696e6572223a7b226b696e64223a226d6f64656c222c226964223a2273616d706c65227d2c2270726f70657274696573223a7b2273616d706c653a7469746c65223a7b226b696e64223a227363616c6172222c2276616c7565223a224669727374227d2c2273616d706c653a6f72646572223a7b226b696e64223a226c697374222c226974656d73223a5b7b226b696e64223a227363616c6172222c2276616c7565223a2262227d2c7b226b696e64223a227363616c6172222c2276616c7565223a2261227d5d7d7d7d5d2c2272656c6174696f6e7368697073223a5b5d2c226d656d62657273223a5b5d7d2c2270726f66696c65223a7b226964223a2273616d706c65222c2276657273696f6e223a2231222c2273656c656374696f6e73223a5b7b2264696d656e73696f6e223a226d6574686f64222c227061636b223a7b226964223a22636f72707573222c2276657273696f6e223a2231222c22636f6e747261637456657273696f6e223a22312e32227d7d5d7d2c22636f6e73747261696e7473223a5b5d2c227669657773223a5b5d2c22657874656e73696f6e73223a5b5d2c226e6f746174696f6e42696e64696e6773223a5b5d2c226170706c696564223a5b5d2c22626173656c696e6573223a5b5d7d2c22636f6d6d616e6473223a5b7b22636f6d6d616e64223a7b226b696e64223a2265646974222c226964223a22696d706f7274222c226163746f72223a22656469746f72222c22736f75726365223a7b226964223a2274657374222c227265766973696f6e223a227631227d2c226d6f64656c4964223a2273616d706c65222c2265787065637465645265766973696f6e223a2230222c226e6578745265766973696f6e223a226e657874222c226564697473223a5b5d2c2264656c6574696f6e52657669657773223a5b5d7d2c226265666f72655265766973696f6e223a2230222c2261667465725265766973696f6e223a226e657874222c22657865637574696f6e223a7b226564697473223a5b5d2c22626173656c696e6573223a5b5d7d2c22696e7665727365223a5b5d7d5d7d2c2262696e64696e67223a7b22706f6c696379223a7b226964223a226472616674222c2276657273696f6e223a2231222c22636f6e747261637456657273696f6e223a2231222c2270726f66696c65223a7b226964223a2273616d706c65222c2276657273696f6e223a2231227d2c22616c6c6f774d697373696e67223a5b7b2274797065223a7b226b696e64223a22656c656d656e74222c226964223a2273616d706c653a6974656d222c227061636b223a7b226964223a22636f72707573222c2276657273696f6e223a2231222c22636f6e747261637456657273696f6e223a22312e32227d7d2c2270726f7065727479223a2273616d706c653a7469746c65227d5d7d2c22646566696e6974696f6e4b6579223a227b5c2264656661756c7452756c65735c223a5b5d2c5c226e6f746174696f6e735c223a5b5d2c5c227061636b735c223a5b7b5c22636f6e666c696374735c223a5b5d2c5c22636f6e73747261696e74735c223a5b5d2c5c22636f6e747261637456657273696f6e5c223a5c22312e325c222c5c2264696d656e73696f6e735c223a5b5c226d6574686f645c225d2c5c22646973706c61794e616d655c223a5c2253796e74686574696320636f727075735c222c5c22657874656e73696f6e735c223a5b7b5c2269645c223a5c2273616d706c653a6e6f74655c222c5c2276657273696f6e5c223a5c22315c227d5d2c5c2269645c223a5c22636f727075735c222c5c22696d706c656d656e746174696f6e5c223a5c2273636166666f6c645c222c5c2272657175697265735c223a5b5d2c5c2274797065735c223a5b7b5c22636f6e73747261696e74735c223a5b5d2c5c2269645c223a5c2273616d706c653a6974656d5c222c5c226b696e645c223a5c22656c656d656e745c222c5c2270726f706572746965735c223a5b7b5c2265787465726e616c5265666572656e63655c223a7b5c2276657273696f6e5c223a5c22315c227d2c5c2269645c223a5c2273616d706c653a61737365745c222c5c2272657175697265645c223a66616c73652c5c2276616c75655c223a7b5c226669656c64735c223a5b7b5c2269645c223a5c227265663a617574686f726974795c222c5c2272657175697265645c223a747275652c5c2276616c75655c223a7b5c226b696e645c223a5c227363616c61725c222c5c2276616c7565547970655c223a5c22737472696e675c227d7d2c7b5c2269645c223a5c227265663a656e636f64696e675c222c5c2272657175697265645c223a747275652c5c2276616c75655c223a7b5c226b696e645c223a5c227363616c61725c222c5c227065726d697474656456616c7565735c223a5b5c22666f756e646174696f6e3a65787465726e616c2d7265666572656e63652f315c225d2c5c2276616c7565547970655c223a5c22737472696e675c227d7d2c7b5c2269645c223a5c227265663a69645c222c5c2272657175697265645c223a747275652c5c2276616c75655c223a7b5c226b696e645c223a5c227363616c61725c222c5c2276616c7565547970655c223a5c22737472696e675c227d7d2c7b5c2269645c223a5c227265663a6b696e645c222c5c2272657175697265645c223a66616c73652c5c2276616c75655c223a7b5c226b696e645c223a5c227363616c61725c222c5c2276616c7565547970655c223a5c22737472696e675c227d7d2c7b5c2269645c223a5c227265663a7265766973696f6e5c222c5c2272657175697265645c223a66616c73652c5c2276616c75655c223a7b5c226b696e645c223a5c227363616c61725c222c5c2276616c7565547970655c223a5c22737472696e675c227d7d2c7b5c2269645c223a5c227265663a736f757263655c222c5c2272657175697265645c223a66616c73652c5c2276616c75655c223a7b5c226b696e645c223a5c227363616c61725c222c5c2276616c7565547970655c223a5c22737472696e675c227d7d2c7b5c2269645c223a5c227265663a747970655c222c5c2272657175697265645c223a66616c73652c5c2276616c75655c223a7b5c226b696e645c223a5c227363616c61725c222c5c2276616c7565547970655c223a5c22737472696e675c227d7d5d2c5c226b696e645c223a5c227265636f72645c227d7d2c7b5c2269645c223a5c2273616d706c653a6f726465725c222c5c2272657175697265645c223a66616c73652c5c2276616c75655c223a7b5c2263617264696e616c6974795c223a7b5c226d61785c223a6e756c6c2c5c226d696e5c223a307d2c5c226974656d735c223a7b5c226b696e645c223a5c227363616c61725c222c5c2276616c7565547970655c223a5c22737472696e675c227d2c5c226b696e645c223a5c226c6973745c227d7d2c7b5c2269645c223a5c2273616d706c653a7469746c655c222c5c2272657175697265645c223a747275652c5c2276616c75655c223a7b5c226b696e645c223a5c227363616c61725c222c5c2276616c7565547970655c223a5c22737472696e675c227d7d5d7d5d2c5c2276657273696f6e5c223a5c22315c227d5d2c5c2270726f66696c655c223a7b5c2269645c223a5c2273616d706c655c222c5c2273656c656374696f6e735c223a5b7b5c2264696d656e73696f6e5c223a5c226d6574686f645c222c5c227061636b5c223a7b5c22636f6e747261637456657273696f6e5c223a5c22312e325c222c5c2269645c223a5c22636f727075735c222c5c2276657273696f6e5c223a5c22315c227d7d5d2c5c2276657273696f6e5c223a5c22315c227d2c5c2272756c65735c223a5b5d2c5c227468656d655c223a7b5c2269645c223a5c22706c61696e5c222c5c22746f6b656e735c223a7b7d7d7d227d2c22696d706f7274436f6d6d616e644964223a22696d706f7274227d7d"
+  }
+}
