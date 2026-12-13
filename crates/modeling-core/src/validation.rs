@@ -1,4 +1,6 @@
+mod input;
 use crate::{ElementId, MemberId, ModelId, RelationshipId, identity::blank, model::*};
+pub use input::*;
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 
@@ -95,40 +97,33 @@ impl<'a> ModelIndex<'a> {
     }
     fn reference(&self, r: &ModelEntityReference, at: ModelLocation) -> Option<ModelDiagnostic> {
         use ModelEntityReference::*;
-        let (scope, unique) = match r {
-            Model(id) => {
-                return (id != self.model_id).then(|| {
-                    ModelDiagnostic::error(
-                        "model.foreign-reference",
-                        "Reference the current model; external model loading is not supported.",
-                        at,
-                    )
-                });
+        let resolution = match r {
+            Model(id) if id != self.model_id => ReferenceResolution::ForeignModel,
+            Model(_) => ReferenceResolution::Local(1),
+            _ => {
+                let (scope, unique) = match r {
+                    Element(e) => (&e.model_id, self.elements.get(&e.id).map(Option::is_some)),
+                    Member(m) => (&m.model_id, self.members.get(&m.id).map(Option::is_some)),
+                    Relationship(r) => (
+                        &r.model_id,
+                        self.relationships.get(&r.id).map(Option::is_some),
+                    ),
+                    Model(_) => unreachable!(),
+                };
+                if scope != self.model_id {
+                    ReferenceResolution::ForeignEntity
+                } else {
+                    ReferenceResolution::Local(match unique {
+                        None => 0,
+                        Some(true) => 1,
+                        Some(false) => 2,
+                    })
+                }
             }
-            Element(e) => (&e.model_id, self.elements.get(&e.id).map(Option::is_some)),
-            Member(m) => (&m.model_id, self.members.get(&m.id).map(Option::is_some)),
-            Relationship(r) => (
-                &r.model_id,
-                self.relationships.get(&r.id).map(Option::is_some),
-            ),
         };
-        if scope != self.model_id {
-            return Some(ModelDiagnostic::error(
-                "model.foreign-reference",
-                "Reference an entity in the current model.",
-                at,
-            ));
-        }
-        let code = match unique {
-            Some(true) => return None,
-            None => "model.missing-reference",
-            Some(false) => "model.ambiguous-reference",
-        };
-        Some(ModelDiagnostic::error(
-            code,
-            "Restore exactly one target of the stated kind or explicitly update the reference.",
-            at,
-        ))
+        resolution
+            .diagnostic()
+            .map(|(code, message)| ModelDiagnostic::error(code, message, at))
     }
 
     fn value(&self, value: &ModelValue, at: ModelLocation, diagnostics: &mut Vec<ModelDiagnostic>) {
@@ -194,6 +189,15 @@ pub fn validate_model_value(
 }
 
 pub fn validate_model_structure(model: &ModelDocument) -> StructuralValidationResult {
+    validate_model_structure_input(model, |_| true)
+}
+
+/// Validate interned host identities while keeping malformed values distinguishable
+/// for duplicate detection and ordered diagnostics.
+pub fn validate_model_structure_input(
+    model: &ModelDocument,
+    valid_id: impl Fn(&str) -> bool,
+) -> StructuralValidationResult {
     let mut diagnostics = Vec::new();
     let root = ModelLocation {
         model_id: model.id.clone(),
@@ -207,11 +211,18 @@ pub fn validate_model_structure(model: &ModelDocument) -> StructuralValidationRe
             root.child("formatVersion"),
         ));
     }
-    if blank(&model.name) {
+    for (field, valid) in [
+        ("id", valid_id(model.id.as_str())),
+        ("revision", valid_id(model.revision.as_str())),
+        ("name", !blank(&model.name)),
+    ] {
+        if valid {
+            continue;
+        }
         diagnostics.push(ModelDiagnostic::error(
             "model.invalid-identity",
             "Supply a nonblank model identity, revision and name.",
-            root.child("name"),
+            root.child(field),
         ));
     }
     if blank(&model.profile.id) || blank(&model.profile.version) {
@@ -235,6 +246,19 @@ pub fn validate_model_structure(model: &ModelDocument) -> StructuralValidationRe
             entity: Some(target.clone()),
             path: vec!["model".into(), collection.into(), position.into()],
         };
+        let id = match &target {
+            ModelEntityReference::Element(r) => r.id.as_str(),
+            ModelEntityReference::Member(r) => r.id.as_str(),
+            ModelEntityReference::Relationship(r) => r.id.as_str(),
+            ModelEntityReference::Model(id) => id.as_str(),
+        };
+        if !valid_id(id) {
+            diagnostics.push(ModelDiagnostic::error(
+                "model.invalid-identity",
+                "Supply a nonblank entity identity.",
+                at.child("id"),
+            ));
+        }
         if !seen.insert(target) {
             diagnostics.push(ModelDiagnostic::error(
                 "model.duplicate-id",

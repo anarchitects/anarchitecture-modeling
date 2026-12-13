@@ -32,7 +32,9 @@ pub use changes::*;
 pub use identity::*;
 pub use model::*;
 pub use validation::{
-    ModelDiagnostic, ModelLocation, PathSegment, Severity, StructuralValidationResult,
-    validate_model_reference, validate_model_structure, validate_model_value,
+    InputDiagnostic, InputReference, InputScope, InputValue, ModelDiagnostic, ModelLocation,
+    PathSegment, ReferenceResolution, Severity, StructuralValidationResult, TaggedInput,
+    ValueShapeIssue, validate_input_values, validate_model_reference, validate_model_structure,
+    validate_model_structure_input, validate_model_value,
 };
 pub use views::*;
