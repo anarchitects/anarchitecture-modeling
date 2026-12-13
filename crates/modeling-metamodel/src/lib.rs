@@ -2,6 +2,11 @@
 //! registry, then resolve effective types by their complete pack, kind and type identity.
 //! Extension support describes registration only. The caller retains its opaque payload.
 //!
+//! [`validate_model`] checks structure, composed types, declared values and member-group
+//! rules. [`assess_document`] also checks views, occurrence notation and receipt headers.
+//! Inspect the result's diagnostics and semantic coverage before admitting a strict
+//! candidate with [`DocumentAssessment::allows_strict_candidate`].
+//!
 //! A missing module produces a diagnostic at the selection that requested it.
 //! ```
 //! use modeling_core::ModelProfile;
@@ -25,3 +30,10 @@ mod definitions;
 
 pub use composition::{compose_modeling_profile, resolve_type_definition};
 pub use definitions::*;
+
+mod validation;
+pub use validation::*;
+mod notation;
+pub use notation::*;
+mod assessment;
+pub use assessment::*;

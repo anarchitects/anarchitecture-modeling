@@ -89,11 +89,15 @@ enumeration!(ScalarType, "string" => String, "number" => Number, "boolean" => Bo
 // containing object, as pack references do in the fixture contract.
 macro_rules! record {
     ($ty:ty, { $($member:ident : $key:literal),* $(,)? }
+        $(, tag $kind:literal)?
         $(, flatten $base:ident)?
         $(, optional { $($opt:ident : $opt_key:literal),* })?
     ) => {
         impl Wire for $ty {
             fn read(value: &Value) -> Read<Self> {
+                $(if value.get("kind").and_then(Value::as_str) != Some($kind) {
+                    return Err(invalid(concat!("expected ", $kind)));
+                })?
                 Ok(Self {
                     $($member: field(value, $key)?,)*
                     $($base: Wire::read(value)?,)?
@@ -103,6 +107,7 @@ macro_rules! record {
 
             fn write(&self) -> Value {
                 let mut out = record!(@base self $($base)?);
+                $(out["kind"] = Value::from($kind);)?
                 $(out[$key] = self.$member.write();)*
                 $( $( write_optional(&mut out, $opt_key, &self.$opt); )* )?
                 out
@@ -334,3 +339,5 @@ impl Wire for ModelValue {
         }
     }
 }
+
+mod document;

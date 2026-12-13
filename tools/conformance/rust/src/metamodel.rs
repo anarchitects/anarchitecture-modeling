@@ -1,5 +1,7 @@
+mod assessment;
 mod wire;
 use super::{fixture::Problem, operations::Outcome};
+pub(crate) use assessment::assess;
 use modeling_metamodel::*;
 use serde_json::{Value, json};
 use wire::{Read, Wire};
@@ -49,6 +51,10 @@ pub fn resolve(input: &[Value]) -> Read<Outcome> {
 pub fn extension(input: &[Value]) -> Read<Outcome> {
     let (envelope, composition) = args::<ExtensionEnvelope<Value>, ComposedProfile>(input)?;
     let support = inspect_extension_support(&envelope, &composition);
+    Ok(Outcome::Returned(extension_result(&support)))
+}
+
+fn extension_result(support: &ExtensionSupport<Value>) -> Value {
     let status = match support.status {
         Registration::Supported => "supported",
         Registration::Unsupported => "unsupported",
@@ -56,9 +62,7 @@ pub fn extension(input: &[Value]) -> Read<Outcome> {
     let validation = match support.semantic_validation {
         SemanticValidation::NotPerformed => "not-performed",
     };
-    Ok(Outcome::Returned(
-        json!({"status":status,"semanticValidation":validation,"envelope":support.envelope.write()}),
-    ))
+    json!({"status":status,"semanticValidation":validation,"envelope":support.envelope.write()})
 }
 
 #[cfg(test)]

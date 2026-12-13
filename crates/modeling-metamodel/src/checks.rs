@@ -4,8 +4,10 @@ use std::collections::HashSet;
 use std::hash::Hash;
 
 pub(crate) fn blank(s: &str) -> bool {
-    s.chars()
-        .all(|c| (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}')
+    s.chars().all(trim_char)
+}
+pub(crate) fn trim_char(c: char) -> bool {
+    (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}'
 }
 pub(crate) fn exact_version(s: &str) -> bool {
     fn suffix(s: &str) -> bool {
@@ -26,7 +28,7 @@ pub(crate) fn exact_version(s: &str) -> bool {
 pub(crate) fn supports(v: &str) -> bool {
     matches!(v, "1" | "1.1" | "1.2")
 }
-fn qualified(s: &str) -> bool {
+pub(crate) fn qualified(s: &str) -> bool {
     let Some((ns, local)) = s.split_once(':') else {
         return false;
     };
