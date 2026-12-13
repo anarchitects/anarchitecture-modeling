@@ -143,3 +143,43 @@ fn found_observations_compare_declared_fields_in_order_and_retain_the_trusted_re
     assert_eq!(result["status"], "malformed");
     assert_eq!(result["field"], "ref:id");
 }
+
+#[test]
+fn semantic_comparison_uses_each_sides_evidence_before_claiming_equivalence() {
+    let f = Fixture::new();
+    let input = json!({
+        "snapshot": f.checkpoint["snapshot"],
+        "packs": f.context["packs"],
+        "rules": f.context["validationRules"],
+        "externalEvidence": f.evidence
+    });
+    let compare = |after: &Value| {
+        let request =
+            json!({"contractVersion":"1","scope":"semantic-model","before":input,"after":after});
+        let operations::Outcome::Returned(report) =
+            operations::invoke("compareDocumentSnapshots", &[request]).unwrap()
+        else {
+            panic!("expected comparison")
+        };
+        report
+    };
+    assert_eq!(compare(&input)["status"], "equivalent");
+    let mut missing = input.clone();
+    missing.as_object_mut().unwrap().remove("externalEvidence");
+    let report = compare(&missing);
+    assert_eq!(report["status"], "incomplete");
+    assert_eq!(report["coverage"]["status"], "not-run");
+    assert!(
+        report["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|d| d["side"] == "after")
+    );
+    assert!(report["diagnostics"].as_array().unwrap().iter().any(|d| {
+        d["location"]["path"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("sample:asset"))
+    }));
+}
