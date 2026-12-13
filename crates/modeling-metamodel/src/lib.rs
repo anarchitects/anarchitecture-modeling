@@ -15,6 +15,11 @@
 //! Review removal dependencies with [`inspect_document_deletion`]. Only a prepared result
 //! carries a candidate. The host rechecks the expected revision and its authority before saving.
 //!
+//! Open a trusted checkpoint with [`open_document_session`]. [`prepare_session_command`]
+//! groups semantic and view edits, reviewed defaults, or a guarded undo/redo into one candidate.
+//! [`inspect_document_reversal`] exposes any removals that need a deletion review. Reopening
+//! clears live history and preserves receipts for exact command or plan retries.
+//!
 //! A missing module produces a diagnostic at the selection that requested it.
 //! ```
 //! use modeling_core::ModelProfile;

@@ -1,5 +1,31 @@
 use super::*;
 
+impl<T> From<DocumentAssessment<'_, T>> for EditAssessment {
+    fn from(result: DocumentAssessment<T>) -> Self {
+        EditAssessment {
+            status: result.status,
+            lifecycle: result.lifecycle,
+            semantic_status: result.semantics.status,
+            structure: result.semantics.structure,
+            semantics: result.semantics.semantics,
+            semantic_diagnostics: result.semantics.diagnostics,
+            external_references: result.semantics.external_references,
+            extensions: result
+                .semantics
+                .extensions
+                .into_iter()
+                .map(|s| s.status)
+                .collect(),
+            views: result.views,
+            notation: result
+                .notation
+                .into_iter()
+                .map(|n| (n.binding.clone(), n.result))
+                .collect(),
+            diagnostics: result.diagnostics,
+        }
+    }
+}
 fn assess<T>(
     cp: &EditCheckpoint<T>,
     ctx: &AssessmentContext,
@@ -27,28 +53,7 @@ fn assess<T>(
             .collect(),
     };
     let result = assess_document_with_evidence(&cp.snapshot, &history, ctx, evidence);
-    let mut checked = EditAssessment {
-        status: result.status,
-        lifecycle: result.lifecycle,
-        semantic_status: result.semantics.status,
-        structure: result.semantics.structure,
-        semantics: result.semantics.semantics,
-        semantic_diagnostics: result.semantics.diagnostics,
-        external_references: result.semantics.external_references,
-        extensions: result
-            .semantics
-            .extensions
-            .into_iter()
-            .map(|s| s.status)
-            .collect(),
-        views: result.views,
-        notation: result
-            .notation
-            .into_iter()
-            .map(|n| (n.binding.clone(), n.result))
-            .collect(),
-        diagnostics: result.diagnostics,
-    };
+    let mut checked = EditAssessment::from(result);
     if !history.has_generated_metadata {
         for (i, r) in cp.commands.iter().enumerate() {
             if r.inverse.as_ref().is_some_and(|inverse| {
@@ -231,7 +236,13 @@ fn prepare<T>(
         }
     }
     if diagnostics.is_empty() {
-        diagnostics = deletion::review(checkpoint, command)
+        diagnostics = deletion::review(
+            &checkpoint.snapshot,
+            &checkpoint.baselines,
+            &command.id,
+            &command.edits,
+            &command.deletion_reviews,
+        )
     }
     if !diagnostics.is_empty() {
         return Rejected {

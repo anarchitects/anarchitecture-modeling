@@ -558,3 +558,6 @@ fn signed_zero_guards_and_foreign_baselines_cannot_claim_local_properties() {
         "plan.stale-revision",
     );
 }
+
+#[path = "plans/sessions.rs"]
+mod sessions;

@@ -104,8 +104,7 @@ impl References<'_> {
         }
     }
 }
-fn references<T>(checkpoint: &EditCheckpoint<T>) -> Vec<Use> {
-    let s = &checkpoint.snapshot;
+fn references<T>(s: &DocumentSnapshot<T>, baselines: &[GeneratedBaseline]) -> Vec<Use> {
     let model = &s.model;
     let mut refs = References {
         model: &model.id,
@@ -248,7 +247,7 @@ fn references<T>(checkpoint: &EditCheckpoint<T>) -> Vec<Use> {
             &owner,
         );
     }
-    for (i, b) in checkpoint.baselines.iter().enumerate() {
+    for (i, b) in baselines.iter().enumerate() {
         let at = root(EditSection::Baselines).child(i);
         let owner = Dependent::Baseline;
         match &b.target {
@@ -284,18 +283,25 @@ fn references<T>(checkpoint: &EditCheckpoint<T>) -> Vec<Use> {
 }
 /// Inspect active typed references at this revision, including generated baselines.
 /// Historical receipts and opaque extension payloads are never traversed.
-pub fn inspect_document_deletion<T>(
-    checkpoint: &EditCheckpoint<T>,
+pub fn inspect_document_deletion<T, R>(
+    checkpoint: &EditCheckpoint<T, R>,
     edit: &DocumentEdit,
 ) -> DeletionImpact {
-    let Some(removal) = removal(edit, &checkpoint.snapshot.model.id) else {
+    inspect(&checkpoint.snapshot, &checkpoint.baselines, edit)
+}
+pub(super) fn inspect<T>(
+    snapshot: &DocumentSnapshot<T>,
+    baselines: &[GeneratedBaseline],
+    edit: &DocumentEdit,
+) -> DeletionImpact {
+    let Some(removal) = removal(edit, &snapshot.model.id) else {
         return DeletionImpact {
             coverage: DeletionCoverage::NotApplicable,
             dependents: vec![],
         };
     };
     let dependents = match removal {
-        Removal::Target(target) => references(checkpoint)
+        Removal::Target(target) => references(snapshot, baselines)
             .into_iter()
             .filter(|u| u.target == target)
             .map(|u| u.location)
@@ -303,7 +309,7 @@ pub fn inspect_document_deletion<T>(
         Removal::Constraint => vec![],
     };
     DeletionImpact {
-        coverage: if checkpoint.snapshot.extensions.is_empty() {
+        coverage: if snapshot.extensions.is_empty() {
             DeletionCoverage::Complete
         } else {
             DeletionCoverage::Partial
@@ -345,12 +351,14 @@ fn covers<T>(edit: &DocumentEdit, owner: &Dependent, s: &DocumentSnapshot<T>) ->
     }
 }
 pub(super) fn review<T>(
-    checkpoint: &EditCheckpoint<T>,
-    command: &EditCommand,
+    snapshot: &DocumentSnapshot<T>,
+    baselines: &[GeneratedBaseline],
+    command_id: &str,
+    edits: &[DocumentEdit],
+    reviews: &[DeletionReview],
 ) -> Vec<EditDiagnostic> {
-    let model = &checkpoint.snapshot.model.id;
-    let removals: Vec<_> = command
-        .edits
+    let model = &snapshot.model.id;
+    let removals: Vec<_> = edits
         .iter()
         .enumerate()
         .filter_map(|(i, e)| removal(e, model).map(|r| (i, r)))
@@ -358,7 +366,7 @@ pub(super) fn review<T>(
     let mut errors = vec![];
     let mut report = |index: usize, message, location: Option<EditLocation>| {
         errors.push(EditDiagnostic {
-            command_id: command.id.clone(),
+            command_id: command_id.into(),
             code: "command.deletion-review",
             severity: Severity::Error,
             message,
@@ -371,7 +379,7 @@ pub(super) fn review<T>(
             }),
         })
     };
-    for r in &command.deletion_reviews {
+    for r in reviews {
         if !removals.iter().any(|(i, _)| *i == r.operation_index) {
             report(
                 r.operation_index,
@@ -383,12 +391,9 @@ pub(super) fn review<T>(
     if removals.is_empty() {
         return errors;
     }
-    let uses = references(checkpoint);
+    let uses = references(snapshot, baselines);
     for (i, removal) in removals {
-        let mut reviews = command
-            .deletion_reviews
-            .iter()
-            .filter(|r| r.operation_index == i);
+        let mut reviews = reviews.iter().filter(|r| r.operation_index == i);
         let first = reviews.next();
         let Some(review) = first.filter(|_| reviews.next().is_none()) else {
             report(
@@ -428,10 +433,9 @@ pub(super) fn review<T>(
             if declared.resolved_by.is_empty()
                 || declared.resolved_by.iter().any(|j| {
                     !seen.insert(j)
-                        || !command
-                            .edits
+                        || !edits
                             .get(*j)
-                            .is_some_and(|edit| covers(edit, &u.owner, &checkpoint.snapshot))
+                            .is_some_and(|edit| covers(edit, &u.owner, snapshot))
                 })
             {
                 report(

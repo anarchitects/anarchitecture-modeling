@@ -1,4 +1,5 @@
 mod assessment;
+pub(crate) mod sessions;
 mod wire;
 use super::{fixture::Problem, operations::Outcome};
 pub(crate) use assessment::assess;

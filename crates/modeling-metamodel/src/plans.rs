@@ -9,6 +9,7 @@ mod proposal;
 mod rules;
 pub use apply::apply_change_plan;
 pub use data::generated_member_identity;
+pub(crate) use data::target as change_target;
 pub use proposal::{DefaultProposalInput, propose_default_plan};
 
 pub fn defaults_operator() -> ModelProfile {

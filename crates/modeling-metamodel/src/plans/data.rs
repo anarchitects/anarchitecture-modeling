@@ -51,7 +51,7 @@ impl ChangeTarget {
             }
         }
     }
-    pub(super) fn current(&self, model: &ModelDocument) -> ChangeSnapshot {
+    pub(crate) fn current(&self, model: &ModelDocument) -> ChangeSnapshot {
         match self {
             Self::Member(id) => model
                 .members
@@ -82,7 +82,7 @@ impl ChangeTarget {
         .unwrap_or(ChangeSnapshot::Absent)
     }
 }
-pub(super) fn target(change: &ModelChange) -> ChangeTarget {
+pub(crate) fn target(change: &ModelChange) -> ChangeTarget {
     match change {
         ModelChange::SetProperty {
             subject, property, ..
