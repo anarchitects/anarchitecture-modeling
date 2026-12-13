@@ -128,7 +128,7 @@ ViewPoint
 ViewReference
 ```
 
-### Metamodel runtime (41)
+### Metamodel runtime (42)
 
 <!-- exports:modeling-metamodel:runtime -->
 
@@ -177,7 +177,7 @@ validateModel
 validateOccurrenceNotation
 ```
 
-### Metamodel types (104)
+### Metamodel types (108)
 
 <!-- exports:modeling-metamodel:types -->
 

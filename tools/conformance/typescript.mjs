@@ -195,9 +195,9 @@ async function main() {
   assert.ok(
     ['source', 'registry'].includes(reference) &&
       root &&
-      (!flag || flag === '--negative-control') &&
+      (!flag || ['--negative-control', '--cases'].includes(flag)) &&
       !rest.length,
-    'Usage: node tools/conformance/typescript.mjs source|registry REFERENCE_ROOT [--negative-control]',
+    'Usage: node tools/conformance/typescript.mjs source|registry REFERENCE_ROOT [--negative-control | --cases]',
   );
   assert.equal(manifest.fixtureVersion, capabilities.fixtureVersion);
   const ops = await operations(reference, realpathSync(root));
@@ -209,7 +209,10 @@ async function main() {
     );
     data[key] = resolve(value, { data });
   }
-  const files = flag ? [manifest.negativeControl] : manifest.suites;
+  const files =
+    flag === '--negative-control'
+      ? [manifest.negativeControl]
+      : manifest.suites;
   assert.ok(files.length);
   let passed = 0;
   for (const file of files) {
@@ -228,6 +231,7 @@ async function main() {
       } catch (error) {
         throw new Error(file + ' / ' + test.id + ': ' + error.message);
       }
+      if (flag === '--cases') console.log(file + ' / ' + test.id + ': passed');
       passed++;
     }
     console.log(file + ': ' + tests.length + ' passed');
