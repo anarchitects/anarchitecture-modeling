@@ -44,6 +44,8 @@ The baseline command emits one JSON entry per case with its suite, ID and status
 
 On 13 December 2026, the Rust runner and both pinned TypeScript references passed all 47 cases with exit 0. The native run included all 14 session and admission cases, with zero unsupported cases and zero mismatches. All three runners failed the deliberate mismatch with exit 1, actual `"001"` and expected `"1"`. [Native operation table](../../tools/conformance/rust/src/operations.rs) · [Native corpus regression](../../tools/conformance/rust/tests/corpus.rs)
 
+The [native binding handoff](native-parity-handoff.md) retains the results for each case, the wider export inventory, clean Cargo consumer checks and resource measurements for #102.
+
 ### Native document assessment
 
 The Rust `assessDocument` adapter can assess a typed model, its constraint bindings, views and notation against caller-supplied definitions and a host theme. The result retains semantic coverage, declaring pack and rule, view and occurrence locations, and lifecycle status. Strict candidates require both document and lifecycle status to be valid. A registered opaque extension produces partial semantic coverage. Rendered contrast remains for the host to verify.
