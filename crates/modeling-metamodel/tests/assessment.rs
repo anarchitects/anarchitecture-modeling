@@ -660,3 +660,82 @@ fn supplied_evidence_verifies_only_this_assessment_and_preserves_the_observation
 
 #[path = "assessment/edits.rs"]
 mod edits;
+
+#[test]
+fn codec_bounds_total_entities_and_occurrences_across_collections() {
+    let mut f = fixture();
+    add_view(&mut f);
+    let mut second_view = f.snapshot.views[0].clone();
+    second_view.id = ViewId::new("other view").unwrap();
+    let mut binding = f.snapshot.notation_bindings[0].clone();
+    binding.view.id = second_view.id.clone();
+    f.snapshot.views.push(second_view);
+    f.snapshot.notation_bindings.push(binding);
+    let snapshot = f.snapshot;
+    let ctx = AssessmentContext {
+        packs: std::slice::from_ref(&f.pack),
+        validation_rules: &f.rules,
+        notations: &f.notations,
+        theme: &f.theme,
+    };
+    let m = &snapshot.model;
+    let limits = DocumentCodecLimits {
+        max_entities: m.elements.len() + m.relationships.len() + m.members.len(),
+        max_occurrences: 2,
+        ..Default::default()
+    };
+    let checkpoint = DocumentCheckpoint {
+        snapshot: DocumentSnapshot {
+            model: snapshot.model,
+            profile: snapshot.profile,
+            views: snapshot.views,
+            constraints: snapshot.constraints,
+            extensions: vec![],
+            notation_bindings: snapshot.notation_bindings,
+        },
+        commands: vec![],
+        applied: vec![],
+        baselines: vec![],
+    };
+    let encoded = encode_document(&checkpoint, &ctx, None, limits).unwrap();
+    assert_eq!(
+        decode_document(&encoded.bytes, &ctx, None, limits)
+            .result
+            .unwrap()
+            .checkpoint,
+        checkpoint
+    );
+    for (below, section) in [
+        (
+            DocumentCodecLimits {
+                max_entities: limits.max_entities - 1,
+                ..limits
+            },
+            "model",
+        ),
+        (
+            DocumentCodecLimits {
+                max_occurrences: 1,
+                ..limits
+            },
+            "views",
+        ),
+    ] {
+        for failure in [
+            encode_document(&checkpoint, &ctx, None, below).unwrap_err(),
+            decode_document(&encoded.bytes, &ctx, None, below)
+                .result
+                .unwrap_err(),
+        ] {
+            assert_eq!(failure.reason, CodecFailureReason::ResourceLimit);
+            assert_eq!(
+                failure.path,
+                [
+                    PathSegment::from("checkpoint"),
+                    "snapshot".into(),
+                    section.into()
+                ]
+            );
+        }
+    }
+}

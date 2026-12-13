@@ -298,6 +298,9 @@ impl DocumentEdit {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EditSection {
     Model,
+    Profile,
+    Extensions,
+    Applied,
     Constraints,
     Views,
     NotationBindings,

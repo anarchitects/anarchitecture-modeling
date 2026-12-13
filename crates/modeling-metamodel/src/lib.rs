@@ -20,6 +20,10 @@
 //! [`inspect_document_reversal`] exposes any removals that need a deletion review. Reopening
 //! clears live history and preserves receipts for exact command or plan retries.
 //!
+//! Persist a checkpoint with [`encode_document`]. [`decode_document`] borrows the original
+//! bytes for recovery and returns the classification and assessment with a decoded checkpoint.
+//! The host supplies the context and limits, opens the session and owns durable writes.
+//!
 //! A missing module produces a diagnostic at the selection that requested it.
 //! ```
 //! use modeling_core::ModelProfile;
@@ -58,3 +62,5 @@ mod plans;
 pub use plans::*;
 mod edits;
 pub use edits::*;
+mod codec;
+pub use codec::*;

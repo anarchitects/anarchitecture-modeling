@@ -129,3 +129,9 @@ pub(super) fn coordinated(c: &DocumentCommand, p: &ChangePlan) -> bool {
         && p.next_revision == c.next_revision
         && p.source == c.source
 }
+
+impl AppliedChangeRecord {
+    pub(crate) fn has_exact_inverse(&self) -> bool {
+        plan_inverse(&self.inverse) == Some(inverse(&plan_execution(&self.plan).edits))
+    }
+}
