@@ -6,7 +6,9 @@ mod assessment;
 mod commands;
 pub(crate) use assessment::{AuthoringGate, canonical_policy, classify_checkpoint, import_index};
 pub use assessment::{assess_authoring_checkpoint, resolve_authoring_binding};
-pub use commands::{prepare_authoring_command, prepare_authoring_import};
+pub use commands::{
+    authoring_binding_conflict, prepare_authoring_command, prepare_authoring_import,
+};
 
 pub const AUTHORING_POLICY_CONTRACT_VERSION: &str = "1";
 pub const AUTHORING_ENVELOPE_FORMAT: &str = "anarchitects-authoring-document";

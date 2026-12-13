@@ -14,6 +14,53 @@ pub(crate) fn diagnostic(d: &SessionDiagnostic) -> Value {
     }
     result
 }
+// Typed operations own the values. Reuse the insertion order of copied input data
+// when projecting their result back to an ordered JSON checkpoint.
+pub(super) fn order_like(value: &mut Value, original: &Value) {
+    match (value, original) {
+        (Value::Object(fields), Value::Object(template)) => {
+            let mut remaining = std::mem::take(fields);
+            let keys: Vec<_> = template
+                .keys()
+                .chain(remaining.keys().filter(|key| !template.contains_key(*key)))
+                .cloned()
+                .collect();
+            for key in keys {
+                if let Some(mut item) = remaining.swap_remove(&key) {
+                    if let Some(source) = template.get(&key) {
+                        order_like(&mut item, source);
+                    }
+                    fields.insert(key, item);
+                }
+            }
+        }
+        (Value::Array(items), Value::Array(template)) => {
+            for (item, source) in items.iter_mut().zip(template) {
+                order_like(item, source);
+            }
+        }
+        _ => {}
+    }
+}
+
+pub(super) fn restore_checkpoint(cp: &mut Value, previous: &Value, command: &Value) {
+    order_like(&mut cp["snapshot"], &previous["snapshot"]);
+    let receipts = cp["commands"]
+        .as_array_mut()
+        .expect("prepared receipt list");
+    let (latest, earlier) = receipts.split_last_mut().expect("prepared receipt");
+    earlier.clone_from_slice(previous["commands"].as_array().expect("input receipts"));
+    latest["command"] = command.clone();
+    if let Some(edits) = command["edits"].as_array() {
+        order_like(&mut latest["execution"]["edits"], &command["edits"]);
+        if let Some(inverse) = latest["inverse"].as_array_mut() {
+            for (item, forward) in inverse.iter_mut().zip(edits.iter().rev()) {
+                order_like(item, forward);
+            }
+        }
+    }
+}
+
 pub fn prepare(args: &[Value]) -> Read<Outcome> {
     let [session, c, context, rest @ ..] = args else {
         return Err(Problem::Invalid(
@@ -24,7 +71,8 @@ pub fn prepare(args: &[Value]) -> Read<Outcome> {
         .as_array()
         .ok_or_else(|| Problem::Invalid("expected command receipts".into()))?;
     let raw_command = c;
-    let applied = &session["checkpoint"]["snapshot"]["applied"];
+    let previous = &session["checkpoint"];
+    let applied = &previous["snapshot"]["applied"];
     let session: DocumentSession<Value> = read_argument(session)?;
     let c = read_argument(c)?;
     let ctx = Context::read(context)?;
@@ -66,11 +114,7 @@ pub fn prepare(args: &[Value]) -> Read<Outcome> {
                     }
                 }
             }
-            let receipts = projected["checkpoint"]["commands"]
-                .as_array_mut()
-                .expect("typed receipt list");
-            receipts[..raw_receipts.len()].clone_from_slice(raw_receipts);
-            receipts.last_mut().expect("prepared receipt")["command"] = raw_command.clone();
+            restore_checkpoint(&mut projected["checkpoint"], previous, raw_command);
             json!({
                 "status": "prepared", "command": raw_command,
                 "expectedRevision": expected_revision.write(), "candidate": projected,

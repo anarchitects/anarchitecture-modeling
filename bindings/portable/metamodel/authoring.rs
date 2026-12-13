@@ -1,7 +1,10 @@
 use super::*;
 use sessions::diagnostic;
 
-fn with_context<T>(input: &Value, f: impl FnOnce(&AuthoringContext) -> Read<T>) -> Read<T> {
+pub(crate) fn with_context<T>(
+    input: &Value,
+    f: impl FnOnce(&AuthoringContext) -> Read<T>,
+) -> Read<T> {
     let doc = &input["document"];
     // Binding compares exact definition content. Require the registry to survive
     // conversion losslessly even where assessment can tolerate redundant fields.
@@ -34,6 +37,9 @@ fn render(a: AuthoringAssessment, extensions: &[ExtensionEnvelope<Value>]) -> Va
 fn prepared(
     result: PrepareAuthoringResult<Value>,
     extensions: &[ExtensionEnvelope<Value>],
+    previous: &Value,
+    raw_command: &Value,
+    raw_policy: &Value,
 ) -> Outcome {
     Outcome::Returned(match result {
         PrepareAuthoringResult::Prepared {
@@ -42,11 +48,37 @@ fn prepared(
             candidate,
             assessment,
         } => {
+            let mut projected = candidate.write();
+            let cp = &mut projected["checkpoint"];
+            sessions::restore_checkpoint(&mut cp["document"], previous, raw_command);
+            // The domain sorts selectors. Retain the JS field order of each
+            // original selector without undoing that canonical array order.
+            let canonical = &mut cp["binding"]["policy"];
+            let originals: std::collections::HashSet<_> = raw_policy["allowMissing"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .collect();
+            for selector in canonical["allowMissing"]
+                .as_array_mut()
+                .expect("typed policy selectors")
+            {
+                if let Some(original) = originals.get(selector) {
+                    *selector = (*original).clone();
+                }
+            }
+            // Keep canonical selector order while copying the top-level record layout.
+            let mut layout = raw_policy.clone();
+            layout["allowMissing"] = canonical["allowMissing"].clone();
+            sessions::order_like(canonical, &layout);
+            let mut request = command.write();
+            request["command"] = raw_command.clone();
+            request["binding"] = cp["binding"].clone();
             json!({
                 "status": "authoring-prepared",
-                "command": command.write(),
+                "command": request,
                 "expectedRevision": expected_revision.write(),
-                "candidate": candidate.write(),
+                "candidate": projected,
                 "assessment": render(assessment, &candidate.checkpoint.document.snapshot.extensions),
             })
         }
@@ -78,11 +110,16 @@ pub fn import(args: &[Value]) -> Read<Outcome> {
             "expected checkpoint, command and authoring context".into(),
         ));
     };
+    let previous = cp;
+    let raw_policy = &ctx["policy"];
     let cp: DocumentCheckpoint<Value> = read_argument(cp)?;
     with_context(ctx, |ctx| {
         Ok(prepared(
             prepare_authoring_import(&cp, &read_argument(command)?, ctx, history_policy(rest)?),
             &cp.snapshot.extensions,
+            previous,
+            command,
+            raw_policy,
         ))
     })
 }
@@ -92,11 +129,25 @@ pub fn command(args: &[Value]) -> Read<Outcome> {
             "expected session, authoring command and context".into(),
         ));
     };
+    let previous = &session["checkpoint"]["document"];
+    let binding = &session["checkpoint"]["binding"];
     let session: AuthoringSession<Value> = read_argument(session)?;
+    if !same(&c["binding"], binding) {
+        return Ok(prepared(
+            authoring_binding_conflict(&session.checkpoint.document),
+            &session.checkpoint.document.snapshot.extensions,
+            previous,
+            &c["command"],
+            &binding["policy"],
+        ));
+    }
     with_context(ctx, |ctx| {
         Ok(prepared(
             prepare_authoring_command(&session, &read_argument(c)?, ctx, history_policy(rest)?),
             &session.checkpoint.document.snapshot.extensions,
+            previous,
+            &c["command"],
+            &binding["policy"],
         ))
     })
 }

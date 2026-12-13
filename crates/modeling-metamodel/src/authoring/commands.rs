@@ -6,6 +6,16 @@ fn reject<T>(cp: &DocumentCheckpoint<T>, code: &str, msg: &str) -> PrepareAuthor
         assessment: None,
     }
 }
+/// Reject an absent, unrepresentable or different request binding before processing the command.
+pub fn authoring_binding_conflict<T>(
+    document: &DocumentCheckpoint<T>,
+) -> PrepareAuthoringResult<T> {
+    reject(
+        document,
+        "authoring.identity-conflict",
+        "Command policy/definition binding differs from this authoring history.",
+    )
+}
 /// Adopt a legacy checkpoint through an explicit, revision-guarded empty edit.
 pub fn prepare_authoring_import<T>(
     cp: &DocumentCheckpoint<T>,
@@ -47,11 +57,7 @@ pub fn prepare_authoring_command<T>(
     let cp = &session.checkpoint;
     let document = &cp.document;
     if request.binding != cp.binding {
-        return reject(
-            document,
-            "authoring.identity-conflict",
-            "Command policy/definition binding differs from this authoring history.",
-        );
+        return authoring_binding_conflict(document);
     }
     let Some(origin) = import_index(cp) else {
         return reject(
