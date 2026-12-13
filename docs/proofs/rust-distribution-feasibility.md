@@ -1,5 +1,7 @@
 # Rust distribution feasibility for Modeling
 
+For the matrix Johan selected on 13 December 2026, use the [binding proof contract](binding-proof-contract.md). It adds Ubuntu glibc and Alpine musl to the Node proof and defines the complete public API required on both opt-in entries.
+
 **Decision proposed for review, 13 December 2026.** Start #102 with one Apple Silicon host, two source crates and two opt-in npm entry points. Keep Nx Release as the version and changelog authority. Pursue a maintained Cargo integration with Plugins, starting with upstream reuse. **Production Rust publication is blocked:** the installed release configuration selects only the two npm projects, the published Rust adapter does not read Modeling's current manifests correctly, and the protected publisher covers only npm artifacts. Johan owns Modeling's identity, matrix and release-control decisions. Plugins owns the generic adapter assessment. The distribution proofs and Rust implementation can proceed locally. [#112](https://github.com/anarchitects/anarchitecture-modeling/issues/112) · [Local ADR 0005](../adr/0005-portable-rust-modeling-boundaries.md) · [Plugins #696](https://github.com/anarchitects/anarchitecture-plugins/issues/696)
 
 ## Smallest proposed support matrix
