@@ -27,6 +27,23 @@ The time inputs are caller-supplied numbers in a common unit. The accepted bound
 
 For example, the `atomic-rejection` case stages a valid rename followed by an edit whose guard fails. It expects `command.precondition` at `["edits", 1]`, no candidate and an unchanged input session. The distinct `apply` case checks the successful result against the literal original item with its new name.
 
+## Run the native Rust cases
+
+From the repository root, use Cargo to run the test-only adapter against the same manifest. Its lockfile pins the JSON tooling separately from the product crates. Fetch the locked dependencies once for an empty Cargo cache. The remaining commands run offline.
+
+```sh
+manifest=tools/conformance/rust/Cargo.toml
+cargo fetch --locked --manifest-path "$manifest"
+cargo test --frozen --manifest-path "$manifest"
+cargo run --quiet --frozen --manifest-path "$manifest" -- --capabilities
+cargo run --quiet --frozen --manifest-path "$manifest"
+cargo run --quiet --frozen --manifest-path "$manifest" -- --negative-control
+```
+
+The baseline command emits one JSON entry per case with its suite, ID and status. Exit 0 means every case passed. Exit 2 means the run has unsupported cases and zero mismatches. An unsupported case names the unmapped operation or unavailable prerequisite. Exit 1 indicates a mismatch or a fixture or invocation error. For the negative control, verify the reported case and values as well as the exit code.
+
+On 13 December 2026, the Rust runner used the native `createElementId` and `createModelRevision` adapters. It passed `exact-id`, `blank-id` and `opaque-revision`, reported 44 unsupported cases and exited 2. The deliberate mismatch exited 1 with actual `"001"` and expected `"1"`. Both pinned TypeScript runs below passed all 47 cases and failed the same control. Subsequent Rust slices can extend the [operation table](../../tools/conformance/rust/src/operations.rs) as the owning crates implement each operation.
+
 ## Reproduce the two runs
 
 Prepare the isolated source build and registry installation with the shell blocks in the [reference guide](typescript-conformance-reference.md#reproduce-the-observations). Use the same shell so `repo` names the checkout containing these fixtures and `work` names the temporary reference directory. The source checkout must be at the manifest SHA. The registry installation must have the recorded npm lockfile integrities. The guide also verifies tarball bytes and compares both emitted module trees.
