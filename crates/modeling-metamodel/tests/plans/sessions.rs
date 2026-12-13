@@ -16,7 +16,7 @@ impl Harness {
             policy: Default::default(),
         }
     }
-    fn open(&self) -> DocumentSession<()> {
+    fn open(&self) -> DocumentSession<DocumentJson> {
         open_document_session(DocumentCheckpoint {
             snapshot: DocumentSnapshot {
                 model: self.f.state.model.clone(),
@@ -39,10 +39,18 @@ impl Harness {
             theme: &self.theme,
         }
     }
-    fn run(&self, s: &DocumentSession<()>, c: &DocumentCommand) -> PrepareSessionResult<()> {
+    fn run(
+        &self,
+        s: &DocumentSession<DocumentJson>,
+        c: &DocumentCommand,
+    ) -> PrepareSessionResult<DocumentJson> {
         prepare_session_command(s, c, &self.ctx(), from_ref(&self.f.rule), None, self.policy)
     }
-    fn prepared(&self, s: &DocumentSession<()>, c: &DocumentCommand) -> DocumentSession<()> {
+    fn prepared(
+        &self,
+        s: &DocumentSession<DocumentJson>,
+        c: &DocumentCommand,
+    ) -> DocumentSession<DocumentJson> {
         let result = self.run(s, c);
         let PrepareSessionResult::Prepared {
             candidate,
@@ -59,7 +67,7 @@ impl Harness {
         assert_eq!(assessment.lifecycle, LifecycleStatus::Valid);
         *candidate
     }
-    fn rejects(&self, s: &DocumentSession<()>, c: &DocumentCommand, code: &str) {
+    fn rejects(&self, s: &DocumentSession<DocumentJson>, c: &DocumentCommand, code: &str) {
         let original = s.clone();
         let PrepareSessionResult::Rejected { diagnostics, .. } = self.run(s, c) else {
             panic!("expected rejection {code}")
@@ -67,7 +75,7 @@ impl Harness {
         assert_eq!(diagnostics[0].code, code);
         assert_eq!(s, &original);
     }
-    fn defaults(&self, s: &DocumentSession<()>) -> DocumentCommand {
+    fn defaults(&self, s: &DocumentSession<DocumentJson>) -> DocumentCommand {
         let plan = self
             .f
             .propose(&self.f.state, "generated", from_ref(&self.f.rule))
@@ -79,7 +87,7 @@ impl Harness {
         }
     }
 }
-fn command(s: &DocumentSession<()>, id: &str, intent: SessionIntent) -> DocumentCommand {
+fn command(s: &DocumentSession<DocumentJson>, id: &str, intent: SessionIntent) -> DocumentCommand {
     let model = &s.checkpoint.snapshot.model;
     DocumentCommand {
         id: id.into(),
@@ -107,6 +115,26 @@ fn reverse(direction: Reversal, transaction: &str) -> SessionIntent {
         deletion_reviews: None,
     }
 }
+fn persist_and_reopen(
+    h: &Harness,
+    session: &DocumentSession<DocumentJson>,
+) -> DocumentSession<DocumentJson> {
+    let limits = DOCUMENT_CODEC_LIMITS;
+    let ctx = h.ctx();
+    let encoded = encode_document(&session.checkpoint, &ctx, None, limits).unwrap();
+    let read = decode_document(&encoded.bytes, &ctx, None, limits);
+    assert!(std::ptr::eq(read.source, encoded.bytes.as_slice()));
+    let decoded = read.result.unwrap();
+    assert_eq!(decoded.checkpoint, session.checkpoint);
+    assert_eq!(decoded.classification, AssessmentStatus::Valid);
+    assert_eq!(decoded.assessment, encoded.assessment);
+    assert_eq!(
+        encode_document(&decoded.checkpoint, &ctx, None, limits).unwrap(),
+        encoded
+    );
+    open_document_session(decoded.checkpoint)
+}
+
 #[test]
 fn generated_receipt_replays_after_undo_and_reopen_without_resurrection() {
     let h = Harness::new();
@@ -134,7 +162,41 @@ fn generated_receipt_replays_after_undo_and_reopen_without_resurrection() {
     );
     assert!(undone.checkpoint.baselines.is_empty());
     assert_eq!(undone.checkpoint.applied, first.checkpoint.applied);
-    let reopened = open_document_session(undone.checkpoint.clone());
+    let persisted = persist_and_reopen(&h, &first);
+    assert_eq!(&persisted.checkpoint.baselines[0], baseline);
+    assert_eq!(
+        h.run(&persisted, &c),
+        PrepareSessionResult::Replayed {
+            receipt: original.clone()
+        }
+    );
+    let reopened = persist_and_reopen(&h, &undone);
+    let at_capacity = DocumentCodecLimits {
+        max_receipts: 2,
+        ..Default::default()
+    };
+    let encoded = encode_document(&reopened.checkpoint, &h.ctx(), None, at_capacity).unwrap();
+    assert!(
+        decode_document(&encoded.bytes, &h.ctx(), None, at_capacity)
+            .result
+            .is_ok()
+    );
+    let below = DocumentCodecLimits {
+        max_receipts: 1,
+        ..at_capacity
+    };
+    for error in [
+        encode_document(&reopened.checkpoint, &h.ctx(), None, below).unwrap_err(),
+        decode_document(&encoded.bytes, &h.ctx(), None, below)
+            .result
+            .unwrap_err(),
+    ] {
+        assert_eq!(error.reason, CodecFailureReason::ResourceLimit);
+        assert_eq!(
+            error.path,
+            [PathSegment::from("checkpoint"), "commands".into()]
+        );
+    }
     assert_eq!(reopened.history, DocumentHistory::default());
     for s in [&undone, &reopened] {
         assert_eq!(
@@ -393,7 +455,12 @@ fn earlier_authored_checkpoints_keep_retries_and_legacy_plans_require_coordinati
     session.checkpoint.commands[0].inverse = None;
     h.rejects(&session, &undo, "history.missing-inverse");
 
-    let legacy = h.f.seed().state;
+    let first = h.f.seed().state;
+    let rules = from_ref(&h.f.rule);
+    let next = h.f.propose(&first, "again", rules).plan.unwrap();
+    let legacy = apply_change_plan(&first, &next, &h.f.context(rules))
+        .unwrap()
+        .state;
     let mut session = h.open();
     session.checkpoint.snapshot.model = legacy.model;
     session.checkpoint.baselines = legacy.baselines;
@@ -401,6 +468,36 @@ fn earlier_authored_checkpoints_keep_retries_and_legacy_plans_require_coordinati
     assert_eq!(
         assess_session_checkpoint(&session.checkpoint, &h.ctx(), None).lifecycle,
         LifecycleStatus::NotChecked
+    );
+    // A legacy journal's applied-plan limit also applies with no command receipts.
+    assert!(session.checkpoint.commands.is_empty());
+    assert_eq!(session.checkpoint.applied.len(), 2);
+    let limits = DocumentCodecLimits {
+        max_receipts: 2,
+        ..Default::default()
+    };
+    let encoded = encode_document(&session.checkpoint, &h.ctx(), None, limits).unwrap();
+    let decoded = decode_document(&encoded.bytes, &h.ctx(), None, limits)
+        .result
+        .unwrap();
+    assert_eq!(decoded.classification, AssessmentStatus::Unsupported);
+    assert_eq!(decoded.checkpoint, session.checkpoint);
+    let below = DocumentCodecLimits {
+        max_receipts: 1,
+        ..limits
+    };
+    assert_eq!(
+        encode_document(&session.checkpoint, &h.ctx(), None, below)
+            .unwrap_err()
+            .reason,
+        CodecFailureReason::ResourceLimit
+    );
+    assert_eq!(
+        decode_document(&encoded.bytes, &h.ctx(), None, below)
+            .result
+            .unwrap_err()
+            .reason,
+        CodecFailureReason::ResourceLimit
     );
     h.rejects(
         &session,

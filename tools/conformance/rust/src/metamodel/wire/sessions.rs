@@ -1,7 +1,7 @@
 use super::*;
 use modeling_core::*;
 primitive!(usize);
-enumeration!(EditSection, "model"=>Model,"views"=>Views,"constraints"=>Constraints,"notationBindings"=>NotationBindings,"command"=>Command,"baselines"=>Baselines);
+enumeration!(EditSection, "profile"=>Profile,"extensions"=>Extensions,"applied"=>Applied,"model"=>Model,"views"=>Views,"constraints"=>Constraints,"notationBindings"=>NotationBindings,"command"=>Command,"baselines"=>Baselines);
 impl Wire for PathSegment {
     fn read(v: &Value) -> Read<Self> {
         match v {
