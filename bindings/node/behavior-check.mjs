@@ -11,7 +11,8 @@ import {
 import { join, relative, resolve } from 'node:path';
 
 mkdirSync('tmp', { recursive: true });
-const dir = mkdtempSync('tmp/node-addon-specs-');
+const dir = mkdtempSync('tmp/binding-specs-');
+const wasm = process.argv[2] === '--wasm';
 try {
   for (const name of ['modeling-core', 'modeling-metamodel']) {
     const source = join('packages', name, 'src/lib');
@@ -39,6 +40,12 @@ try {
             : id.replace('@anarchitects/', '');
           if (!['modeling-core', 'modeling-metamodel'].includes(owner))
             throw new Error('Review new spec import ' + id + ' in ' + file);
+          if (wasm)
+            return (
+              "from '" +
+              relative(dir, join('dist/wasm-bindings', owner, 'index.mjs')) +
+              "'"
+            );
           const entry = process.argv[2]
             ? join(process.argv[2], owner, 'dist/index.js')
             : join('dist/node-bindings', owner, 'index.mjs');
@@ -52,7 +59,11 @@ try {
     join(dir, 'config.mts'),
     'export default ' +
       JSON.stringify({
-        test: { globals: true, include: [dir + '/*.spec.ts'] },
+        test: {
+          globals: true,
+          include: [dir + '/*.spec.ts'],
+          ...(wasm && { setupFiles: ['bindings/wasm/behavior-setup.mjs'] }),
+        },
       }),
   );
   execFileSync(

@@ -5,6 +5,11 @@
   "targets": {
     "test": {
       "dependsOn": ["build"]
+    },
+    "wasm-build": {
+      "command": "node bindings/wasm/build.mjs core",
+      "cache": false,
+      "outputs": ["{workspaceRoot}/dist/wasm-bindings/modeling-core"]
     }
   }
 }

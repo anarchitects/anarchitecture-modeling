@@ -57,3 +57,13 @@ pub fn empty_model(
 }
 
 mod validation;
+
+#[derive(Debug)]
+enum Problem {
+    Invalid(String),
+}
+impl From<Problem> for napi::Error {
+    fn from(Problem::Invalid(message): Problem) -> Self {
+        Self::from_reason(message)
+    }
+}
