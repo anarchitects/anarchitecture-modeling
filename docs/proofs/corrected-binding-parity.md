@@ -8,17 +8,24 @@ For strict and authoring envelopes, the ordered-data Rust encoders and the JavaS
 
 Johan accepted deterministic encoding with equivalent recovery for the separate public typed Rust encoders. A typed checkpoint carries one value for multiple possible input field orders. The typed probe calls both public encoders, reopens each result, compares the complete checkpoint and assessment, re-encodes to identical bytes and retries the retained command. Both encodings also go through the published rollback readers. [Typed encoder proof](../../tools/binding-parity/typed-recovery.rs)
 
-## Local review
+## Verified candidate
 
-On Apple Silicon, the pinned TypeScript checkout and npm 0.0.4 produced the same 112 observations. Node 24.24.0 and Safari 27.2 matched all 112 from locally packed bindings, including the five previously different results and the four calls that consume the authoring bytes. The local Cargo proof checked all 47 corpus cases and the deliberate identity mismatch. Its ordered strict and authoring envelopes matched the reference at all 1,616 and 3,278 bytes, respectively. Two independent builds produced identical working-tree Cargo archives. Both the fresh install and locked reinstall passed. All 20 local rollback reads passed across ordered Rust, typed Rust, Node and Safari using the published 0.0.2 and 0.0.3 readers.
+The npm pair was built from `3b2482280f0a7bb0caeb313f438b9a85c1e60fbd`. Ubuntu, Alpine, macOS Node and Safari installed the same two tarballs. Two independent builds from that revision produced identical Cargo archives. The native consumer verified the archived semantic sources against the Node and WASM build inputs, installed the crates offline, then repeated the checks with a locked reinstall. [CI producer and Linux consumers](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49167298882) · [Archive identities, payload hashes and per-platform results](corrected-binding-parity-ledger.json)
 
-The release-candidate comparison uses one npm pair assembled from the committed revision for Darwin, Linux glibc, Linux musl and WASM. The Node binding workflow tests both native Linux environments against that pair in strict mode and retains a rollback receipt for each. The same run supplies the tarballs for the Mac and Safari checks below. [Producer and consumer workflow](../../.github/workflows/node-bindings.yml)
+| Entry                                                                                                 | Result                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node 24.24.0 on Apple Silicon, Ubuntu x64 glibc and Alpine x64 musl, and Safari 27.2 on Apple Silicon | Each matched all 112 observations from the pinned TypeScript checkout and npm 0.0.4. Each detected the deliberate identity mismatch, replayed an identical plan and rejected changed content under the same plan ID.                                 |
+| Ordered-data Rust                                                                                     | Passed all 47 corpus cases and detected the deliberate mismatch. All 1,616 strict envelope bytes and all 3,278 authoring envelope bytes matched the reference.                                                                                       |
+| Typed Rust                                                                                            | Both encoders reopened equivalent checkpoints, replayed the retained commands and re-encoded to identical bytes. Field order differed from TypeScript starting at offsets 718 (strict) and 593 (authoring), within the accepted typed Rust contract. |
+| Published 0.0.2 and 0.0.3 rollback readers                                                            | All 30 reads passed across the six producers. Both independently recorded sets of Linux rollback results matched the combined ledger.                                                                                                                |
 
 ## Reproduce the comparison
 
-Use the producer run ID and its pull request head SHA for `run` and `revision`. Run from the repository root with the pinned tools, npm support archives and reader archives described in the [original proof](installed-binding-parity.md#repeat-the-proof-and-retain-the-evidence).
+Run from the repository root with the pinned tools, npm support archives and reader archives described in the [original proof](installed-binding-parity.md#repeat-the-proof-and-retain-the-evidence).
 
 ```sh
+run=49167298882
+revision=3b2482280f0a7bb0caeb313f438b9a85c1e60fbd
 out="dist/binding-parity/$run"
 pair="$out/pair"
 mkdir -p "$out"
