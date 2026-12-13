@@ -1,0 +1,70 @@
+{
+  "source": "5b689e585762f457e1791f5dc8b7391480c1517f",
+  "nativeRun": "https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49156583278",
+  "rustLibraryLicenses": {
+    "COPYRIGHT-library.html": "626556344c12679d7cab2c1aa2ce80de01937b62c2c88c62f0650a469be18799",
+    "licenses/Apache-2.0.txt": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff",
+    "licenses/BSD-2-Clause.txt": "f32fb3b417a194167cfad068223fc975ba96c5960513a10f66a3c28720aec1df",
+    "licenses/CC-BY-SA-4.0.txt": "23ee78c8bae49cf08ea2f0c84945c66b987ebe4520881fb51b3dad4fb43d07c2",
+    "licenses/GCC-exception-3.1.txt": "a3966c9410ef94a1efbfa9ec04e9c1994026a70623fbf0885ce36737bfba3b54",
+    "licenses/GPL-2.0-only.txt": "54b212ba1f97f6948fa5486239ab505dd820b02e50cbfd296b4062c8609a70af",
+    "licenses/GPL-3.0-or-later.txt": "05315fce6c35f79b8a35454828995fa26336f235895ac64557abc028f4ffcea2",
+    "licenses/ISC.txt": "0ff61769b238634e042ab759dddfd104a8e69d091e3600ae3410e401a6164381",
+    "licenses/LLVM-exception.txt": "e34c58338bd89d43e709e226610d8f32b3e3c47f4ad9a99a8dc1d4ac7842488e",
+    "licenses/MIT.txt": "b85dcd3e453d05982552c52b5fc9e0bdd6d23c6f8e844b984a88af32570b0cc0",
+    "licenses/NCSA.txt": "39cb0234065c92b9e6cee3830cbb52b1aa289aa8fe9ba2e66730fec5cf05c630",
+    "licenses/OFL-1.1.txt": "8eea8287e5876b539670cadb82e99f9a7afddec6f6730811be1daf25d2e9bcfd",
+    "licenses/Unicode-3.0.txt": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
+  },
+  "packages": {
+    "modeling-core": {
+      "darwin-arm64": {
+        "buildManifest": "81bf53888f98abeb876c55ffda7ffd3e03e49b7668469d083429cab0422d4a57",
+        "binary": "b1b2cf0b5cd03d17ed2fa94dddc92a61192d16fa35f46f0aed8606d30b7f36b4"
+      },
+      "linux-x64-gnu": {
+        "buildManifest": "e4870704f8e5738dcede72d438f450d1e54ffa9b63e5eb6cde44b8f20e5f26c5",
+        "binary": "36618be91a9fb5661b95c503f4d35dbb813c84aa9cef8dcd5b5243ccb5ad66a6"
+      },
+      "linux-x64-musl": {
+        "buildManifest": "4dd809a6ce2f00df5a16007897a56e56f37676793f1781ced85b8f11dd35ee61",
+        "binary": "b62aa698243e364e0cfeebbb24c0f8c57ec29aa52b3c64f6410fbc6c3cca6188"
+      },
+      "wasm": {
+        "buildManifest": "67e25fdf57f9e80db7894ef10cbaecffb04163465757821db60c1170b66f9664",
+        "binary": "c219a7b58dd2cece268865980596738d15d28f4262f6603892a4651cff6d5d7b"
+      }
+    },
+    "modeling-metamodel": {
+      "darwin-arm64": {
+        "buildManifest": "959f44e2c3a02b95a3f46cfc237c4ee2cf9ea86b1c07bba36391b166b7cf108a",
+        "binary": "ede791a17d4f69d51752cf52dfd0dc14fc0fa22f14c361740dc8f4b03911c4d4"
+      },
+      "linux-x64-gnu": {
+        "buildManifest": "e88fdb1ccb2277638890d429e08ee7654ed2a63770c27e1162b6513d76320ff5",
+        "binary": "d6b33adb7a0c81bac07875321b0f80dd6f21bf63fae93122d89b36371386c502"
+      },
+      "linux-x64-musl": {
+        "buildManifest": "46b368e4ceec27bc3264b68bce1244652a74237533db9c1643bfc4e9532a90a3",
+        "binary": "34b649ed80ca4800a5616e86fd910baa73e04d4e768a50ab9e9ecd52a8463113"
+      },
+      "wasm": {
+        "buildManifest": "0af823643fb2ea3b116acb2f372e95fa99073e55aeb09e38e71c213c03a2a871",
+        "binary": "64bdfdaf7e8a04fb5ec18e7b66c382d34c8d76d5fbeef577623e5614075dc769"
+      }
+    }
+  },
+  "linuxSource": "6f2396c7e9c9366d5ee91f60a3c3bcd4683c7401",
+  "support": {
+    "tslib": {
+      "version": "2.9.1",
+      "integrity": "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==",
+      "filename": "tslib-2.9.1.tgz"
+    },
+    "typescript": {
+      "version": "6.0.3",
+      "integrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==",
+      "filename": "typescript-6.0.3.tgz"
+    }
+  }
+}

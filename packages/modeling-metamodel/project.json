@@ -110,6 +110,32 @@
         },
         "build"
       ]
+    },
+    "binding-candidate": {
+      "command": "node tools/binding-candidates/assemble.mjs modeling-metamodel",
+      "cache": false,
+      "dependsOn": ["build", "wasm-build"],
+      "inputs": [
+        "bindingAssembly",
+        "{workspaceRoot}/bindings/node/metamodel/**/*",
+        "{workspaceRoot}/bindings/portable/js/metamodel/**/*",
+        "{workspaceRoot}/crates/modeling-metamodel/src/**/*",
+        "{workspaceRoot}/crates/modeling-metamodel/Cargo.toml",
+        "{workspaceRoot}/bindings/portable/metamodel/**/*",
+        "{workspaceRoot}/bindings/portable/equality.rs"
+      ],
+      "outputs": ["{workspaceRoot}/dist/binding-candidates/modeling-metamodel"]
+    },
+    "binding-install-check": {
+      "command": "node tools/binding-candidates/consumer.mjs --lane darwin-arm64 --safari",
+      "cache": false,
+      "dependsOn": [
+        {
+          "projects": ["modeling-core", "modeling-metamodel"],
+          "target": "binding-candidate"
+        }
+      ]
     }
-  }
+  },
+  "implicitDependencies": ["rust-modeling-metamodel"]
 }

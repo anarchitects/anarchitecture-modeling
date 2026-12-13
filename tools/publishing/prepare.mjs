@@ -36,6 +36,134 @@ const run = (command, args, cwd = root) =>
     stdio: 'pipe',
   });
 
+export function stagePackage(
+  stage,
+  name,
+  manifest,
+  version,
+  coreVersion,
+  sourceSha,
+) {
+  const description = config.packages[name];
+  const source = join(root, 'packages', name);
+  mkdirSync(stage);
+  checkManifest(manifest, name);
+  // Copy only the exact accepted runtime inventory; fail on extra outputs.
+  for (const [layer, suffix] of [
+    ['javascript', '.js'],
+    ['declaration', '.d.ts'],
+  ]) {
+    inspectLayer(
+      join(source, 'dist'),
+      name,
+      layer,
+      baseline.packages[name][layer],
+    );
+    for (const file of filesWithoutLinks(join(source, 'dist')).filter((f) =>
+      f.endsWith(suffix),
+    )) {
+      const destination = join(
+        stage,
+        'dist',
+        relative(join(source, 'dist'), file),
+      );
+      mkdirSync(dirname(destination), { recursive: true });
+      cpSync(file, destination);
+    }
+  }
+  const documentation = documentationFiles(
+    name,
+    version,
+    sourceSha,
+    config.repository,
+    coreVersion,
+  );
+  for (const [path, content] of Object.entries(documentation.files)) {
+    mkdirSync(dirname(join(stage, path)), { recursive: true });
+    writeFileSync(join(stage, path), content);
+  }
+  cpSync(join(root, config.license.licenseFile), join(stage, 'LICENSE'));
+  cpSync(join(root, config.license.noticeFile), join(stage, 'NOTICE'));
+  const prepared = {
+    ...manifest,
+    private: config.license.status !== 'accepted',
+    description,
+    license: config.license.spdx,
+    repository: {
+      type: 'git',
+      url: `git+https://github.com/${config.repository}.git`,
+      directory: `packages/${name}`,
+    },
+    homepage: documentation.homepage,
+    bugs: { url: `https://github.com/${config.repository}/issues` },
+    files: [
+      'dist/**/*.js',
+      'dist/**/*.d.ts',
+      'README.md',
+      'docs/**',
+      'LICENSE',
+      'NOTICE',
+    ],
+    publishConfig: {
+      access: 'public',
+      registry: config.registry,
+      provenance: true,
+    },
+    dependencies: {
+      ...manifest.dependencies,
+      ...(name === 'modeling-metamodel'
+        ? { '@anarchitects/modeling-core': coreVersion }
+        : {}),
+    },
+  };
+  checkManifest(prepared, name, { packed: true, coreVersion });
+  assert.equal(prepared.scripts, undefined, 'No lifecycle hooks');
+  writeFileSync(
+    join(stage, 'package.json'),
+    JSON.stringify(prepared, null, 2) + '\n',
+  );
+  return prepared;
+}
+
+export function packStage(stage, output, prepared) {
+  const name = prepared.name.split('/')[1];
+  const version = prepared.version;
+  const [packed] = JSON.parse(
+    run(
+      'npm',
+      ['pack', '--json', '--ignore-scripts', '--pack-destination', output],
+      stage,
+    ),
+  );
+  const files = packed.files
+    .map((f) => ({ path: f.path, size: f.size }))
+    .sort((a, b) => a.path.localeCompare(b.path));
+  assert.deepEqual(
+    files.map((f) => f.path).sort(),
+    filesWithoutLinks(stage)
+      .map((f) => relative(stage, f))
+      .sort(),
+  );
+  for (const file of files)
+    assert.ok(
+      !/(^|\/)\.|\.map$|\.spec\.|\.test\.|tsbuildinfo|\.npmrc/.test(file.path),
+      `Forbidden packed file: ${file.path}`,
+    );
+  const archive = join(output, packed.filename);
+  return {
+    file: packed.filename,
+    manifestVersion: version,
+    artifactVersion: version,
+    tag: `${name}@${version}`,
+    sha256: digest(readFileSync(archive)),
+    integrity: packed.integrity,
+    size: packed.size,
+    unpackedSize: packed.unpackedSize,
+    files,
+    manifest: prepared,
+  };
+}
+
 export function prepare(output, mode = 'next') {
   output = resolve(output);
   assert.ok(
@@ -107,128 +235,23 @@ export function prepare(output, mode = 'next') {
       artifacts: {},
       supportArtifacts: {},
     };
-    for (const [name, description] of Object.entries(config.packages)) {
+    for (const name of Object.keys(config.packages)) {
       const data = projectsVersionData[name];
       const version = data.newVersion ?? data.currentVersion;
-      const source = join(root, 'packages', name);
       const stage = join(temporary, name);
-      mkdirSync(stage);
-      const manifest = manifests[name];
-      checkManifest(manifest, name);
-      // Copy only the exact accepted runtime inventory; fail on extra outputs.
-      for (const [layer, suffix] of [
-        ['javascript', '.js'],
-        ['declaration', '.d.ts'],
-      ]) {
-        inspectLayer(
-          join(source, 'dist'),
-          name,
-          layer,
-          baseline.packages[name][layer],
-        );
-        for (const file of filesWithoutLinks(join(source, 'dist')).filter((f) =>
-          f.endsWith(suffix),
-        )) {
-          const destination = join(
-            stage,
-            'dist',
-            relative(join(source, 'dist'), file),
-          );
-          mkdirSync(dirname(destination), { recursive: true });
-          cpSync(file, destination);
-        }
-      }
-      const documentation = documentationFiles(
+      const prepared = stagePackage(
+        stage,
         name,
+        manifests[name],
         version,
-        sourceSha,
-        config.repository,
         coreVersion,
+        sourceSha,
       );
-      for (const [path, content] of Object.entries(documentation.files)) {
-        mkdirSync(dirname(join(stage, path)), { recursive: true });
-        writeFileSync(join(stage, path), content);
-      }
-      cpSync(join(root, config.license.licenseFile), join(stage, 'LICENSE'));
-      cpSync(join(root, config.license.noticeFile), join(stage, 'NOTICE'));
-      const prepared = {
-        ...manifest,
-        private: config.license.status !== 'accepted',
-        description,
-        license: config.license.spdx,
-        repository: {
-          type: 'git',
-          url: `git+https://github.com/${config.repository}.git`,
-          directory: `packages/${name}`,
-        },
-        homepage: documentation.homepage,
-        bugs: { url: `https://github.com/${config.repository}/issues` },
-        files: [
-          'dist/**/*.js',
-          'dist/**/*.d.ts',
-          'README.md',
-          'docs/**',
-          'LICENSE',
-          'NOTICE',
-        ],
-        publishConfig: {
-          access: 'public',
-          registry: config.registry,
-          provenance: true,
-        },
-        dependencies: {
-          ...manifest.dependencies,
-          ...(name === 'modeling-metamodel'
-            ? { '@anarchitects/modeling-core': coreVersion }
-            : {}),
-        },
-      };
-      checkManifest(prepared, name, { packed: true, coreVersion });
-      assert.equal(prepared.scripts, undefined, 'No lifecycle hooks');
-      writeFileSync(
-        join(stage, 'package.json'),
-        JSON.stringify(prepared, null, 2) + '\n',
-      );
-      const [packed] = JSON.parse(
-        run(
-          'npm',
-          ['pack', '--json', '--ignore-scripts', '--pack-destination', output],
-          stage,
-        ),
-      );
-      const files = packed.files
-        .map((f) => ({ path: f.path, size: f.size }))
-        .sort((a, b) => a.path.localeCompare(b.path));
-      assert.deepEqual(
-        files.map((f) => f.path).sort(),
-        filesWithoutLinks(stage)
-          .map((f) => relative(stage, f))
-          .sort(),
-      );
-      for (const file of files)
-        assert.ok(
-          !/(^|\/)\.|\.map$|\.spec\.|\.test\.|tsbuildinfo|\.npmrc/.test(
-            file.path,
-          ),
-          `Forbidden packed file: ${file.path}`,
-        );
-      const archive = join(output, packed.filename);
       // Unchanged companions are exercised by the independent consumer, but are
       // never included in the publisher's release set or republished.
       const artifacts =
         data.newVersion === null ? report.supportArtifacts : report.artifacts;
-      artifacts[name] = {
-        file: packed.filename,
-        manifestVersion: version,
-        artifactVersion: version,
-        tag: `${name}@${version}`,
-        sha256: digest(readFileSync(archive)),
-        integrity: packed.integrity,
-        size: packed.size,
-        unpackedSize: packed.unpackedSize,
-        files,
-        manifest: prepared,
-      };
+      artifacts[name] = packStage(stage, output, prepared);
     }
     assert.ok(
       Object.keys(report.artifacts).length,

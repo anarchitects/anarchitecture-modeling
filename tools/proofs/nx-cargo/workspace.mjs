@@ -125,9 +125,13 @@ console.log(
 const coreFile = 'crates/modeling-core/src/lib.rs';
 const probeFile = 'crates/modeling-metamodel/examples/binding_probe.rs';
 const comparisons = [];
+const packaging =
+  graph.nodes['modeling-core'].data.targets['binding-candidate'];
+const coreConsumers = packaging ? ['modeling-core', 'modeling-metamodel'] : [];
+const metaConsumers = packaging ? ['modeling-metamodel'] : [];
 for (const [file, expected] of [
-  [coreFile, [core, meta, binding]],
-  [probeFile, [meta, binding]],
+  [coreFile, [core, meta, binding, ...coreConsumers]],
+  [probeFile, [meta, binding, ...metaConsumers]],
   ['README.md', []],
 ]) {
   git('checkout', '--quiet', '--detach', base);

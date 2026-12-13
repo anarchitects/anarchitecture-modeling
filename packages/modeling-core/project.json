@@ -10,6 +10,18 @@
       "command": "node bindings/wasm/build.mjs core",
       "cache": false,
       "outputs": ["{workspaceRoot}/dist/wasm-bindings/modeling-core"]
+    },
+    "binding-candidate": {
+      "command": "node tools/binding-candidates/assemble.mjs modeling-core",
+      "cache": false,
+      "dependsOn": ["build", "wasm-build"],
+      "inputs": [
+        "bindingAssembly",
+        "{workspaceRoot}/bindings/node/core/**/*",
+        "{workspaceRoot}/bindings/portable/js/core/**/*"
+      ],
+      "outputs": ["{workspaceRoot}/dist/binding-candidates/modeling-core"]
     }
-  }
+  },
+  "implicitDependencies": ["rust-modeling-core"]
 }

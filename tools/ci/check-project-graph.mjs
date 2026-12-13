@@ -80,7 +80,9 @@ export function checkProjectGraph(graph) {
       )
         errors.push(`${name}:${target}: build needs restorable outputs`);
     }
-    const required = expected.dependencies ?? [];
+    const required = [...(expected.dependencies ?? [])];
+    if (Object.hasOwn(packages, name) && data.targets?.['binding-candidate'])
+      required.push('rust-' + name);
     const actual = (graph.dependencies[name] ?? []).map((edge) => edge.target);
     for (const target of required) {
       if (!graph.nodes[target] || !actual.includes(target))

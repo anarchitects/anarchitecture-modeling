@@ -45,6 +45,31 @@
     }
   },
   "namedInputs": {
+    "bindingAssembly": [
+      "{projectRoot}/src/**/*",
+      "{projectRoot}/bindings/wasm/**/*",
+      "{projectRoot}/package.json",
+      "{projectRoot}/README.md",
+      "{workspaceRoot}/packages/modeling-core/package.json",
+      "{workspaceRoot}/crates/modeling-core/src/**/*",
+      "{workspaceRoot}/crates/modeling-core/Cargo.toml",
+      "{workspaceRoot}/Cargo.toml",
+      "{workspaceRoot}/Cargo.lock",
+      "{workspaceRoot}/rust-toolchain.toml",
+      "{workspaceRoot}/.cargo/config.toml",
+      "{workspaceRoot}/bindings/node/Cargo.*",
+      "{workspaceRoot}/bindings/node/build.mjs",
+      "{workspaceRoot}/bindings/node/loader.mjs",
+      "{workspaceRoot}/bindings/portable/core/**/*",
+      "{workspaceRoot}/bindings/wasm/*",
+      "{workspaceRoot}/tools/binding-candidates/**/*",
+      "{workspaceRoot}/tools/publishing/**/*",
+      "{workspaceRoot}/tools/boundaries/**/*",
+      "{workspaceRoot}/docs/consumer/**/*",
+      "{workspaceRoot}/LICENSE",
+      "{workspaceRoot}/NOTICE",
+      "{workspaceRoot}/yarn.lock"
+    ],
     "cargoSources": [
       "{projectRoot}/**/*",
       "!{projectRoot}/dist/**/*",
