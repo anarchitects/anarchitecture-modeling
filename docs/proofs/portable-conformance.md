@@ -56,6 +56,12 @@ The ten passing `assessDocument` case IDs are `inclusive-age`, `age-exceeded`, `
 
 Receipt chains can be checked for continuity. Coordinated execution, inverses and generated baselines need lifecycle replay in [#130](https://github.com/anarchitects/anarchitecture-modeling/issues/130). A native assessment that needs replay reports lifecycle `NotChecked` and cannot admit a strict candidate.
 
+### Native defaults, guarded writes and assertion provenance
+
+Run `cargo test --frozen -p modeling-metamodel --test change_plans` for the six native change-plan tests. In the hub proof, generation creates three member definitions. An exact retry after a human edit returns the original receipt with the current model. A changed template exposes the baseline, current and proposed member. After an explicit authored resolution, regeneration updates the baseline without another member write. The version-2 preview identifies the retired output and preserves the source model. In the catalog proof, the baseline identifies the exact property, generated value, rule and caller-supplied source revision across a rename and override. [Native tests](../../crates/modeling-metamodel/tests/change_plans.rs) · [Hub proof](vault-defaulting-and-upgrades.md) · [Catalog proof](assertion-provenance.md)
+
+On 13 December 2026 the original change-plan, vault and assertion-provenance suites also passed 40 tests against each pinned TypeScript reference. The 47-case portable manifest has no standalone plan operation. Native session-level apply, undo and replay belong to [#130](https://github.com/anarchitects/anarchitecture-modeling/issues/130). Encoding, reopening and retrying a checkpoint with retained baselines and receipts belong to [#131](https://github.com/anarchitects/anarchitecture-modeling/issues/131). Hosts own actor authentication, audit and durable writes.
+
 ## Reproduce the two runs
 
 Prepare the isolated source build and registry installation with the shell blocks in the [reference guide](typescript-conformance-reference.md#reproduce-the-observations). Use the same shell so `repo` names the checkout containing these fixtures and `work` names the temporary reference directory. The source checkout must be at the manifest SHA. The registry installation must have the recorded npm lockfile integrities. The guide also verifies tarball bytes and compares both emitted module trees.

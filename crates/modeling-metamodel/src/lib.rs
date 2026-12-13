@@ -7,6 +7,10 @@
 //! Inspect the result's diagnostics and semantic coverage before admitting a strict
 //! candidate with [`DocumentAssessment::allows_strict_candidate`].
 //!
+//! [`propose_default_plan`] compares configured defaults with current values and generated
+//! baselines. [`apply_change_plan`] checks guards and the complete candidate, returning a
+//! new snapshot and inverse records. An exact retry returns the prior receipt with current state.
+//!
 //! A missing module produces a diagnostic at the selection that requested it.
 //! ```
 //! use modeling_core::ModelProfile;
@@ -40,3 +44,5 @@ mod notation;
 pub use notation::*;
 mod assessment;
 pub use assessment::*;
+mod plans;
+pub use plans::*;
