@@ -1,0 +1,16 @@
+[package]
+name = "modeling-metamodel-wasm"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+workspace = "../../../../bindings/wasm"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+modeling-core.workspace = true
+modeling-metamodel.workspace = true
+serde_json.workspace = true
+wasm-bindgen.workspace = true

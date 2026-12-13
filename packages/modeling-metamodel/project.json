@@ -94,6 +94,22 @@
       "dependsOn": ["package-check"],
       "cache": false,
       "outputs": []
+    },
+    "wasm-build": {
+      "command": "node bindings/wasm/build.mjs metamodel",
+      "cache": false,
+      "outputs": ["{workspaceRoot}/dist/wasm-bindings/modeling-metamodel"]
+    },
+    "wasm-browser-check": {
+      "command": "node bindings/wasm/browser-check.mjs",
+      "cache": false,
+      "dependsOn": [
+        {
+          "projects": ["modeling-core", "modeling-metamodel"],
+          "target": "wasm-build"
+        },
+        "build"
+      ]
     }
   }
 }

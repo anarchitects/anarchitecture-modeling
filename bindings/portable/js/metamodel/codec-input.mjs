@@ -1,5 +1,7 @@
+const utf8 = new TextEncoder();
+
 // JS descriptors, UTF-16 and the sign of zero must be inspected before the
-// Node-API value conversion. Rust checks the resulting envelope and its schema.
+// host value conversion. Rust checks the resulting envelope and its schema.
 class Unrepresentable {
   constructor(reason, code, path, message) {
     this.failure = {
@@ -34,7 +36,7 @@ export function inspectEncoding(checkpoint, format, envelopeVersion, bounds) {
         path,
         'Unpaired UTF-16 surrogates are not representable UTF-8 text.',
       );
-    budget(Buffer.byteLength(JSON.stringify(text)), path);
+    budget(utf8.encode(JSON.stringify(text)).length, path);
   }
   function copy(value, path) {
     if (++nodes > bounds.maxNodes || path.length > bounds.maxDepth)

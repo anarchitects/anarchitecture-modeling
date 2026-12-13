@@ -40,7 +40,7 @@ export function hostTarget() {
   );
 }
 
-export function loadAddon(packageName) {
+export function loadBackend(packageName) {
   const target = hostTarget();
   const path = fileURLToPath(
     new URL(`./${packageName}-${target}.node`, import.meta.url),

@@ -1,6 +1,6 @@
-import { loadAddon } from './loader.mjs';
+import { loadBackend } from './loader.mjs';
 
-const addon = loadAddon('modeling-core');
+const backend = loadBackend('modeling-core');
 export const {
   createModelId,
   createElementId,
@@ -10,10 +10,10 @@ export const {
   createViewId,
   createElementOccurrenceId,
   createConnectorOccurrenceId,
-} = addon;
+} = backend;
 
 export function createModel(id, name, profile) {
-  const { formatVersion, revision } = addon.emptyModel(
+  const { formatVersion, revision } = backend.emptyModel(
     id,
     name,
     profile.id,
@@ -67,7 +67,7 @@ export function validateModelReference(
   allowed = ['model', 'element', 'member', 'relationship'],
 ) {
   const input = scope(model);
-  const issue = addon.inspectReference(
+  const issue = backend.inspectReference(
     input.document,
     input.reference(ref),
     allowed,
@@ -123,7 +123,7 @@ function inspectValue(input, value, location) {
     active.delete(v);
   }
   visit(value, location.path);
-  return addon
+  return backend
     .inspectValues(input.document, nodes)
     .map(({ node, reference, code, message }) => ({
       code,
@@ -154,7 +154,7 @@ export function validateViews(model, views) {
       waypoints: e.waypoints.map(point),
     })),
   }));
-  return addon.validateViews(model, clean);
+  return backend.validateViews(model, clean);
 }
 export function validateModelStructure(model) {
   const input = scope(model);
@@ -191,7 +191,7 @@ export function validateModelStructure(model) {
       properties: {},
       ...Object.fromEntries(refs.map((k) => [k, reference(e[k])])),
     }));
-  const { diagnostics: structural } = addon.validateModelStructure(skeleton);
+  const { diagnostics: structural } = backend.validateModelStructure(skeleton);
   const diagnostics = [],
     entities = new Map(),
     cycles = [];

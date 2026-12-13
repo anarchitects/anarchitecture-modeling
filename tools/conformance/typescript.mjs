@@ -80,6 +80,10 @@ async function operations(reference, root) {
   }
   const core = await entry('core');
   const meta = await entry('metamodel');
+  return bindingOperations(core, meta);
+}
+
+function bindingOperations(core, meta) {
   const ops = new Map([
     ...coreOps.map((name) => [name, core[name]]),
     ...metaOps.map((name) => [name, meta[name]]),
@@ -201,6 +205,26 @@ export function fixtureInputs() {
     data[key] = resolve(value, { data });
   }
   return data;
+}
+
+// Materialize the same ordered calls for a remote browser. Resolve references
+// against the checked TypeScript oracle, including results of earlier cases.
+export function fixtureCalls(core, meta) {
+  const calls = [];
+  const ops = bindingOperations(core, meta);
+  const data = fixtureInputs();
+  for (const file of manifest.suites) {
+    const scope = { data, results: Object.create(null) };
+    for (const test of read(new URL(file, corpus))) {
+      calls.push({
+        id: test.id,
+        name: test.op,
+        args: resolve(test.args, scope),
+      });
+      checkCase(test, scope, ops);
+    }
+  }
+  return calls;
 }
 
 async function main() {

@@ -57,7 +57,8 @@ const inputs = [
   '.cargo/config.toml',
   'rust-toolchain.toml',
   ...sourceFiles('crates'),
-  ...sourceFiles('bindings'),
+  ...sourceFiles('bindings/node'),
+  ...sourceFiles('bindings/portable'),
 ].sort();
 const sourceHash = createHash('sha256');
 for (const file of inputs) sourceHash.update(file + '\0' + digest(file) + '\n');
@@ -113,11 +114,14 @@ for (const name of ['core', 'metamodel']) {
   );
   if (name === 'metamodel') {
     for (const file of ['arguments.mjs', 'codec-input.mjs', 'results.mjs']) {
-      copyFileSync(join('bindings/node/metamodel', file), join(dir, file));
+      copyFileSync(
+        join('bindings/portable/js/metamodel', file),
+        join(dir, file),
+      );
     }
   }
   copyFileSync('bindings/node/loader.mjs', `${dir}/loader.mjs`);
-  copyFileSync(`bindings/node/${name}/entry.mjs`, `${dir}/index.mjs`);
+  copyFileSync(`bindings/portable/js/${name}/entry.mjs`, `${dir}/index.mjs`);
   const binary = `${stem}-${platform}.node`;
   writeFileSync(
     join(dir, `build-${platform}.json`),

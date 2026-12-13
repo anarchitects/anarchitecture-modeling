@@ -1,88 +1,14 @@
 //! Node-API projections of the modeling-metamodel contracts.
-use modeling_metamodel::{self as model, DocumentHistoryPolicy};
+use modeling_metamodel as model;
 use napi::bindgen_prelude::Utf16String;
 use napi_derive::napi;
 
-#[napi(object)]
-pub struct CodecLimits {
-    pub max_bytes: u32,
-    pub max_depth: u32,
-    pub max_nodes: u32,
-    pub max_collection: u32,
-    pub max_string_length: u32,
-    pub max_entities: u32,
-    pub max_occurrences: u32,
-    pub max_receipts: u32,
-}
-
-#[napi(object)]
-pub struct HistoryPolicy {
-    pub max_transactions: u32,
-    pub max_receipts: u32,
-}
-
-#[napi(object)]
-pub struct Operator {
-    pub id: String,
-    pub version: String,
-}
-
-#[napi(object)]
-pub struct Contracts {
-    pub defaults_operator: Operator,
-    pub member_group_operator: Operator,
-    pub metamodel_contract_version: String,
-    pub profile_dimensions: Vec<String>,
-    pub document_codec_limits: CodecLimits,
-    pub document_envelope_format: String,
-    pub document_envelope_version: u32,
-    pub default_document_history_policy: HistoryPolicy,
-    pub semantic_comparison_contract_version: String,
-    pub authoring_envelope_format: String,
-    pub authoring_envelope_version: u32,
-    pub authoring_policy_contract_version: String,
-}
+#[path = "../../../portable/metamodel/contracts.rs"]
+mod contract_values;
 
 #[napi]
-pub fn contracts() -> Contracts {
-    let limits = model::DOCUMENT_CODEC_LIMITS;
-    let policy = DocumentHistoryPolicy::default();
-    let defaults = model::defaults_operator();
-    Contracts {
-        defaults_operator: Operator {
-            id: defaults.id,
-            version: defaults.version,
-        },
-        member_group_operator: Operator {
-            id: model::MEMBER_GROUP_OPERATOR.0.into(),
-            version: model::MEMBER_GROUP_OPERATOR.1.into(),
-        },
-        metamodel_contract_version: model::METAMODEL_CONTRACT_VERSION.into(),
-        profile_dimensions: model::PROFILE_DIMENSIONS
-            .iter()
-            .map(|d| d.as_str().into())
-            .collect(),
-        document_codec_limits: CodecLimits {
-            max_bytes: limits.max_bytes as u32,
-            max_depth: limits.max_depth as u32,
-            max_nodes: limits.max_nodes as u32,
-            max_collection: limits.max_collection as u32,
-            max_string_length: limits.max_string_length as u32,
-            max_entities: limits.max_entities as u32,
-            max_occurrences: limits.max_occurrences as u32,
-            max_receipts: limits.max_receipts as u32,
-        },
-        default_document_history_policy: HistoryPolicy {
-            max_transactions: policy.max_transactions as u32,
-            max_receipts: policy.max_receipts as u32,
-        },
-        document_envelope_format: model::DOCUMENT_ENVELOPE_FORMAT.into(),
-        document_envelope_version: model::DOCUMENT_ENVELOPE_VERSION,
-        authoring_envelope_format: model::AUTHORING_ENVELOPE_FORMAT.into(),
-        authoring_envelope_version: model::AUTHORING_ENVELOPE_VERSION,
-        semantic_comparison_contract_version: model::SEMANTIC_COMPARISON_CONTRACT_VERSION.into(),
-        authoring_policy_contract_version: model::AUTHORING_POLICY_CONTRACT_VERSION.into(),
-    }
+pub fn contracts() -> Value {
+    contract_values::contracts()
 }
 
 #[napi(object)]
@@ -184,16 +110,9 @@ pub fn compose_modeling_profile(
     packs: Value,
     recursive: Vec<String>,
 ) -> Result<Value> {
-    use metamodel::wire::Wire;
-    Ok(data_output(
-        match model::compose_profile_input(&Wire::read(&profile)?, &Vec::read(&packs)?, &recursive)
-        {
-            Ok(composed) => serde_json::json!({"ok":true,"value":composed.write()}),
-            Err(errors) => {
-                serde_json::json!({"ok":false,"diagnostics":errors.into_iter().map(|d|serde_json::json!({"code":d.code,"path":d.path,"message":d.message})).collect::<Vec<_>>()})
-            }
-        },
-    ))
+    Ok(data_output(helpers::shared::compose(
+        profile, packs, recursive,
+    )?))
 }
 operation!(resolve_type_definition, metamodel::resolve);
 

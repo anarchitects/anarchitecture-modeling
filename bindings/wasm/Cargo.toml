@@ -1,0 +1,12 @@
+[workspace]
+resolver = "3"
+members = [
+  "../../packages/modeling-core/bindings/wasm",
+  "../../packages/modeling-metamodel/bindings/wasm",
+]
+
+[workspace.dependencies]
+modeling-core = { path = "../../crates/modeling-core" }
+modeling-metamodel = { path = "../../crates/modeling-metamodel" }
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
+wasm-bindgen = "=0.2.130"

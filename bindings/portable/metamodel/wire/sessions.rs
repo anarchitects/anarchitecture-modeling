@@ -221,16 +221,27 @@ impl Wire for DocumentCheckpoint<Value> {
 record!(DocumentHistory,{undo:"undo",redo:"redo"});
 impl Wire for DocumentHistoryPolicy {
     fn read(v: &Value) -> Read<Self> {
+        // A safe JS capacity can exceed wasm32's address space. Saturation
+        // preserves comparisons with every allocatable history. For malformed
+        // input use a zero receipt capacity, which the domain rejects on all hosts.
         let capacity = |key: &str| {
             v[key]
                 .as_u64()
-                .and_then(|n| usize::try_from(n).ok())
-                .unwrap_or(usize::MAX)
+                .filter(|n| *n <= (1u64 << 53) - 1)
+                .map(|n| usize::try_from(n).unwrap_or(usize::MAX))
         };
-        Ok(Self {
-            max_transactions: capacity("maxTransactions"),
-            max_receipts: capacity("maxReceipts"),
-        })
+        Ok(
+            match (capacity("maxTransactions"), capacity("maxReceipts")) {
+                (Some(max_transactions), Some(max_receipts)) => Self {
+                    max_transactions,
+                    max_receipts,
+                },
+                _ => Self {
+                    max_transactions: 0,
+                    max_receipts: 0,
+                },
+            },
+        )
     }
     fn write(&self) -> Value {
         json!({"maxTransactions":self.max_transactions,"maxReceipts":self.max_receipts})

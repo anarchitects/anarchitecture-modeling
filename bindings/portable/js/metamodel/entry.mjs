@@ -1,9 +1,9 @@
 import * as output from './results.mjs';
 import { invokeData } from './arguments.mjs';
 import { inspectEncoding } from './codec-input.mjs';
-import { loadAddon } from './loader.mjs';
+import { loadBackend } from './loader.mjs';
 
-const addon = loadAddon('modeling-metamodel');
+const backend = loadBackend('modeling-metamodel');
 export const {
   defaultsOperator: DEFAULTS_OPERATOR,
   memberGroupOperator: MEMBER_GROUP_OPERATOR,
@@ -17,14 +17,14 @@ export const {
   authoringEnvelopeFormat: AUTHORING_ENVELOPE_FORMAT,
   authoringEnvelopeVersion: AUTHORING_ENVELOPE_VERSION,
   authoringPolicyContractVersion: AUTHORING_POLICY_CONTRACT_VERSION,
-} = addon.contracts();
+} = backend.contracts();
 
 Object.freeze(DOCUMENT_CODEC_LIMITS);
 
-export const { packReference } = addon;
+export const { packReference } = backend;
 
 export function resolveModelingPack(packs, profile) {
-  const { count, index } = addon.matchDescriptor(packs, profile);
+  const { count, index } = backend.matchDescriptor(packs, profile);
   if (count !== 1) {
     throw new Error(
       `Expected one modeling pack for ${profile.id}@${profile.version}; found ${count}.`,
@@ -82,7 +82,7 @@ export function composeModelingProfile(profile, registry) {
         }),
       };
     });
-  const result = invokeData(addon.composeModelingProfile, [
+  const result = invokeData(backend.composeModelingProfile, [
     profile,
     packs,
     recursive,
@@ -105,7 +105,9 @@ export function composeModelingProfile(profile, registry) {
   return result;
 }
 export function resolveTypeDefinition(composition, type) {
-  const result = invokeData(addon.resolveTypeDefinition, [[composition, type]]);
+  const result = invokeData(backend.resolveTypeDefinition, [
+    [composition, type],
+  ]);
   if (result.ok && composition.packs.every((p) => !p.additiveProfile)) {
     const owner = composition.packs.find(
       (p) =>
@@ -123,7 +125,7 @@ export function inspectExtensionSupport(envelope, composition) {
   const pin = (p) => [p.id, p.version, p.contractVersion];
   const version = (p) => [p.id, p.version];
   const owner = pin(envelope.pack);
-  const supported = addon.extensionRegistered(
+  const supported = backend.extensionRegistered(
     owner,
     version(envelope.extension),
     composition.packs.map((p) => ({
@@ -141,18 +143,18 @@ export function inspectExtensionSupport(envelope, composition) {
 }
 export function assessDocument(checkpoint, context) {
   return output.assessment(
-    invokeData(addon.assessDocument, [[checkpoint, context]]),
+    invokeData(backend.assessDocument, [[checkpoint, context]]),
     checkpoint.snapshot,
   );
 }
 export function openDocumentSession(checkpoint) {
-  return { checkpoint, history: addon.emptyHistory() };
+  return { checkpoint, history: backend.emptyHistory() };
 }
 export function pruneDocumentHistory(session, keepUndo = 0) {
   if (!Number.isSafeInteger(keepUndo) || keepUndo < 0) {
     throw new RangeError('keepUndo must be a nonnegative safe integer.');
   }
-  const keep = addon.prunedUndoLength(session.history.undo.length, keepUndo);
+  const keep = backend.prunedUndoLength(session.history.undo.length, keepUndo);
   return {
     checkpoint: session.checkpoint,
     history: { undo: keep ? session.history.undo.slice(-keep) : [], redo: [] },
@@ -160,7 +162,7 @@ export function pruneDocumentHistory(session, keepUndo = 0) {
 }
 export function inspectDocumentReversal(session, direction, id) {
   return output.reversal(
-    invokeData(addon.inspectDocumentReversal, [[session, direction, id]]),
+    invokeData(backend.inspectDocumentReversal, [[session, direction, id]]),
   );
 }
 function optional(args, value) {
@@ -168,7 +170,7 @@ function optional(args, value) {
 }
 export function prepareSessionCommand(session, command, context, policy) {
   return output.prepared(
-    invokeData(addon.prepareSessionCommand, [
+    invokeData(backend.prepareSessionCommand, [
       optional([session, command, context], policy),
     ]),
     session.checkpoint,
@@ -176,12 +178,12 @@ export function prepareSessionCommand(session, command, context, policy) {
 }
 export function compareDocumentSnapshots(...args) {
   return output.comparison(
-    invokeData(addon.compareDocumentSnapshots, [args], { comparison: true }),
+    invokeData(backend.compareDocumentSnapshots, [args], { comparison: true }),
   );
 }
 export function prepareAuthoringImport(checkpoint, command, context, policy) {
   return output.prepared(
-    invokeData(addon.prepareAuthoringImport, [
+    invokeData(backend.prepareAuthoringImport, [
       optional([checkpoint, command, context], policy),
     ]),
     checkpoint,
@@ -189,7 +191,7 @@ export function prepareAuthoringImport(checkpoint, command, context, policy) {
 }
 export function prepareAuthoringCommand(session, command, context, policy) {
   return output.prepared(
-    invokeData(addon.prepareAuthoringCommand, [
+    invokeData(backend.prepareAuthoringCommand, [
       optional([session, command, context], policy),
     ]),
     session.checkpoint.document,
@@ -197,7 +199,7 @@ export function prepareAuthoringCommand(session, command, context, policy) {
 }
 export function assessAuthoringCheckpoint(checkpoint, context) {
   return output.assessment(
-    invokeData(addon.assessAuthoringCheckpoint, [[checkpoint, context]]),
+    invokeData(backend.assessAuthoringCheckpoint, [[checkpoint, context]]),
     checkpoint.document.snapshot,
   );
 }
@@ -250,7 +252,7 @@ export function encodeDocument(checkpoint, context, limits) {
     limits,
     DOCUMENT_ENVELOPE_FORMAT,
     DOCUMENT_ENVELOPE_VERSION,
-    addon.encodeDocument,
+    backend.encodeDocument,
   );
 }
 export function encodeAuthoringDocument(checkpoint, context, limits) {
@@ -260,7 +262,7 @@ export function encodeAuthoringDocument(checkpoint, context, limits) {
     limits,
     AUTHORING_ENVELOPE_FORMAT,
     AUTHORING_ENVELOPE_VERSION,
-    addon.encodeAuthoringDocument,
+    backend.encodeAuthoringDocument,
   );
 }
 function decode(source, context, overrides, call, oversized) {
@@ -281,7 +283,7 @@ export function decodeDocument(source, context, limits) {
     source,
     context,
     limits,
-    addon.decodeDocument,
+    backend.decodeDocument,
     'Document byte length exceeds the configured limit.',
   );
 }
@@ -290,18 +292,18 @@ export function decodeAuthoringDocument(source, context, limits) {
     source,
     context,
     limits,
-    addon.decodeAuthoringDocument,
+    backend.decodeAuthoringDocument,
     'Authoring document exceeds the byte limit.',
   );
 }
 
 export function historyDiagnostics(session) {
-  return invokeData(addon.historyDiagnostics, [session]);
+  return invokeData(backend.historyDiagnostics, [session]);
 }
 export function externalReferenceProperty(id, required) {
-  return { ...addon.externalReferenceProperty(id, required), id };
+  return { ...backend.externalReferenceProperty(id, required), id };
 }
-export const { generatedMemberIdentity } = addon;
+export const { generatedMemberIdentity } = backend;
 export function validateOccurrenceNotation(input) {
   return renderNotation(input, false);
 }
@@ -309,14 +311,14 @@ export function resolveOccurrenceNotation(input) {
   return renderNotation(input, true);
 }
 export function inspectDocumentDeletion(snapshot, edit) {
-  return invokeData(addon.inspectDocumentDeletion, [snapshot, edit]);
+  return invokeData(backend.inspectDocumentDeletion, [snapshot, edit]);
 }
 export function reviewDeletion(snapshot, edits, reviews) {
-  return invokeData(addon.reviewDeletion, [snapshot, edits, reviews]);
+  return invokeData(backend.reviewDeletion, [snapshot, edits, reviews]);
 }
 export function prepareSemanticCommand(checkpoint, command, context) {
   return output.prepared(
-    invokeData(addon.prepareDocumentEdits, [
+    invokeData(backend.prepareDocumentEdits, [
       checkpoint,
       command,
       context,
@@ -327,7 +329,7 @@ export function prepareSemanticCommand(checkpoint, command, context) {
 }
 export function prepareViewCommand(checkpoint, command, context) {
   return output.prepared(
-    invokeData(addon.prepareDocumentEdits, [
+    invokeData(backend.prepareDocumentEdits, [
       checkpoint,
       command,
       context,
@@ -338,13 +340,13 @@ export function prepareViewCommand(checkpoint, command, context) {
 }
 
 export function validateModel(input) {
-  return invokeData(addon.validateModel, [input]);
+  return invokeData(backend.validateModel, [input]);
 }
 export function proposeDefaultPlan(input) {
-  return output.defaultPlan(invokeData(addon.proposeDefaultPlan, [input]));
+  return output.defaultPlan(invokeData(backend.proposeDefaultPlan, [input]));
 }
 export function applyChangePlan(state, plan, context) {
-  const result = invokeData(addon.applyChangePlan, [state, plan, context]);
+  const result = invokeData(backend.applyChangePlan, [state, plan, context]);
   return output.applied(result, state, plan);
 }
 
@@ -353,7 +355,7 @@ function renderNotation(input, resolve) {
     input.occurrence.kind === 'element-occurrence' ? 'elements' : 'connectors'
   ].find((o) => o.id === input.occurrence.id);
   return output.notation(
-    invokeData(addon.occurrenceNotation, [input, resolve]),
+    invokeData(backend.occurrenceNotation, [input, resolve]),
     input.notation,
     occurrence,
   );

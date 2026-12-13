@@ -1,4 +1,4 @@
-// Adapt rich JS inputs before handing data to Node-API. Each call owns its
+// Adapt rich JS inputs before handing data to Rust. Each call owns its
 // reference table so envelopes never escape their originating invocation.
 export function invokeData(operation, args, { comparison = false } = {}) {
   const envelopes = [];

@@ -131,9 +131,9 @@ for (const value of [-0, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
   );
   assert.equal(rejected.diagnostics[0].code, 'codec.number');
 }
-const { loadAddon } = await import('./loader.mjs');
+const { loadBackend } = await import('./loader.mjs');
 assert.throws(
-  () => loadAddon('missing-modeling-proof'),
+  () => loadBackend('missing-modeling-proof'),
   (error) =>
     error.message.includes(expected) &&
     error.cause?.code === 'MODULE_NOT_FOUND',
