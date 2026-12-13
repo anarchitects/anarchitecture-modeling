@@ -38,10 +38,21 @@ fn reports_each_manifest_case_once_and_marks_partial_coverage() {
     }
     assert_eq!(expected, seen);
     for (suite, id) in &expected {
-        if !matches!(
-            suite.as_str(),
-            "identity-and-extensions.json" | "external-evidence.json"
-        ) {
+        let required = match suite.as_str() {
+            "identity-and-extensions.json" | "external-evidence.json" => true,
+            "sessions-and-admission.json" => matches!(
+                id.as_str(),
+                "open"
+                    | "atomic-rejection"
+                    | "apply"
+                    | "stale"
+                    | "id-conflict"
+                    | "undo"
+                    | "strict-missing-field"
+            ),
+            _ => false,
+        };
+        if !required {
             continue;
         }
         assert!(

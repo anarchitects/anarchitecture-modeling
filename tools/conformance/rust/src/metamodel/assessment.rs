@@ -137,12 +137,6 @@ fn notation_result(result: &Result<ResolvedNotation, Vec<NotationDiagnostic>>) -
         }
     }
 }
-fn array<'a>(v: &'a Value, key: &str) -> Read<&'a Vec<Value>> {
-    v[key]
-        .as_array()
-        .ok_or_else(|| Problem::Invalid(format!("expected array for {key}")))
-}
-
 // The dimensional proof constructs a type by spreading a TypeReference.
 // The enclosing manifest already carries that owner. Accept only the identical pin.
 fn assessment_registry(input: &Value) -> Read<Vec<PackDefinition>> {
@@ -164,71 +158,51 @@ fn assessment_registry(input: &Value) -> Read<Vec<PackDefinition>> {
     read_argument(&registry)
 }
 
-fn history(checkpoint: &Value) -> Read<AssessmentHistory> {
-    let raw = &checkpoint["snapshot"];
-    if !array(raw, "applied")?.is_empty() || !array(raw, "baselines")?.is_empty() {
-        return Err(Problem::Unavailable(
-            "generated metadata requires lifecycle replay".into(),
-        ));
-    }
-    let mut history = AssessmentHistory::default();
-    for receipt in array(checkpoint, "commands")? {
-        let command = &receipt["command"];
-        if command["kind"] != "edit"
-            || receipt.get("inverse").is_some()
-            || receipt.get("execution").is_some()
-        {
-            return Err(Problem::Unavailable(
-                "coordinated command evidence requires lifecycle replay".into(),
-            ));
-        }
-        let header = ReceiptHeader {
-            id: String::read(&command["id"])?,
-            actor: String::read(&command["actor"])?,
-            model_id: ModelId::read(&command["modelId"])?,
-            source_id: String::read(&command["source"]["id"])?,
-            source_revision: String::read(&command["source"]["revision"])?,
-            before_revision: ModelRevision::read(&receipt["beforeRevision"])?,
-            after_revision: ModelRevision::read(&receipt["afterRevision"])?,
-            expected_revision: ModelRevision::read(&command["expectedRevision"])?,
-            next_revision: ModelRevision::read(&command["nextRevision"])?,
-        };
-        history
-            .commands
-            .push(AssessmentReceipt::AuthoredEdit(header));
-    }
-    Ok(history)
+pub(super) struct Context {
+    packs: Vec<PackDefinition>,
+    rules: Vec<RuleRegistration>,
+    notations: Vec<NotationDefinition>,
+    theme: HostTheme,
+    pub evidence: Option<ExternalEvidence>,
 }
-
+impl Context {
+    pub fn read(context: &Value) -> Read<Self> {
+        let packs = assessment_registry(&context["packs"])?;
+        let rules: Vec<_> = read_argument(&context["validationRules"])?;
+        let notations: Vec<_> = read_argument(&context["notations"])?;
+        let theme = read_argument(&context["theme"])?;
+        Ok(Self {
+            packs,
+            rules,
+            notations,
+            theme,
+            evidence: context
+                .get("externalEvidence")
+                .map(super::wire::read_evidence),
+        })
+    }
+    pub fn assessment(&self) -> AssessmentContext<'_> {
+        AssessmentContext {
+            packs: &self.packs,
+            validation_rules: &self.rules,
+            notations: &self.notations,
+            theme: &self.theme,
+        }
+    }
+}
 pub(crate) fn assess(args: &[Value]) -> Read<Outcome> {
     let [checkpoint, context] = args else {
-        return Err(Problem::Invalid(
-            "expected a checkpoint and assessment context".into(),
-        ));
+        return Err(Problem::Invalid("expected checkpoint and context".into()));
     };
-    let raw = &checkpoint["snapshot"];
-    let mut snapshot = raw
-        .as_object()
-        .cloned()
-        .ok_or_else(|| Problem::Invalid("expected a document snapshot".into()))?;
-    let history = history(checkpoint)?;
-    snapshot.remove("applied");
-    snapshot.remove("baselines");
-    let snapshot: DocumentSnapshot<Value> = read_argument(&Value::Object(snapshot))?;
-    let packs = assessment_registry(&context["packs"])?;
-    let rules: Vec<_> = read_argument(&context["validationRules"])?;
-    let notations: Vec<_> = read_argument(&context["notations"])?;
-    let theme = read_argument(&context["theme"])?;
-    let ctx = AssessmentContext {
-        packs: &packs,
-        validation_rules: &rules,
-        notations: &notations,
-        theme: &theme,
-    };
-    let evidence = context
-        .get("externalEvidence")
-        .map(super::wire::read_evidence);
-    let checked = assess_document_with_evidence(&snapshot, &history, &ctx, evidence.as_ref());
+    let cp: DocumentCheckpoint<Value> = read_argument(checkpoint)?;
+    let ctx = Context::read(context)?;
+    let checked = assess_session_checkpoint(&cp, &ctx.assessment(), ctx.evidence.as_ref());
+    Ok(Outcome::Returned(render(
+        checked.into(),
+        &cp.snapshot.extensions,
+    )))
+}
+pub(super) fn render(checked: EditAssessment, envelopes: &[ExtensionEnvelope<Value>]) -> Value {
     let diagnostics: Vec<_> = checked.diagnostics.iter().map(|d| {
         let section = match d.location.section {
             DocumentSection::Constraints => "constraints",
@@ -244,11 +218,28 @@ pub(crate) fn assess(args: &[Value]) -> Read<Outcome> {
     let notation: Vec<_> = checked
         .notation
         .iter()
-        .map(|n| json!({"binding":n.binding.write(),"result":notation_result(&n.result)}))
+        .map(|(b, n)| json!({"binding":b.write(),"result":notation_result(n)}))
         .collect();
     let views: Vec<_> = checked.views.iter().map(view_error).collect();
-    Ok(Outcome::Returned(json!({
-        "status":status(checked.status),"semantics":semantics(&checked.semantics),"views":views,"notation":notation,"diagnostics":diagnostics,
+    let semantic = ModelValidationResult {
+        status: checked.semantic_status,
+        structure: checked.structure,
+        semantics: checked.semantics,
+        diagnostics: checked.semantic_diagnostics,
+        external_references: checked.external_references,
+        extensions: checked
+            .extensions
+            .into_iter()
+            .zip(envelopes)
+            .map(|(status, envelope)| ExtensionSupport {
+                status,
+                envelope,
+                semantic_validation: SemanticValidation::NotPerformed,
+            })
+            .collect(),
+    };
+    json!({
+        "status":status(checked.status),"semantics":semantics(&semantic),"views":views,"notation":notation,"diagnostics":diagnostics,
         "lifecycle":match checked.lifecycle{LifecycleStatus::Valid=>"valid",LifecycleStatus::Invalid=>"invalid",LifecycleStatus::NotChecked=>"not-checked"}
-    })))
+    })
 }

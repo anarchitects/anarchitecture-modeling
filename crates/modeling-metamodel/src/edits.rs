@@ -6,6 +6,8 @@ use modeling_core::*;
 
 mod deletion;
 mod prepare;
+mod session;
+pub use session::*;
 mod stage;
 mod view;
 pub use deletion::{DeletionCoverage, DeletionImpact, inspect_document_deletion};
@@ -355,9 +357,9 @@ pub struct EditReceipt {
     pub inverse: Option<Vec<DocumentEdit>>,
 }
 #[derive(Clone, Debug, PartialEq)]
-pub struct EditCheckpoint<T> {
+pub struct EditCheckpoint<T, R = EditReceipt> {
     pub snapshot: DocumentSnapshot<T>,
-    pub commands: Vec<EditReceipt>,
+    pub commands: Vec<R>,
     pub applied: Vec<AppliedChangeRecord>,
     pub baselines: Vec<GeneratedBaseline>,
 }
