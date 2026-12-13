@@ -10,6 +10,10 @@
   ],
   "implicitDependencies": ["rust-modeling-core"],
   "targets": {
+    "cargo-package-candidates": {
+      "command": "python3 tools/cargo/stage-candidates.py",
+      "cache": false
+    },
     "cargo-build": {
       "command": "sh tools/cargo/native.sh build modeling-metamodel dev"
     },

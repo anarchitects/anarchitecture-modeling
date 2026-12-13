@@ -1,0 +1,307 @@
+"""Pack twice from the same Git commit, verify both local registries, and retain one."""
+import argparse
+import difflib
+import errno
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import tarfile
+import tempfile
+import tomllib
+
+ROOT = Path(__file__).resolve().parents[2]
+CORE = "modeling-core"
+META = "modeling-metamodel"
+INDEX = "file:///modeling-candidate-index"
+REPOSITORY = "https://github.com/anarchitects/anarchitecture-modeling"
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def same(label, actual, expected):
+    if actual != expected:
+        raise ValueError(f"{label}: expected {expected!r}, got {actual!r}")
+
+
+def compare_output(expected, actual):
+    # Check each directory before reading any files. An accidentally selected
+    # output directory may contain unrelated data or symlinks.
+    same(
+        f"{actual} entries",
+        sorted(p.name for p in actual.iterdir()),
+        sorted(p.name for p in expected.iterdir()),
+    )
+    for entry in expected.iterdir():
+        other = actual / entry.name
+        if other.is_symlink() or entry.is_dir() != other.is_dir():
+            raise ValueError(f"Unexpected output member: {other}")
+        if entry.is_dir():
+            compare_output(entry, other)
+        else:
+            if not other.is_file():
+                raise ValueError(f"Expected regular file: {other}")
+            same(str(other), digest(other.read_bytes()), digest(entry.read_bytes()))
+
+
+def run(*args, cwd, env=None):
+    return subprocess.check_output(args, cwd=cwd, env=env, text=True).strip()
+
+
+def stage_manifests(source, revision, versions):
+    changes = []
+    for path in ["Cargo.toml", f"crates/{CORE}/Cargo.toml", f"crates/{META}/Cargo.toml"]:
+        manifest = source / path
+        original = manifest.read_text()
+        if path == "Cargo.toml":
+            old, new = "publish = false", 'publish = ["candidate"]'
+        else:
+            crate = manifest.parent
+            description = {
+                CORE: "Core modeling identities, values and structural validation.",
+                META: "Modeling profiles, semantic validation and document operations.",
+            }[crate.name]
+            old = "[package]\n"
+            new = (
+                f'{old}description = "{description}"\nrepository = "{REPOSITORY}"\n'
+                'readme = "README.md"\nautotests = false\nautoexamples = false\ninclude = ["/src/**/*.rs", "/LICENSE", "/NOTICE", "/README.md"]\n'
+            )
+            for name in ("LICENSE", "NOTICE"):
+                shutil.copyfile(source / name, crate / name)
+            (crate / "README.md").write_text(
+                f"# {crate.name}\n\n{description}\n\nUnpublished Cargo candidate from "
+                f"[Modeling Foundation]({REPOSITORY}/tree/{revision}/crates/{crate.name}). "
+                "See LICENSE and NOTICE.\n"
+            )
+        same(f"{path} staging anchor count", original.count(old), 1)
+        staged = original.replace(old, new)
+        if path == f"crates/{META}/Cargo.toml":
+            old = 'modeling-core = { path = "../modeling-core" }'
+            same("local core requirement count", staged.count(old), 1)
+            staged = staged.replace(
+                old,
+                'modeling-core = { path = "../modeling-core", '
+                f'version = "={versions[CORE]}", registry = "candidate" }}',
+            )
+        manifest.write_text(staged)
+        changes.extend(
+            difflib.unified_diff(
+                original.splitlines(True),
+                staged.splitlines(True),
+                fromfile="source/" + path,
+                tofile="staged/" + path,
+            )
+        )
+    return "".join(changes)
+
+
+def verify_archive(crate, registry, versions, core_digest):
+    name = crate.name
+    stem = f"{name}-{versions[name]}"
+    packed = registry / (stem + ".crate")
+    checksum = digest(packed.read_bytes())
+    # Check every source member against the clean export; Cargo generates only
+    # the normalized manifest and lock, and renames the staged manifest to .orig.
+    expected = {
+        p.relative_to(crate).as_posix(): p.read_bytes() for p in (crate / "src").rglob("*.rs")
+    }
+    for filename in ("LICENSE", "NOTICE", "README.md"):
+        expected[filename] = (crate / filename).read_bytes()
+    expected["Cargo.toml.orig"] = (crate / "Cargo.toml").read_bytes()
+    with tarfile.open(packed, "r:gz") as archive:
+        members = archive.getmembers()
+        same(
+            stem + " members",
+            sorted(m.name for m in members),
+            sorted(f"{stem}/{key}" for key in [*expected, "Cargo.toml", "Cargo.lock"]),
+        )
+        if any(not m.isfile() for m in members):
+            raise ValueError(f"{stem} contains a non-file member")
+        contents = {m.name.removeprefix(stem + "/"): archive.extractfile(m).read() for m in members}
+    for path, data in expected.items():
+        same(f"{stem}/{path}", digest(contents[path]), digest(data))
+    manifest = tomllib.loads(contents["Cargo.toml"].decode())
+    package = manifest["package"]
+    for field, value in {
+        "name": name,
+        "version": versions[name],
+        "publish": ["candidate"],
+        "license": "Apache-2.0",
+        "readme": "README.md",
+        "repository": REPOSITORY,
+    }.items():
+        same(f"{stem} {field}", package[field], value)
+    deps = (
+        {CORE: {"version": "=" + versions[CORE], "registry-index": INDEX}} if name == META else {}
+    )
+    same(stem + " normalized dependencies", manifest.get("dependencies", {}), deps)
+    lock = tomllib.loads(contents["Cargo.lock"].decode())
+    locked = [{"name": name, "version": versions[name]}]
+    if name == META:
+        locked[0]["dependencies"] = [CORE]
+        locked.insert(
+            0,
+            {
+                "name": CORE,
+                "version": versions[CORE],
+                "source": "registry+" + INDEX,
+                "checksum": core_digest,
+            },
+        )
+    same(stem + " archived lock", lock["package"], locked)
+    entry = json.loads((registry / "index/mo/de" / name).read_bytes())
+    same(
+        stem + " index identity",
+        (entry["name"], entry["vers"], entry["cksum"]),
+        (name, versions[name], checksum),
+    )
+    same(
+        stem + " index requirements",
+        [(d["name"], d["req"], d["registry"]) for d in entry["deps"]],
+        [(CORE, "=" + versions[CORE], None)] if name == META else [],
+    )
+    return {
+        "version": versions[name],
+        "sha256": checksum,
+        "members": {path: digest(data) for path, data in sorted(contents.items())},
+    }
+
+
+def build(work, revision, epoch, rust_bin, evidence):
+    source = work / "source"
+    source.mkdir(parents=True)
+    inputs = [
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        ".cargo",
+        "LICENSE",
+        "NOTICE",
+        "crates",
+    ]
+    with tempfile.TemporaryFile() as output:
+        subprocess.run(["git", "archive", revision, *inputs], cwd=ROOT, stdout=output, check=True)
+        output.seek(0)
+        with tarfile.open(fileobj=output) as archive:
+            archive.extractall(source, filter="data")
+    env = {
+        "HOME": str(work),
+        "CARGO_HOME": str(work / "cargo-home"),
+        "PATH": os.pathsep.join([str(rust_bin), "/usr/bin", "/bin"]),
+        "CARGO_NET_OFFLINE": "true",
+        "CARGO_REGISTRIES_CANDIDATE_INDEX": INDEX,
+        "SOURCE_DATE_EPOCH": epoch,
+    }
+    pin = tomllib.loads((source / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
+    tools = {name: run(name, "-vV", cwd=source, env=env) for name in ("cargo", "rustc")}
+    for name, info in tools.items():
+        if f"release: {pin}" not in info.splitlines():
+            raise ValueError(f"{name} must match {pin}")
+    tools["cc"] = run("cc", "--version", cwd=source, env=env)
+    tools["hostOS"] = platform.platform()
+    if platform.system() == "Darwin":
+        tools["macosSDK"] = run("xcrun", "--show-sdk-version", cwd=source, env=env)
+    metadata = json.loads(
+        run("cargo", "metadata", "--frozen", "--format-version", "1", cwd=source, env=env)
+    )
+    versions = {p["name"]: p["version"] for p in metadata["packages"]}
+    same("source package set", sorted(versions), [CORE, META])
+    lock = (source / "Cargo.lock").read_bytes()
+    patch = stage_manifests(source, revision, versions)
+    run(
+        "cargo",
+        "package",
+        "--workspace",
+        "--registry",
+        "candidate",
+        "--frozen",
+        cwd=source,
+        env=env,
+    )
+    same("workspace lock after packaging", (source / "Cargo.lock").read_bytes(), lock)
+
+    package_dir = source / "target/package"
+    registry = package_dir / "tmp-registry"
+    packages = {}
+    for name in (CORE, META):
+        info = verify_archive(
+            source / "crates" / name, registry, versions, packages.get(CORE, {}).get("sha256")
+        )
+        same(
+            name + " exported Cargo archive",
+            digest((package_dir / f"{name}-{versions[name]}.crate").read_bytes()),
+            info["sha256"],
+        )
+        packages[name] = info
+    # Cargo also keeps an advisory .cargo-lock here. Retain only registry data.
+    files = {f.relative_to(registry).as_posix() for f in registry.rglob("*") if f.is_file()}
+    files.discard(".cargo-lock")
+    same(
+        "registry inventory",
+        sorted(files),
+        sorted(
+            [f"{n}-{v}.crate" for n, v in versions.items()] + ["index/mo/de/" + n for n in versions]
+        ),
+    )
+    shutil.copytree(registry, evidence / "registry", ignore=shutil.ignore_patterns(".cargo-lock"))
+    (evidence / "Cargo.lock").write_bytes(lock)
+    (evidence / "staging.patch").write_text(patch)
+    report = {
+        "sourceRevision": revision,
+        "sourceDateEpoch": int(epoch),
+        "toolchain": tools,
+        "workspaceLockSha256": digest(lock),
+        "packagingScriptSha256": digest(Path(__file__).read_bytes()),
+        "packages": packages,
+    }
+    (evidence / "evidence.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--revision", default="HEAD")
+    parser.add_argument(
+        "--rust-bin", type=Path, help="directory with real pinned rustc and cargo binaries"
+    )
+    parser.add_argument(
+        "--output", type=Path, help="destination for the verified registry and evidence"
+    )
+    args = parser.parse_args()
+    revision = run(
+        "git", "rev-parse", "--verify", "--end-of-options", args.revision + "^{commit}", cwd=ROOT
+    )
+    epoch = run("git", "show", "-s", "--format=%ct", revision, cwd=ROOT)
+    rust_bin = args.rust_bin or Path(run("rustc", "--print", "sysroot", cwd=ROOT)) / "bin"
+    rust_bin = rust_bin.resolve(strict=True)
+    for name in ("cargo", "rustc"):
+        if not (rust_bin / name).is_file() or not os.access(rust_bin / name, os.X_OK):
+            parser.error(f"Missing executable {rust_bin / name}")
+    dest = (args.output or ROOT / "dist/crate-candidates" / revision).resolve()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="modeling-crates-") as temp:
+        scratch = Path(temp).resolve()
+        if scratch.is_relative_to(ROOT):
+            raise ValueError("Select a TMPDIR outside the checkout")
+        # Rename only after both runs verify, so a failed run cannot expose a partial pair.
+        with tempfile.TemporaryDirectory(dir=dest.parent) as staging:
+            first = Path(staging) / "verified"
+            second = scratch / "repeat"
+            for label, evidence in [("first", first), ("second", second)]:
+                build(scratch / label, revision, epoch, rust_bin, evidence)
+            compare_output(first, second)
+            try:
+                first.rename(dest)
+            except OSError as error:
+                if error.errno not in (errno.ENOTEMPTY, errno.EEXIST) or not dest.is_dir():
+                    raise
+                compare_output(first, dest)
+    print(f"Verified two identical builds. Candidate registry and evidence: {dest}")
+
+
+if __name__ == "__main__":
+    main()
