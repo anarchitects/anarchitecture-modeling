@@ -24,6 +24,7 @@ type Adapter = fn(&[Value]) -> Result<Outcome, Problem>;
 // The same table drives dispatch and --capabilities. Borrowed arguments cannot
 // be mutated by a crate adapter.
 pub const OPERATIONS: &[(&str, Adapter)] = &[
+    ("assessDocument", crate::metamodel::assess),
     ("composeModelingProfile", crate::metamodel::compose),
     ("resolveTypeDefinition", crate::metamodel::resolve),
     ("inspectExtensionSupport", crate::metamodel::extension),

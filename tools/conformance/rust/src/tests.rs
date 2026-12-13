@@ -127,3 +127,84 @@ fn a_declared_error_must_match_both_name_and_message() {
     let missing = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
     assert!(run(&missing, false).is_err());
 }
+
+#[test]
+fn assessment_preserves_opaque_extensions_and_reports_incomplete_evidence() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/conformance/v1");
+    let scope = Scope::from_inputs(fixture::read(&dir, "inputs.json").unwrap()).unwrap();
+    let data = |name: &str| {
+        scope
+            .resolve(&json!({"$ref":format!("/data/{name}")}))
+            .unwrap()
+    };
+    let context = data("context");
+    let assess =
+        |checkpoint: Value| match metamodel::assess(&[checkpoint, context.clone()]).unwrap() {
+            operations::Outcome::Returned(value) => value,
+            _ => panic!("assessment must return a domain result"),
+        };
+    let mut cp = data("checkpoint");
+    assert_eq!(assess(cp.clone())["status"], "valid");
+    cp["snapshot"]["extensions"] = json!([data("extension")]);
+    let partial = assess(cp);
+    assert_eq!(partial["status"], "unsupported");
+    assert_eq!(
+        partial["semantics"]["extensions"][0],
+        json!({
+            "envelope":data("extension"),"status":"supported","semanticValidation":"not-performed"
+        })
+    );
+    let mut external = data("externalCheckpoint");
+    let unavailable = assess(external.clone());
+    assert_eq!(
+        unavailable["semantics"]["externalReferences"][0]["reason"],
+        "missing-context"
+    );
+    external["snapshot"]["model"]["elements"][0]["properties"]["sample:asset"]["fields"]["ref:id"]
+        ["value"] = json!("");
+    let invalid = assess(external);
+    assert_eq!(invalid["status"], "invalid");
+    assert_eq!(
+        invalid["semantics"]["externalReferences"][0]["field"],
+        "ref:id"
+    );
+    assert_eq!(
+        invalid["semantics"]["diagnostics"][0]["location"]["path"],
+        json!([
+            "model",
+            "elements",
+            0,
+            "properties",
+            "sample:asset",
+            "fields",
+            "ref:id"
+        ])
+    );
+}
+
+#[test]
+fn assessment_preserves_property_diagnostic_order_and_rejects_lost_pins() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/conformance/v1");
+    let scope = Scope::from_inputs(fixture::read(&dir, "inputs.json").unwrap()).unwrap();
+    let mut cp = scope.resolve(&json!({"$ref":"/data/checkpoint"})).unwrap();
+    let mut ctx = scope.resolve(&json!({"$ref":"/data/context"})).unwrap();
+    let properties = &mut cp["snapshot"]["model"]["elements"][0]["properties"];
+    properties["extra:z"] = json!({"kind":"scalar","value":true});
+    properties["extra:a"] = json!({"kind":"scalar","value":true});
+    let pin = scope.resolve(&json!({"$ref":"/data/pin"})).unwrap();
+    ctx["packs"][0]["types"][0]["pack"] = pin;
+    let operations::Outcome::Returned(report) =
+        metamodel::assess(&[cp.clone(), ctx.clone()]).unwrap()
+    else {
+        panic!("expected assessment")
+    };
+    let diagnostics = report["semantics"]["diagnostics"].as_array().unwrap();
+    assert_eq!(diagnostics.len(), 2);
+    assert_eq!(diagnostics[0]["location"]["path"][4], "extra:z");
+    assert_eq!(diagnostics[1]["location"]["path"][4], "extra:a");
+    ctx["packs"][0]["types"][0]["pack"]["version"] = json!("different");
+    assert!(matches!(
+        metamodel::assess(&[cp, ctx]),
+        Err(Problem::Invalid(_))
+    ));
+}

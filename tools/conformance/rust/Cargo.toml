@@ -12,4 +12,4 @@ resolver = "3"
 modeling-core = { path = "../../../crates/modeling-core" }
 modeling-metamodel = { path = "../../../crates/modeling-metamodel" }
 serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["float_roundtrip"] }
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
