@@ -657,3 +657,6 @@ fn supplied_evidence_verifies_only_this_assessment_and_preserves_the_observation
         ExternalReferenceOutcome::MissingContext
     );
 }
+
+#[path = "assessment/edits.rs"]
+mod edits;

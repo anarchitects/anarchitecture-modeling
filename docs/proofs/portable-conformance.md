@@ -62,6 +62,14 @@ Run `cargo test --frozen -p modeling-metamodel --test change_plans` for the six 
 
 On 13 December 2026 the original change-plan, vault and assertion-provenance suites also passed 40 tests against each pinned TypeScript reference. The 47-case portable manifest has no standalone plan operation. Native session-level apply, undo and replay belong to [#130](https://github.com/anarchitects/anarchitecture-modeling/issues/130). Encoding, reopening and retrying a checkpoint with retained baselines and receipts belong to [#131](https://github.com/anarchitects/anarchitecture-modeling/issues/131). Hosts own actor authentication, audit and durable writes.
 
+### Native semantic and view command preparation
+
+`prepare_semantic_command` and `prepare_view_command` check each guard against the original checkpoint, then assess the complete candidate. A failed second guard reports `command.precondition` at `["edits", 1]` and returns no candidate. An exact retry returns only the prior receipt. Before committing a prepared candidate, the host rechecks the model identity, expected revision and caller authority. [Semantic command proof](semantic-commands.md) · [View command proof](view-commands.md)
+
+Run `cargo test --frozen -p modeling-metamodel --test assessment edits::` for the native regressions. They cover forward references, disjoint and overlapping writes, original constraint slots, view-scoped occurrence identities, connector rewiring, and revision and receipt guards. Deletion tests inspect exact dependent locations, require explicit same-batch cleanup and check that removing a view preserves the semantic model. Opaque extensions make deletion coverage partial and prevent fresh strict edits. [Native command tests](../../crates/modeling-metamodel/tests/assessment/edits.rs)
+
+On 13 December 2026 both pinned TypeScript references passed all 49 semantic and view command proof cases. A local comparison of 129 JSON-representable calls from each run matched 126 native results, including prepared snapshots and receipts, rejected diagnostic codes and paths, and deletion impacts. The Rust edit request type excludes the two undo requests and the negative review index. Session-level undo, redo and coordinated default execution belong to [#130](https://github.com/anarchitects/anarchitecture-modeling/issues/130).
+
 ## Reproduce the two runs
 
 Prepare the isolated source build and registry installation with the shell blocks in the [reference guide](typescript-conformance-reference.md#reproduce-the-observations). Use the same shell so `repo` names the checkout containing these fixtures and `work` names the temporary reference directory. The source checkout must be at the manifest SHA. The registry installation must have the recorded npm lockfile integrities. The guide also verifies tarball bytes and compares both emitted module trees.

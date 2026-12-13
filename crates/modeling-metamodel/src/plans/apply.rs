@@ -139,7 +139,7 @@ fn apply_write(
             reference_path.push("subject".into());
             let errors = validate_model_reference(
                 model,
-                &data::reference(subject),
+                &crate::guards::subject_reference(subject),
                 d.location(reference_path),
                 None,
             );
