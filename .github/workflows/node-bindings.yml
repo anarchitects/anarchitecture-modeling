@@ -53,13 +53,16 @@ jobs:
         run: |
           test "$(uname -m)" = x86_64
           docker build --build-arg MODELING_SOURCE_REVISION --file bindings/node/alpine.Dockerfile --tag modeling-node-proof .
-          docker run --name alpine-proof modeling-node-proof sh -ec '
+          docker run --env CI=true --name alpine-proof modeling-node-proof sh -ec '
             test "$(cat /etc/alpine-release)" = 3.24.4
             apk list --installed musl | grep -E "^musl-1\.2\.6-r[0-9]+ "
-            for addon in dist/node-bindings/modeling-*/*.node; do ldd "$addon"; done
             node bindings/node/check.mjs linux-x64-musl
           '
           docker cp alpine-proof:/work/dist ./dist
+          # Node supplies the addon's N-API symbols. Inspect its ELF dependencies offline.
+          for addon in dist/node-bindings/modeling-*/*.node; do
+            readelf --dynamic "$addon" | grep -F 'Shared library: [libc.musl-x86_64.so.1]'
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: node-addons-alpine-x64
