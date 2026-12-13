@@ -1,0 +1,245 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { parseArgs } from 'node:util';
+
+const {
+  values: { pair, support, lane, safari, report },
+} = parseArgs({
+  options: {
+    pair: { type: 'string', default: 'dist/binding-candidates' },
+    support: { type: 'string', default: 'dist/binding-inputs/support' },
+    lane: { type: 'string' },
+    safari: { type: 'boolean' },
+    report: { type: 'string' },
+  },
+});
+assert.ok(
+  ['darwin-arm64', 'linux-x64-gnu', 'linux-x64-musl'].includes(lane),
+  'Supply an explicit test lane',
+);
+assert.equal(
+  process.platform + '-' + process.arch,
+  lane.split('-').slice(0, 2).join('-'),
+);
+assert.equal(process.version, 'v24.24.0');
+assert.equal(process.versions.napi, '10');
+const glibc = process.report.getReport().header.glibcVersionRuntime;
+if (lane.endsWith('gnu')) assert.equal(glibc, '2.39');
+if (lane.endsWith('musl')) {
+  assert.equal(glibc, undefined);
+  assert.equal(readFileSync('/etc/alpine-release', 'utf8').trim(), '3.24.4');
+}
+const read = (file) => JSON.parse(readFileSync(file));
+const write = (file, v) =>
+  writeFileSync(file, JSON.stringify(v, null, 2) + '\n');
+const sri = (bytes) =>
+  'sha512-' + createHash('sha512').update(bytes).digest('base64');
+const pins = read(new URL('./inputs.json', import.meta.url));
+const receipts = {};
+const packages = ['modeling-core', 'modeling-metamodel'];
+const scratch = realpathSync(
+  mkdtempSync(join(tmpdir(), 'modeling-installed-bindings-')),
+);
+const app = join(scratch, 'consumer'),
+  tooling = join(scratch, 'tooling'),
+  bin = join(scratch, 'bin');
+const npm = realpathSync(
+  execFileSync('which', ['npm'], { encoding: 'utf8' }).trim(),
+);
+const output = resolve(report ?? 'dist/binding-receipts/' + lane + '.json');
+const env = {
+  HOME: scratch,
+  PATH: bin,
+  TMPDIR: scratch,
+  CI: 'true',
+  npm_config_cache: join(scratch, 'cache'),
+  npm_config_userconfig: join(scratch, 'user.npmrc'),
+  npm_config_globalconfig: join(scratch, 'global.npmrc'),
+  npm_config_registry: 'http://127.0.0.1:1',
+  npm_config_offline: 'true',
+  npm_config_audit: 'false',
+  npm_config_fund: 'false',
+  npm_config_engine_strict: 'true',
+  npm_config_ignore_scripts: 'true',
+};
+const node = (args, cwd = app) =>
+  execFileSync(process.execPath, args, { cwd, env, encoding: 'utf8' });
+const install = (cwd, ...files) =>
+  node(
+    [
+      npm,
+      'install',
+      '--offline',
+      '--ignore-scripts',
+      '--no-audit',
+      '--no-fund',
+      ...files,
+    ],
+    cwd,
+  );
+try {
+  assert.ok(
+    !scratch.startsWith(realpathSync('.') + '/'),
+    'Consumer must be outside the workspace',
+  );
+  for (const dir of [app, tooling, bin]) mkdirSync(dir);
+  symlinkSync(process.execPath, join(bin, 'node'));
+  for (const f of [env.npm_config_userconfig, env.npm_config_globalconfig])
+    writeFileSync(f, '');
+  for (const cwd of [app, tooling])
+    write(join(cwd, 'package.json'), { private: true, type: 'module' });
+  const inputs = {};
+  for (const [name, item] of Object.entries(pins.support)) {
+    const bytes = readFileSync(join(support, item.filename));
+    assert.equal(sri(bytes), item.integrity, name);
+    const dest = join(scratch, item.filename);
+    writeFileSync(dest, bytes);
+    inputs[name] = dest;
+  }
+  for (const name of packages) {
+    const receipt = read(join(pair, name, 'assembly.json')),
+      a = receipt.artifact;
+    assert.equal(basename(a.file), a.file);
+    assert.equal(a.manifest.name, '@anarchitects/' + name);
+    const bytes = readFileSync(join(pair, name, a.file));
+    assert.equal(
+      createHash('sha256').update(bytes).digest('hex'),
+      a.sha256,
+      name,
+    );
+    assert.equal(sri(bytes), a.integrity, name);
+    const dest = join(scratch, a.file);
+    writeFileSync(dest, bytes);
+    inputs[name] = dest;
+    receipts[a.manifest.name] = receipt;
+  }
+  assert.equal(new Set(Object.values(receipts).map((r) => r.source)).size, 1);
+  assert.equal(
+    new Set(Object.values(receipts).map((r) => r.nativeRun)).size,
+    1,
+  );
+  if (process.env.MODELING_SOURCE_REVISION) {
+    for (const r of Object.values(receipts)) {
+      assert.equal(r.source, process.env.MODELING_SOURCE_REVISION);
+      assert.equal(r.assembly, 'ci');
+    }
+  }
+  write(join(app, 'pair.json'), receipts);
+  copyFileSync(
+    new URL('./installed.mjs', import.meta.url),
+    join(app, 'proof.mjs'),
+  );
+  install(app, inputs.tslib, inputs['modeling-core']);
+  assert.ok(
+    !existsSync(join(app, 'node_modules/@anarchitects/modeling-metamodel')),
+  );
+  node(['proof.mjs', lane, 'core']);
+  install(app, inputs['modeling-metamodel']);
+  const lock = read(join(app, 'package-lock.json'));
+  for (const [name, receipt] of Object.entries(receipts))
+    assert.equal(
+      lock.packages['node_modules/' + name].integrity,
+      receipt.artifact.integrity,
+    );
+  assert.equal(
+    lock.packages['node_modules/tslib'].integrity,
+    pins.support.tslib.integrity,
+  );
+  assert.deepEqual(Object.keys(lock.packages).sort(), [
+    '',
+    'node_modules/@anarchitects/modeling-core',
+    'node_modules/@anarchitects/modeling-metamodel',
+    'node_modules/tslib',
+  ]);
+  node(['proof.mjs', lane, 'pair']);
+  node(['proof.mjs', lane, 'unsupported']);
+  node([npm, 'ci', '--offline', '--ignore-scripts']);
+  node(['proof.mjs', lane, 'pair']);
+  install(tooling, inputs.typescript);
+  const declarations = packages.flatMap((name, i) => {
+    const pkg = '@anarchitects/' + name;
+    return [
+      `import * as root${i} from '${pkg}';`,
+      `import * as native${i} from '${pkg}/native';`,
+      `import * as wasm${i} from '${pkg}/wasm';`,
+      `const nativeAPI${i}:typeof root${i} = native${i};`,
+      `const wasmAPI${i}:typeof root${i} = wasm${i};`,
+      `const init${i}:Promise<void> = wasm${i}.init();`,
+    ];
+  });
+  writeFileSync(join(app, 'consumer.mts'), declarations.join('\n'));
+  for (const [module, resolution] of [
+    ['Node16', 'Node16'],
+    ['NodeNext', 'NodeNext'],
+    ['ESNext', 'Bundler'],
+  ]) {
+    node([
+      join(tooling, 'node_modules/typescript/bin/tsc'),
+      '--ignoreConfig',
+      '--strict',
+      '--noEmit',
+      '--target',
+      'ES2022',
+      '--module',
+      module,
+      '--moduleResolution',
+      resolution,
+      'consumer.mts',
+    ]);
+  }
+  const { source, assembly, nativeRun } = Object.values(receipts)[0];
+  const result = {
+    source,
+    assembly,
+    nativeRun,
+    lane,
+    node: process.version,
+    npm: node([npm, '--version']).trim(),
+    system: execFileSync('uname', ['-mrs'], { encoding: 'utf8' }).trim(),
+    glibc,
+    executablePath: readdirSync(bin),
+    offline: true,
+    ignoreScripts: true,
+    lockedReinstall: true,
+    declarations: ['Node16', 'NodeNext', 'Bundler'],
+    archives: Object.fromEntries(
+      Object.entries(receipts).map(([name, r]) => [name, r.artifact.sha256]),
+    ),
+  };
+  if (safari) {
+    assert.equal(lane, 'darwin-arm64');
+    const browserReport = join(scratch, 'safari.json');
+    execFileSync(
+      process.execPath,
+      [
+        'bindings/wasm/browser-check.mjs',
+        '--installed',
+        app,
+        '--report',
+        browserReport,
+      ],
+      { stdio: 'inherit' },
+    );
+    result.browser = read(browserReport);
+  }
+  mkdirSync(resolve(output, '..'), { recursive: true });
+  write(output, result);
+  console.log(JSON.stringify(result, null, 2));
+} finally {
+  rmSync(scratch, { recursive: true, force: true });
+}

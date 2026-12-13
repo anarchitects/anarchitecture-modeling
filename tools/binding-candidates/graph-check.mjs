@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { checkProjectGraph } from '../ci/check-project-graph.mjs';
+import { checkCrateEdges } from '../proofs/nx-cargo/graph.mjs';
+
+const core = 'modeling-core';
+const meta = 'modeling-metamodel';
+const dir = mkdtempSync(join(tmpdir(), 'binding-graph-'));
+const graphFile = join(dir, 'tasks.json');
+const env = {
+  ...process.env,
+  NX_NO_CLOUD: 'true',
+  NX_DAEMON: 'false',
+  NX_ISOLATE_PLUGINS: 'false',
+};
+try {
+  for (const [file, expected] of [
+    ['crates/modeling-core/src/lib.rs', [core, meta]],
+    ['crates/modeling-metamodel/src/lib.rs', [meta]],
+    ['packages/modeling-core/bindings/wasm/adapter.mjs', [core]],
+    ['packages/modeling-metamodel/bindings/wasm/adapter.mjs', [meta]],
+    ['bindings/node/metamodel/src/lib.rs', [meta]],
+    ['bindings/portable/js/metamodel/entry.mjs', [meta]],
+    ['bindings/wasm/loader.mjs', [core, meta]],
+    ['tools/binding-candidates/assemble.mjs', [core, meta]],
+  ]) {
+    execFileSync(
+      'yarn',
+      [
+        'nx',
+        'affected',
+        '-t',
+        'binding-candidate',
+        '--files',
+        file,
+        '--graph=' + graphFile,
+      ],
+      { env },
+    );
+    const { graph, tasks } = JSON.parse(readFileSync(graphFile));
+    checkProjectGraph(graph);
+    if (file === 'crates/modeling-core/src/lib.rs') {
+      assert.deepEqual(
+        checkCrateEdges('.', env, graph, join(dir, 'cargo.json')),
+        ['rust-modeling-metamodel -> rust-modeling-core'],
+      );
+      for (const [from, to] of [
+        [core, meta],
+        ['rust-' + core, core],
+        ['rust-' + meta, 'node-binding-reference'],
+      ]) {
+        const invalid = structuredClone(graph);
+        invalid.dependencies[from].push({ target: to });
+        assert.throws(() => checkProjectGraph(invalid), /Forbidden dependency/);
+      }
+    }
+    const selected = Object.keys(tasks.dependencies);
+    for (const project of [core, meta]) {
+      const id = project + ':binding-candidate';
+      assert.equal(
+        selected.includes(id),
+        expected.includes(project),
+        file + ' / ' + id,
+      );
+      assert.equal(
+        selected.includes(project + ':wasm-build'),
+        expected.includes(project),
+        file + ' / wasm-build',
+      );
+      if (expected.includes(project)) {
+        const prereqs = tasks.dependencies[id].map((d) => d.id).sort();
+        assert.deepEqual(prereqs, [
+          project + ':build',
+          project + ':wasm-build',
+        ]);
+        assert.deepEqual(
+          graph.nodes[project].data.targets['binding-candidate'].outputs,
+          ['{workspaceRoot}/dist/binding-candidates/' + project],
+        );
+      }
+    }
+    console.log(file, '=>', expected.join(', '));
+  }
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}

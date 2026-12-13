@@ -42,4 +42,4 @@ The per-capability directories `dist/wasm-bindings/modeling-core` and `dist/wasm
 | Core       | `c219a7b58dd2cece268865980596738d15d28f4262f6603892a4651cff6d5d7b` | `e95eff9a5b88b6396c294fe9ac63bc6f471e992992cbb91dc720c8291ade641d` |
 | Metamodel  | `64bdfdaf7e8a04fb5ec18e7b66c382d34c8d76d5fbeef577623e5614075dc769` | `a504d178526b69f0db430c18392033fe21b345b3a9a2d9aedb733d965a464425` |
 
-#152 owns combining each browser payload with the Node binaries and TypeScript root in its existing npm tarball. #153 covers the final packed consumer matrix. [Packaging issue](https://github.com/anarchitects/anarchitecture-modeling/issues/152) · [Consumer matrix](https://github.com/anarchitects/anarchitecture-modeling/issues/153)
+The [installed npm candidate proof](npm-binding-candidates.md) combines each browser payload with the Node binaries and TypeScript root in its existing npm tarball. #153 covers the final packed consumer matrix. [Packaging issue](https://github.com/anarchitects/anarchitecture-modeling/issues/152) · [Consumer matrix](https://github.com/anarchitects/anarchitecture-modeling/issues/153)

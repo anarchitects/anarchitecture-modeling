@@ -2,7 +2,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { createReadStream, existsSync, writeFileSync } from 'node:fs';
+import {
+  createReadStream,
+  existsSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -10,28 +15,62 @@ import {
   fixtureCalls,
   fixtureInputs,
 } from '../../tools/conformance/typescript.mjs';
-import * as core from '../../packages/modeling-core/dist/index.js';
-import * as meta from '../../packages/modeling-metamodel/dist/index.js';
+import { pathToFileURL } from 'node:url';
 
 import { parseArgs } from 'node:util';
 import { stageCandidates } from './stage.mjs';
 
 const {
-  values: { reference, root },
+  values: { reference, root, installed, report: reportFile },
   positionals: captures,
 } = parseArgs({
   options: {
     reference: { type: 'string', default: 'workspace' },
     root: { type: 'string' },
+    installed: { type: 'string' },
+    report: { type: 'string' },
   },
   allowPositionals: true,
 });
+if (installed)
+  assert.ok(
+    reference === 'workspace' && !root,
+    'Choose one reference for the installed proof',
+  );
+const { imports, roots } = installed
+  ? installedEntries(installed)
+  : stageCandidates();
+function installedEntries(app) {
+  const imports = {},
+    roots = new Map();
+  for (const name of ['modeling-core', 'modeling-metamodel']) {
+    const dir = resolve(app, 'node_modules/@anarchitects', name);
+    const pkg = JSON.parse(readFileSync(resolve(dir, 'package.json')));
+    for (const [key, subdir] of [
+      ['.', 'dist'],
+      ['./wasm', 'wasm'],
+    ]) {
+      roots.set('/' + name + '/' + subdir + '/', resolve(dir, subdir));
+      imports[pkg.name + (key === '.' ? '' : '/wasm')] =
+        '/' + name + '/' + pkg.exports[key].import.slice(2);
+    }
+  }
+  return { imports, roots };
+}
+const [core, meta] = await Promise.all(
+  ['modeling-core', 'modeling-metamodel'].map(
+    (name) =>
+      import(
+        pathToFileURL(resolve(roots.get('/' + name + '/dist/'), 'index.js'))
+      ),
+  ),
+);
 const fixtures = JSON.stringify({
   calls: fixtureCalls(core, meta),
   data: fixtureInputs(),
   captures: captures.length,
 });
-const { imports, roots } = stageCandidates();
+
 if (reference !== 'workspace' || root) {
   assert.ok(
     ['source', 'registry'].includes(reference) && root,
@@ -148,9 +187,15 @@ try {
     '/modeling-core/wasm/backend_bg.wasm': 1,
     '/modeling-metamodel/wasm/backend_bg.wasm': 3,
   });
-  const report = { reference, os, arch: process.arch, ...result, requests };
+  const report = {
+    reference: installed ? 'installed' : reference,
+    os,
+    arch: process.arch,
+    ...result,
+    requests,
+  };
   writeFileSync(
-    `dist/wasm-bindings/safari-proof-${reference}.json`,
+    reportFile ?? `dist/wasm-bindings/safari-proof-${reference}.json`,
     JSON.stringify(report, null, 2) + '\n',
   );
   console.log(report);
