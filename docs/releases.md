@@ -83,6 +83,7 @@ The reconciliation to `0.0.1` is metadata alignment, not another release.
    The command does not stage, commit, tag, push, create GitHub releases or publish.
    If a later step fails, inspect the working diff before retrying; the helper does
    not discard source edits. A rerun requires a clean, unreleased baseline.
+
 3. Commit the generated changes with non-bumping intent (for example
    `chore: prepare package release`) and merge the reviewed release commit.
    Source manifests, generated changelogs and the archive versions must agree.
@@ -208,3 +209,7 @@ pre-publication readiness; #23 separately verifies public distribution pages aft
 authorized release. The local gate now aligns with accepted Meta ADR-0024 at
 `734488ba1bd960dcaa2f61fea899ab49d26c1bd3`; it grants no publication or visibility
 authority.
+
+## Proposed Rust distribution
+
+The [Rust distribution feasibility decision](proofs/rust-distribution-feasibility.md) records the proposed native, Node and browser matrix, the offline crate staging results, and the production release blocker for #102.
