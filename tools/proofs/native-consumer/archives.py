@@ -37,7 +37,7 @@ def dependency(name, archives):
     return f'{name} = {{ version = "={version}", registry = "candidate" }}'
 
 
-def prepare(work, candidate, rust_bin, revision, archives, portable):
+def prepare(work, candidate, rust_bin, revision, archives, portable, corrected=False):
     registry = work / "registry"
     report = json.loads((candidate / "evidence.json").read_bytes())
     check(report["sourceRevision"], revision, "candidate source")
@@ -105,6 +105,9 @@ def prepare(work, candidate, rust_bin, revision, archives, portable):
             REPO / "tools/binding-parity/recovery.rs", inputs / ADAPTER / "src/recovery.rs"
         )
         content += '\n[[bin]]\nname = "recovery"\npath = "src/recovery.rs"\n'
+    if corrected:
+        shutil.copyfile(REPO / "tools/binding-parity/typed-recovery.rs", inputs / ADAPTER / "src/typed.rs")
+        content += '\n[[bin]]\nname = "typed"\npath = "src/typed.rs"\n'
     manifest.write_text(content)
 
     for name, deps, main in [
@@ -258,6 +261,14 @@ def install(work, label, tools, crate_tools, locks, archives):
                     subprocess.check_output([root / "target/release/recovery"], cwd=app, env=env)
                 )
                 results["recoveryProbeSha256"] = sha((app / "src/recovery.rs").read_bytes())
+            if (app / "src/typed.rs").exists():
+                oracle = json.loads((REPO / "tools/binding-parity/oracle.json").read_bytes())
+                check(results["envelopes"], oracle["envelopes"], "ordered-data Rust reference bytes")
+                results["typedEnvelopes"] = json.loads(subprocess.check_output(
+                    [root / "target/release/typed"], cwd=app, env=env,
+                    input=json.dumps(results["envelopes"]).encode(),
+                ))
+                results["typedProbeSha256"] = sha((app / "src/typed.rs").read_bytes())
         else:
             subprocess.run([binary], cwd=app, env=env, check=True)
         results[name] = {
@@ -353,10 +364,13 @@ def main():
         type=Path,
         help="Verify the exact #152 pair alongside matching Cargo inputs",
     )
+    parser.add_argument("--pin", type=Path, help="Corrected candidate identity including both Cargo archives")
     args = parser.parse_args()
+    if args.pin and not args.binding_pair:
+        parser.error("--pin requires --binding-pair")
     revision, archives = REVISION, ARCHIVES
     if args.binding_pair:
-        pin = json.loads((REPO / "tools/binding-parity/candidate.json").read_bytes())
+        pin = json.loads((args.pin or REPO / "tools/binding-parity/candidate.json").read_bytes())
         revision = pin["source"]
         archives = {name: (p["cargoVersion"], p["cargo"]) for name, p in pin["packages"].items()}
     candidate = args.candidate or REPO / "dist/crate-candidates" / revision
@@ -383,7 +397,7 @@ def main():
         sdk = version("xcrun", "--show-sdk-version")
         check(sdk, "27.2", "macOS SDK")
         crate_tools = prepare(
-            work, candidate, args.rust_bin.resolve(), revision, archives, bool(args.binding_pair)
+            work, candidate, args.rust_bin.resolve(), revision, archives, bool(args.binding_pair), bool(args.pin)
         )
         locks = {}
         first = install(work, "first", tools, crate_tools, locks, archives)

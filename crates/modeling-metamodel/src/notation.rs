@@ -102,6 +102,11 @@ pub struct NotationDefinition {
     pub allowed_overrides: BTreeMap<PresentationKey, Vec<String>>,
     pub accessibility: NotationAccessibility,
 }
+/// Diagnostic shared by typed validation and hosts handling an incomplete occurrence input.
+pub const INCOMPATIBLE_OCCURRENCE: (&str, &str) = (
+    "notation.incompatible-type",
+    "Resolve one occurrence in the supplied view, semantic model and exact model profile.",
+);
 pub struct OccurrenceNotationInput<'a> {
     pub model: &'a ModelDocument,
     pub view: &'a DiagramView,
@@ -266,9 +271,9 @@ fn validate(
             && input.model.profile == input.composition.profile.identity
     }) else {
         report(
-            "notation.incompatible-type",
+            INCOMPATIBLE_OCCURRENCE.0,
             &["target"],
-            "Resolve one occurrence in the supplied view, semantic model and exact model profile.",
+            INCOMPATIBLE_OCCURRENCE.1,
         );
         return Err(errors);
     };

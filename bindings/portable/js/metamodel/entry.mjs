@@ -354,9 +354,11 @@ function renderNotation(input, resolve) {
   const occurrence = input.view[
     input.occurrence.kind === 'element-occurrence' ? 'elements' : 'connectors'
   ].find((o) => o.id === input.occurrence.id);
-  return output.notation(
-    invokeData(backend.occurrenceNotation, [input, resolve]),
-    input.notation,
-    occurrence,
-  );
+  const result = invokeData(backend.occurrenceNotation, [input, resolve]);
+  for (const diagnostic of result.diagnostics ?? []) {
+    diagnostic.location.modelId = input.view.modelId;
+    diagnostic.location.viewId = input.view.id;
+    diagnostic.location.occurrenceId = input.occurrence.id;
+  }
+  return output.notation(result, input.notation, occurrence);
 }

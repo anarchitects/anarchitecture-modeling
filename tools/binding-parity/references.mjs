@@ -68,6 +68,7 @@ for (const [kind, path] of [
   assert.ok(
     ok &&
       result.negativeControl.detected &&
+      result.extraPlanRetry &&
       Object.keys(result.envelopes).length === 2,
   );
   reports[kind] = {

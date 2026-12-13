@@ -55,6 +55,33 @@ pub fn validate_model(v: Value) -> Result<Value> {
 }
 
 pub fn occurrence_notation(v: Value, resolve: bool) -> Result<Value> {
+    let collection = if v["occurrence"]["kind"] == "element-occurrence" {
+        "elements"
+    } else {
+        "connectors"
+    };
+    // A missing or ambiguous occurrence is rejected before the domain operation
+    // needs a complete view, notation pin, composition or theme.
+    if let Some(items) = v["view"][collection].as_array() {
+        let mut matches = items
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| o["id"] == v["occurrence"]["id"]);
+        let first = matches.next();
+        if first.is_none() || matches.next().is_some() {
+            let mut path = vec![json!(collection)];
+            if let Some((index, _)) = first {
+                path.push(json!(index));
+            }
+            path.push(json!("target"));
+            return Ok(
+                json!({"ok":false,"diagnostics":[{"code":INCOMPATIBLE_OCCURRENCE.0,
+                "message":INCOMPATIBLE_OCCURRENCE.1,"severity":"error","notation":v["notation"],
+                "location":{"viewId":v["view"]["id"],"modelId":v["view"]["modelId"],
+                    "occurrenceId":v["occurrence"]["id"],"path":path}}]}),
+            );
+        }
+    }
     let input = OccurrenceNotationInput {
         model: &Wire::read(&v["model"])?,
         view: &Wire::read(&v["view"])?,
@@ -62,11 +89,6 @@ pub fn occurrence_notation(v: Value, resolve: bool) -> Result<Value> {
         notation: &Wire::read(&v["notation"])?,
         registry: &Vec::read(&v["registry"])?,
         composition: &Wire::read(&v["composition"])?,
-    };
-    let collection = if v["occurrence"]["kind"] == "element-occurrence" {
-        "elements"
-    } else {
-        "connectors"
     };
     let keys = v["view"][collection]
         .as_array()
@@ -135,8 +157,11 @@ pub fn propose_default_plan(v: Value) -> Result<Value> {
     })
 }
 pub fn apply_change_plan(state: Value, plan: Value, context: Value) -> Result<Value> {
+    let prior = state["applied"]
+        .as_array()
+        .and_then(|records| records.iter().find(|r| r["plan"]["id"] == plan["id"]));
     let state = Wire::read(&state)?;
-    let mut raw = plan;
+    let mut raw = plan.clone();
     let mut unknown = Vec::new();
     if let Some(ops) = raw["operations"].as_array_mut() {
         let mut supported = Vec::new();
@@ -152,12 +177,22 @@ pub fn apply_change_plan(state: Value, plan: Value, context: Value) -> Result<Va
         }
         *ops = supported;
     }
-    let plan = Wire::read(&raw)?;
+    let typed_plan = Wire::read(&raw)?;
     with_change_context(&context, |ctx| {
         Ok(
-            match modeling_metamodel::apply_change_plan_input(&state, &plan, ctx, &unknown) {
+            match modeling_metamodel::apply_change_plan_input(&state, &typed_plan, ctx, &unknown) {
                 Ok(r) => {
-                    json!({"ok":true,"status":match r.status {ApplyStatus::Applied=>"applied",ApplyStatus::Replayed=>"replayed"},"state":r.state.write(),"record":r.record.write()})
+                    if r.status == ApplyStatus::Replayed
+                        && prior.is_some_and(|p| !crate::same(&p["plan"], &plan))
+                    {
+                        let failure = plan_identity_conflict::<Value>(&state.model, &typed_plan.id);
+                        return Ok(
+                            json!({"ok":false,"diagnostics":diagnostics(&failure.diagnostics)}),
+                        );
+                    }
+                    let mut record = r.record.write();
+                    record["plan"] = plan;
+                    json!({"ok":true,"status":match r.status {ApplyStatus::Applied=>"applied",ApplyStatus::Replayed=>"replayed"},"state":r.state.write(),"record":record})
                 }
                 Err(r) => {
                     let mut v = json!({"ok":false,"diagnostics":diagnostics(&r.diagnostics)});

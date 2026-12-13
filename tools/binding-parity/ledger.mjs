@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import pin from './candidate.json' with { type: 'json' };
+import { pin, corrected } from './pin.mjs';
 
 const [output, nativeFile, rollbackFile, ...files] = process.argv.slice(2);
 assert.ok(
@@ -96,6 +96,22 @@ lanes.rust = {
   negativeControl: native.negativeControl.cases,
   envelopes: envelopes(native.envelopes),
 };
+if (corrected) {
+  assert.deepEqual(native.envelopes, oracle.envelopes);
+  assert.equal(
+    native.typedProbeSha256,
+    sha(readFileSync('tools/binding-parity/typed-recovery.rs')),
+  );
+  const typed = envelopes(native.typedEnvelopes);
+  for (const e of Object.values(typed)) assert.ok(e.decodedJSONMatches);
+  lanes['rust-typed'] = {
+    packages: lanes.rust.packages,
+    runtime: lanes.rust.runtime,
+    probe: native.typedProbeSha256,
+    deterministicReencodeAndRecovery: true,
+    envelopes: typed,
+  };
+}
 for (const file of files) {
   const r = read(file);
   assert.equal(r.source, pin.source);
@@ -109,6 +125,7 @@ for (const file of files) {
     'tools/binding-candidates/installed.mjs',
     'tools/binding-parity/installed.mjs',
     'tools/binding-parity/check.mjs',
+    ...(corrected ? ['tools/binding-parity/pin.mjs'] : []),
     'tools/binding-parity/replay.mjs',
     ...(r.browser
       ? ['bindings/wasm/browser-suite.mjs', 'bindings/wasm/browser-check.mjs']
@@ -138,6 +155,12 @@ for (const file of files) {
     // The oracle retains the input and result of every passed case. Keep each
     // observed divergence in full, including the actual input/result digests.
     const differences = obs.rows.filter((v) => v.status !== 'passed');
+    if (corrected) {
+      assert.equal(obs.extraPlanRetry, true);
+      assert.deepEqual(differences, []);
+      assert.deepEqual(obs.envelopes, oracle.envelopes);
+      if (r.browser) assert.deepEqual(r.browser.referenceDifferences, []);
+    }
     for (const [i, row] of obs.rows.entries()) {
       if (row.status === 'passed')
         assert.deepEqual(
@@ -156,6 +179,7 @@ for (const file of files) {
       caseCount: obs.rows.length,
       passed: obs.rows.length - differences.length,
       differences,
+      ...(corrected && { extraPlanRetry: obs.extraPlanRetry }),
       hostOnly:
         entry === './wasm'
           ? {
@@ -184,6 +208,7 @@ for (const [producer, lane] of Object.entries(lanes)) {
   }
 }
 const pending = targets.filter((t) => !lanes[t]);
+if (corrected) assert.deepEqual(pending, []);
 writeFileSync(
   output,
   JSON.stringify(

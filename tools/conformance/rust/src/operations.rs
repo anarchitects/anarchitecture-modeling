@@ -1,6 +1,6 @@
 use crate::fixture::{ExpectedError, Problem};
 use modeling_core::{ElementId, IdentityError, ModelRevision};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 pub enum Outcome {
     Returned(Value),
@@ -139,8 +139,9 @@ pub fn open(args: &[Value]) -> Read<Outcome> {
     let [cp] = args else {
         return Err(Problem::Invalid("expected checkpoint".into()));
     };
+    let session = open_document_session::<Value>(read_argument(cp)?);
     Ok(Outcome::Returned(
-        open_document_session::<Value>(read_argument(cp)?).write(),
+        json!({"checkpoint": cp, "history": session.history.write()}),
     ))
 }
 pub fn prune(args: &[Value]) -> Read<Outcome> {

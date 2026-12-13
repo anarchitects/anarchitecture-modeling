@@ -335,6 +335,17 @@ pub fn apply_change_plan_input<'a, T>(
 ) -> Result<AppliedPlan, PlanRejection<'a, T>> {
     apply_reviewed(state, plan, ctx, false, unknown)
 }
+/// Shared rejection when a retained plan ID has different or ambiguous content.
+pub fn plan_identity_conflict<'a, T>(model: &ModelDocument, plan_id: &str) -> PlanRejection<'a, T> {
+    let mut d = Diagnostics::new(model, plan_id);
+    d.error(
+        "plan.identity-conflict",
+        vec!["id".into()],
+        "This plan ID already identifies different or ambiguous content; do not reuse it.",
+        None,
+    );
+    d.reject()
+}
 fn apply_reviewed<'a, T>(
     state: &ChangeState,
     plan: &ChangePlan,
@@ -362,13 +373,7 @@ fn apply_reviewed<'a, T>(
                 record: record.clone(),
             });
         }
-        d.error(
-            "plan.identity-conflict",
-            vec!["id".into()],
-            "This plan ID already identifies different or ambiguous content; do not reuse it.",
-            None,
-        );
-        return Err(d.reject());
+        return Err(plan_identity_conflict(model, &plan.id));
     }
     if model.revision != plan.expected_revision {
         d.error(

@@ -4,7 +4,7 @@ import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { fixtureCalls, fixtureInputs } from '../conformance/typescript.mjs';
-import pin from './candidate.json' with { type: 'json' };
+import { pin, corrected } from './pin.mjs';
 
 const read = (path) => JSON.parse(readFileSync(path));
 const write = (path, data) => writeFileSync(path, JSON.stringify(data));
@@ -15,6 +15,11 @@ export async function collect({ result, app, receipts, parity, node, safari }) {
   const packages = Object.keys(pin.packages);
   assert.equal(result.source, pin.source);
   assert.equal(result.assembly, 'ci');
+  if (corrected)
+    assert.equal(
+      result.nativeRun,
+      `https://github.com/anarchitects/anarchitecture-modeling/actions/runs/${pin.run}`,
+    );
   const roots = [];
   const payloads = {};
   for (const name of packages) {
@@ -56,6 +61,7 @@ export async function collect({ result, app, receipts, parity, node, safari }) {
       'tools/binding-candidates/installed.mjs',
       'tools/binding-parity/installed.mjs',
       'tools/binding-parity/check.mjs',
+      ...(corrected ? ['tools/binding-parity/pin.mjs'] : []),
       'tools/binding-parity/replay.mjs',
       ...(safari
         ? ['bindings/wasm/browser-suite.mjs', 'bindings/wasm/browser-check.mjs']
@@ -95,6 +101,7 @@ export function checkReport(result, file, record) {
       differences.filter((r) => r.status === 'different-input').length,
       'changed inputs',
     );
+    if (corrected) assert.equal(obs.extraPlanRetry, true);
     if (!record) {
       assert.deepEqual(differences, []);
       assert.deepEqual(obs.envelopes, oracle.envelopes);

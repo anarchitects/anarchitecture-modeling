@@ -16,7 +16,7 @@ import { fixtureInputs } from '../conformance/typescript.mjs';
 import readers from './readers.json' with { type: 'json' };
 import oracle from './oracle.json' with { type: 'json' };
 import support from '../binding-candidates/inputs.json' with { type: 'json' };
-import pin from './candidate.json' with { type: 'json' };
+import { pin, corrected } from './pin.mjs';
 
 const [directory, output, ...receipts] = process.argv.slice(2);
 assert.ok(
@@ -32,6 +32,11 @@ for (const file of receipts) {
     for (const [name, id] of Object.entries(pin.packages))
       assert.equal(r.archives[name].sha256, id.cargo);
     encodings.rust = r.envelopes;
+    if (corrected) {
+      assert.deepEqual(r.envelopes, oracle.envelopes);
+      assert.ok(r.typedEnvelopes);
+      encodings['rust-typed'] = r.typedEnvelopes;
+    }
   } else {
     for (const [name, id] of Object.entries(pin.packages))
       assert.equal(r.archives['@anarchitects/' + name], id.npm);
