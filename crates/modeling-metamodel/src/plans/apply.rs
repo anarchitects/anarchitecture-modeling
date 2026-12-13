@@ -308,6 +308,17 @@ pub fn apply_change_plan<'a, T>(
     plan: &ChangePlan,
     ctx: &ChangeContext<'a, T>,
 ) -> Result<AppliedPlan, PlanRejection<'a, T>> {
+    apply_for_session(state, plan, ctx, false)
+}
+
+// Authoring assesses the coordinated candidate after recording its revision,
+// baselines and receipt. Standalone application always validates the plan here.
+pub(crate) fn apply_for_session<'a, T>(
+    state: &ChangeState,
+    plan: &ChangePlan,
+    ctx: &ChangeContext<'a, T>,
+    coordinated_admission: bool,
+) -> Result<AppliedPlan, PlanRejection<'a, T>> {
     let model = &state.model;
     let mut d = Diagnostics::new(model, &plan.id);
     if crate::checks::blank(&plan.id) || plan.model_id != model.id {
@@ -399,28 +410,30 @@ pub fn apply_change_plan<'a, T>(
         return Err(d.reject());
     }
     candidate.revision = plan.next_revision.clone();
-    let validation = validate_model_with_evidence(
-        &ModelValidationInput {
-            model: &candidate,
-            profile: ctx.profile,
-            registry: ctx.registry,
-            constraints: ctx.constraints,
-            extensions: ctx.extensions,
-            rules: ctx.validation_rules,
-        },
-        ctx.external_evidence,
-    );
-    if validation.status != AssessmentStatus::Valid {
-        d.error(
-            "plan.invalid-candidate",
-            vec!["candidate".into()],
-            "The complete candidate must be valid with complete semantic coverage; no operations were applied.",
-            None,
+    if !coordinated_admission {
+        let validation = validate_model_with_evidence(
+            &ModelValidationInput {
+                model: &candidate,
+                profile: ctx.profile,
+                registry: ctx.registry,
+                constraints: ctx.constraints,
+                extensions: ctx.extensions,
+                rules: ctx.validation_rules,
+            },
+            ctx.external_evidence,
         );
-        return Err(PlanRejection {
-            diagnostics: d.items,
-            validation: Some(Box::new(validation)),
-        });
+        if validation.status != AssessmentStatus::Valid {
+            d.error(
+                "plan.invalid-candidate",
+                vec!["candidate".into()],
+                "The complete candidate must be valid with complete semantic coverage; no operations were applied.",
+                None,
+            );
+            return Err(PlanRejection {
+                diagnostics: d.items,
+                validation: Some(Box::new(validation)),
+            });
+        }
     }
     inverse.reverse();
     let record = AppliedChangeRecord {

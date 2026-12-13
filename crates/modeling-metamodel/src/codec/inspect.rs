@@ -59,12 +59,28 @@ pub(super) fn envelope(
             "Unknown envelope field; no field is silently discarded.",
         ));
     }
-    let root = Cursor {
-        value: root,
-        path: vec![],
+    checkpoint(
+        root.get("checkpoint").unwrap_or(&DocumentJson::Null),
+        ctx,
+        evidence,
+        limits,
+    )
+}
+
+pub(super) fn checkpoint(
+    data: &DocumentJson,
+    ctx: &AssessmentContext,
+    evidence: Option<&ExternalEvidence>,
+    limits: DocumentCodecLimits,
+) -> Check<DecodedDocument> {
+    let mut cp = Cursor {
+        value: data,
+        path: vec!["checkpoint".into()],
         model_id: "",
     };
-    let mut cp = root.record_field("checkpoint")?;
+    if !matches!(data, DocumentJson::Object(_)) {
+        return Err(corrupt("codec.shape", &cp.path, "Expected an object."));
+    }
     let model = cp.record_field("snapshot")?.record_field("model")?;
     if let Some(DocumentJson::Number(v)) = model.value.get("formatVersion")
         && v.fract() == 0.

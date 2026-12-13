@@ -243,3 +243,9 @@ macro_rules! enumeration {
 mod model;
 mod plans;
 mod session;
+
+record!(MissingPropertySelector, {target_type:"type", property:"property"});
+record!(AuthoringPolicy, {id:"id", version:"version", contract_version:"contractVersion", profile:"profile", allow_missing:"allowMissing"});
+record!(AuthoringBinding, {policy:"policy", definition_key:"definitionKey"});
+record!(AuthoringDeficiency, {entity:"entity", property:"property", target_type:"type", policy:"policy"});
+record!(AuthoringCheckpoint<DocumentJson>, {document:"document",binding:"binding",import_command_id:"importCommandId"});

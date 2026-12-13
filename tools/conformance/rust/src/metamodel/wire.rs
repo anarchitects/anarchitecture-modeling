@@ -345,3 +345,11 @@ mod evidence;
 pub(super) use evidence::read_evidence;
 mod plans;
 mod sessions;
+
+record!(MissingPropertySelector, {target_type:"type", property:"property"});
+record!(AuthoringPolicy, {id:"id", version:"version", contract_version:"contractVersion", profile:"profile", allow_missing:"allowMissing"});
+record!(AuthoringBinding, {policy:"policy", definition_key:"definitionKey"});
+record!(AuthoringDeficiency, {entity:"entity", property:"property", target_type:"type", policy:"policy"});
+record!(AuthoringCheckpoint<Value>, {document:"document",binding:"binding",import_command_id:"importCommandId"});
+record!(AuthoringSession<Value>, {checkpoint:"checkpoint",history:"history"});
+record!(AuthoringCommand, {command:"command",binding:"binding"});

@@ -35,13 +35,11 @@ fn next_history(current: &DocumentHistory, c: &DocumentCommand, limit: usize) ->
 fn stage_edits<T>(
     snapshot: &DocumentSnapshot<T>,
     baselines: &[GeneratedBaseline],
-    current: &EditAssessment,
     command: &DocumentCommand,
     edits: &[DocumentEdit],
     reviews: &[DeletionReview],
 ) -> Result<DocumentSnapshot<T>, Vec<SessionDiagnostic>> {
-    let mut stage = stage::Stage::for_editable(snapshot, current)
-        .expect("strict admission requires valid, transparent state");
+    let mut stage = stage::Stage::after_admission(snapshot);
     let mut errors = vec![];
     // Preserve the reference ordering of semantic then view diagnostics, with original indexes.
     for views in [false, true] {
@@ -97,6 +95,7 @@ fn prepare_defaults<T>(
     ctx: &AssessmentContext,
     default_rules: &[DefaultRule],
     evidence: Option<&ExternalEvidence>,
+    coordinated_admission: bool,
 ) -> Result<ChangeState, Vec<SessionDiagnostic>> {
     let s = &cp.snapshot;
     let error =
@@ -140,18 +139,19 @@ fn prepare_defaults<T>(
         external_evidence: evidence,
         default_rules,
     };
-    let result = apply_change_plan(&state, plan, &context).map_err(|e| {
-        e.diagnostics
-            .into_iter()
-            .map(|d| SessionDiagnostic {
-                command_id: Some(command.id.clone()),
-                code: d.code,
-                severity: d.severity,
-                message: d.message,
-                location: EditLocation::new(&s.model.id, EditSection::Model, d.location.path),
-            })
-            .collect::<Vec<_>>()
-    })?;
+    let result = crate::plans::apply_for_session(&state, plan, &context, coordinated_admission)
+        .map_err(|e| {
+            e.diagnostics
+                .into_iter()
+                .map(|d| SessionDiagnostic {
+                    command_id: Some(command.id.clone()),
+                    code: d.code,
+                    severity: d.severity,
+                    message: d.message,
+                    location: EditLocation::new(&s.model.id, EditSection::Model, d.location.path),
+                })
+                .collect::<Vec<_>>()
+        })?;
     if result.status != ApplyStatus::Applied {
         return Err(vec![error(
             "plan.uncoordinated-replay",
@@ -170,8 +170,33 @@ pub fn prepare_session_command<T>(
     evidence: Option<&ExternalEvidence>,
     policy: DocumentHistoryPolicy,
 ) -> PrepareSessionResult<T> {
+    prepare_transaction(
+        &session.checkpoint,
+        &session.history,
+        command,
+        &SessionContext {
+            assessment: ctx,
+            default_rules,
+            external_evidence: evidence,
+        },
+        policy,
+        None,
+    )
+}
+
+/// The optional gate is internal; every fresh transaction still passes all original,
+/// candidate, lifecycle, history and revision guards.
+pub(crate) fn prepare_transaction<T>(
+    cp: &DocumentCheckpoint<T>,
+    history: &DocumentHistory,
+    command: &DocumentCommand,
+    context: &SessionContext,
+    policy: DocumentHistoryPolicy,
+    gate: Option<&crate::authoring::AuthoringGate>,
+) -> PrepareSessionResult<T> {
+    let ctx = context.assessment;
+    let evidence = context.external_evidence;
     use PrepareSessionResult::*;
-    let cp = &session.checkpoint;
     let s = &cp.snapshot;
     let error =
         |code, msg| SessionDiagnostic::error(&s.model.id, Some(&command.id), code, msg, vec![]);
@@ -285,7 +310,7 @@ pub fn prepare_session_command<T>(
             "Receipt capacity is exhausted; do not discard retry evidence to accept a new command.",
         );
     }
-    if let Err(d) = history::check_stacks(session, &metadata) {
+    if let Err(d) = history::check_stacks(&s.model.id, history, &metadata) {
         return Rejected {
             diagnostics: vec![*d],
             assessment: None,
@@ -298,7 +323,9 @@ pub fn prepare_session_command<T>(
         && current.diagnostics.is_empty()
         && current.notation.iter().all(|(_, n)| n.is_ok());
     if current.lifecycle != LifecycleStatus::Valid
-        || current.status != AssessmentStatus::Valid && !repair
+        || !gate.map_or(current.status == AssessmentStatus::Valid || repair, |g| {
+            g.admits(cp, &current)
+        })
         || !s.extensions.is_empty()
     {
         return Rejected {
@@ -311,7 +338,15 @@ pub fn prepare_session_command<T>(
     }
     let (mut snapshot, execution, applied, baselines) = match &command.intent {
         SessionIntent::ApplyDefaults(plan) => {
-            let state = match prepare_defaults(cp, command, plan, ctx, default_rules, evidence) {
+            let state = match prepare_defaults(
+                cp,
+                command,
+                plan,
+                ctx,
+                context.default_rules,
+                evidence,
+                gate.is_some(),
+            ) {
                 Ok(state) => state,
                 Err(diagnostics) => {
                     return Rejected {
@@ -351,7 +386,13 @@ pub fn prepare_session_command<T>(
                     direction,
                     transaction_id,
                     deletion_reviews,
-                } => match history::eligible(session, *direction, transaction_id, &metadata) {
+                } => match history::eligible(
+                    &s.model.id,
+                    history,
+                    *direction,
+                    transaction_id,
+                    &metadata,
+                ) {
                     Ok(e) => (e, deletion_reviews.as_deref().unwrap_or_default()),
                     Err(d) => {
                         return Rejected {
@@ -368,16 +409,15 @@ pub fn prepare_session_command<T>(
                     "Generated metadata no longer matches the guarded reversal.",
                 );
             };
-            let snapshot =
-                match stage_edits(s, &baselines, &current, command, &execution.edits, reviews) {
-                    Ok(s) => s,
-                    Err(diagnostics) => {
-                        return Rejected {
-                            diagnostics,
-                            assessment: None,
-                        };
-                    }
-                };
+            let snapshot = match stage_edits(s, &baselines, command, &execution.edits, reviews) {
+                Ok(s) => s,
+                Err(diagnostics) => {
+                    return Rejected {
+                        diagnostics,
+                        assessment: None,
+                    };
+                }
+            };
             (snapshot, execution, cp.applied.clone(), baselines)
         }
     };
@@ -397,7 +437,11 @@ pub fn prepare_session_command<T>(
         baselines,
     };
     let checked = EditAssessment::from(assess_session_checkpoint(&candidate, ctx, evidence));
-    if checked.lifecycle != LifecycleStatus::Valid || checked.status != AssessmentStatus::Valid {
+    if checked.lifecycle != LifecycleStatus::Valid
+        || !gate.map_or(checked.status == AssessmentStatus::Valid, |g| {
+            g.admits(&candidate, &checked)
+        })
+    {
         return Rejected {
             diagnostics: vec![error(
                 "command.invalid-candidate",
@@ -411,7 +455,7 @@ pub fn prepare_session_command<T>(
         expected_revision: command.expected_revision.clone(),
         candidate: Box::new(DocumentSession {
             checkpoint: candidate,
-            history: next_history(&session.history, command, policy.max_transactions),
+            history: next_history(history, command, policy.max_transactions),
         }),
         assessment: checked,
     }

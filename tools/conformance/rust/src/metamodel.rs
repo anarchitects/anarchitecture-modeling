@@ -1,4 +1,5 @@
 mod assessment;
+pub(crate) mod authoring;
 pub(crate) mod codec;
 pub(crate) mod comparison;
 pub(crate) mod sessions;

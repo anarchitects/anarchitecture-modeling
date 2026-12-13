@@ -3,10 +3,10 @@
 use super::*;
 use std::fmt::Write;
 
-pub(super) fn text(s: &str) -> DocumentJson {
+pub(crate) fn text(s: &str) -> DocumentJson {
     DocumentJson::String(s.into())
 }
-pub(super) fn object<const N: usize>(fields: [(&str, DocumentJson); N]) -> DocumentJson {
+pub(crate) fn object<const N: usize>(fields: [(&str, DocumentJson); N]) -> DocumentJson {
     DocumentJson::Object(fields.into_iter().map(|(k, v)| (k.into(), v)).collect())
 }
 pub(super) fn canonical(value: &mut DocumentJson) {
@@ -21,7 +21,7 @@ pub(super) fn canonical(value: &mut DocumentJson) {
         _ => {}
     }
 }
-pub(super) fn key(value: &DocumentJson) -> Vec<u16> {
+pub(crate) fn key(value: &DocumentJson) -> Vec<u16> {
     fn quote(out: &mut String, s: &str) {
         out.push('"');
         for c in s.chars() {
@@ -77,13 +77,13 @@ pub(super) fn key(value: &DocumentJson) -> Vec<u16> {
     out.encode_utf16().collect()
 }
 
-pub(super) fn order<T: DocumentData>(items: &mut [T]) {
+pub(crate) fn order<T: DocumentData>(items: &mut [T]) {
     items.sort_by_cached_key(|v| key(&v.document_data()));
 }
 
 // The same projection orders the typed inputs to validation and supplies their
 // detached evidence. Duplicate entries survive normalization.
-pub(super) fn unordered<T>(
+pub(crate) fn unordered<T>(
     items: &mut Vec<T>,
     mut project: impl FnMut(&mut T) -> DocumentJson,
 ) -> DocumentJson {

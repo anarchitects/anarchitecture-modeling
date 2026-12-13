@@ -9,7 +9,7 @@ pub fn open(args: &[Value]) -> Read<Outcome> {
         open_document_session::<Value>(read_argument(cp)?).write(),
     ))
 }
-fn diagnostic(d: &SessionDiagnostic) -> Value {
+pub(super) fn diagnostic(d: &SessionDiagnostic) -> Value {
     let severity = match d.severity {
         modeling_core::Severity::Error => "error",
         modeling_core::Severity::Warning => "warning",
