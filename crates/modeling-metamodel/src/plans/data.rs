@@ -1,4 +1,5 @@
 use super::*;
+use crate::guards::{same_member, same_properties, same_property_state, same_value};
 use std::fmt::Write;
 
 // The wire identity is the compact JSON array of strings used by the public reference.
@@ -36,12 +37,6 @@ pub fn generated_member_identity(
 ) -> MemberId {
     let tuple = string_tuple(&[model_id, subject_id, pack_id, rule_id, output_key]);
     MemberId::new(format!("generated:{tuple}")).expect("prefixed identity")
-}
-pub(super) fn reference(s: &PropertySubject) -> ModelEntityReference {
-    match s {
-        PropertySubject::Element(r) => ModelEntityReference::Element(r.clone()),
-        PropertySubject::Member(r) => ModelEntityReference::Member(r.clone()),
-    }
 }
 impl ChangeTarget {
     pub(super) fn key(&self) -> String {
@@ -100,32 +95,6 @@ pub(super) fn target(change: &ModelChange) -> ChangeTarget {
         }
     }
 }
-// Guards and receipts use SameValue for numbers, including signed zero. Property maps
-// compare by key; list and rule member order are significant.
-fn same_value(a: &ModelValue, b: &ModelValue) -> bool {
-    match (a, b) {
-        (ModelValue::Scalar(Scalar::Number(x)), ModelValue::Scalar(Scalar::Number(y))) => {
-            x.to_bits() == y.to_bits() || x.is_nan() && y.is_nan()
-        }
-        (ModelValue::Record(x), ModelValue::Record(y)) => same_properties(x, y),
-        (ModelValue::List(x), ModelValue::List(y)) => {
-            x.len() == y.len() && x.iter().zip(y).all(|(a, b)| same_value(a, b))
-        }
-        _ => a == b,
-    }
-}
-fn same_properties(a: &ModelProperties, b: &ModelProperties) -> bool {
-    a.iter().count() == b.iter().count()
-        && a.iter()
-            .all(|(k, v)| b.get(k).is_some_and(|other| same_value(v, other)))
-}
-fn same_member(a: &ModelMember, b: &ModelMember) -> bool {
-    a.id == b.id
-        && a.type_id == b.type_id
-        && a.name == b.name
-        && a.owner == b.owner
-        && same_properties(&a.properties, &b.properties)
-}
 impl PartialEq for ChangeSnapshot {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
@@ -134,13 +103,6 @@ impl PartialEq for ChangeSnapshot {
             (Self::Property(a), Self::Property(b)) => same_value(a, b),
             _ => false,
         }
-    }
-}
-fn same_property_state(left: &PropertyState, right: &PropertyState) -> bool {
-    match (left, right) {
-        (PropertyState::Absent, PropertyState::Absent) => true,
-        (PropertyState::Present(a), PropertyState::Present(b)) => same_value(a, b),
-        _ => false,
     }
 }
 impl From<&PropertyState> for ChangeSnapshot {

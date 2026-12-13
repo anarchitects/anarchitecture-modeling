@@ -11,6 +11,10 @@
 //! baselines. [`apply_change_plan`] checks guards and the complete candidate, returning a
 //! new snapshot and inverse records. An exact retry returns the prior receipt with current state.
 //!
+//! [`prepare_semantic_command`] and [`prepare_view_command`] check authored edit batches.
+//! Review removal dependencies with [`inspect_document_deletion`]. Only a prepared result
+//! carries a candidate. The host rechecks the expected revision and its authority before saving.
+//!
 //! A missing module produces a diagnostic at the selection that requested it.
 //! ```
 //! use modeling_core::ModelProfile;
@@ -34,6 +38,7 @@ pub use external::*;
 mod checks;
 mod composition;
 mod definitions;
+mod guards;
 
 pub use composition::{compose_modeling_profile, resolve_type_definition};
 pub use definitions::*;
@@ -46,3 +51,5 @@ mod assessment;
 pub use assessment::*;
 mod plans;
 pub use plans::*;
+mod edits;
+pub use edits::*;

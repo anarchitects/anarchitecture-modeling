@@ -26,11 +26,18 @@ pub struct BoundRole {
     pub role: String,
     pub group: MemberReferenceGroup,
 }
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct ConstraintInstance {
     pub definition: ConstraintReference,
     pub roles: Vec<BoundRole>,
     pub parameters: ModelProperties,
+}
+impl PartialEq for ConstraintInstance {
+    fn eq(&self, other: &Self) -> bool {
+        self.definition == other.definition
+            && self.roles == other.roles
+            && crate::guards::same_properties(&self.parameters, &other.parameters)
+    }
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct ConstraintBinding {
