@@ -1,0 +1,330 @@
+{
+  "sourceRevision": "7a752080e445caf33c6d2511a512fb30a0003fd6",
+  "fixtureTree": "921f6c9b50afcd964613d02732144865b528b8e5",
+  "macOS": "27.2.1",
+  "sdk": "27.2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+  "target": "aarch64-apple-darwin",
+  "linkerDriver": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+  "archives": {
+    "modeling-core": {
+      "version": "0.0.0",
+      "sha256": "982331724179eef9f231cef7785a804cdd09c36170d79552368e66947e1ba73a"
+    },
+    "modeling-metamodel": {
+      "version": "0.0.0",
+      "sha256": "e807bd238126fdcee541d3b5b2c619899b44c763a14f68f34d29ecb4587579b4"
+    }
+  },
+  "lockedReinstallMatched": true,
+  "core-only": {
+    "status": "passed",
+    "edges": {
+      "core-only": ["modeling-core"],
+      "modeling-core": []
+    },
+    "lockSha256": "cfd96428bce03d34dd0974c0efa6198ee523372e43e7930356a0599315a07711",
+    "mainSourceSha256": "63bdc18fbce381600bbdec90f8e2e9c1267dbfe4ca75cdbcff83a90ff60e1a15"
+  },
+  "native-proof": {
+    "status": "passed",
+    "edges": {
+      "modeling-core": [],
+      "modeling-metamodel": ["modeling-core"],
+      "native-proof": ["modeling-core", "modeling-metamodel"]
+    },
+    "lockSha256": "009b112ecb5919fce0c3fb48f248e40cb39235480dca0455e4a784b8afed8f1d",
+    "mainSourceSha256": "f0a437a146cd7418c4c8f6e38a7943e6ea77ed21db9a3842184e7e7e82df5939"
+  },
+  "baseline": {
+    "fixtureVersion": 1,
+    "cases": [
+      {
+        "suite": "identity-and-extensions.json",
+        "id": "exact-id",
+        "status": "passed"
+      },
+      {
+        "suite": "identity-and-extensions.json",
+        "id": "blank-id",
+        "status": "passed"
+      },
+      {
+        "suite": "identity-and-extensions.json",
+        "id": "opaque-revision",
+        "status": "passed"
+      },
+      {
+        "suite": "identity-and-extensions.json",
+        "id": "typed-pack",
+        "status": "passed"
+      },
+      {
+        "suite": "identity-and-extensions.json",
+        "id": "wrong-pack-version",
+        "status": "passed"
+      },
+      {
+        "suite": "identity-and-extensions.json",
+        "id": "registered",
+        "status": "passed"
+      },
+      {
+        "suite": "identity-and-extensions.json",
+        "id": "unregistered",
+        "status": "passed"
+      },
+      {
+        "suite": "identity-and-extensions.json",
+        "id": "compose-additive",
+        "status": "passed"
+      },
+      {
+        "suite": "identity-and-extensions.json",
+        "id": "bound-property",
+        "status": "passed"
+      },
+      {
+        "suite": "identity-and-extensions.json",
+        "id": "wrong-type-pin",
+        "status": "passed"
+      },
+      {
+        "suite": "sessions-and-admission.json",
+        "id": "open",
+        "status": "passed"
+      },
+      {
+        "suite": "sessions-and-admission.json",
+        "id": "atomic-rejection",
+        "status": "passed"
+      },
+      {
+        "suite": "sessions-and-admission.json",
+        "id": "apply",
+        "status": "passed"
+      },
+      {
+        "suite": "sessions-and-admission.json",
+        "id": "stale",
+        "status": "passed"
+      },
+      {
+        "suite": "sessions-and-admission.json",
+        "id": "id-conflict",
+        "status": "passed"
+      },
+      {
+        "suite": "sessions-and-admission.json",
+        "id": "undo",
+        "status": "passed"
+      },
+      {
+        "suite": "sessions-and-admission.json",
+        "id": "encode",
+        "status": "passed"
+      },
+      {
+        "suite": "sessions-and-admission.json",
+        "id": "decode",
+        "status": "passed"
+      },
+      {
+        "suite": "sessions-and-admission.json",
+        "id": "reopen",
+        "status": "passed"
+      },
+      {
+        "suite": "sessions-and-admission.json",
+        "id": "retry-after-reopen",
+        "status": "passed"
+      },
+      {
+        "suite": "sessions-and-admission.json",
+        "id": "strict-missing-field",
+        "status": "passed"
+      },
+      {
+        "suite": "sessions-and-admission.json",
+        "id": "admit-valid",
+        "status": "passed"
+      },
+      {
+        "suite": "sessions-and-admission.json",
+        "id": "admit-incomplete",
+        "status": "passed"
+      },
+      {
+        "suite": "sessions-and-admission.json",
+        "id": "policy-unavailable",
+        "status": "passed"
+      },
+      {
+        "suite": "document-codec.json",
+        "id": "known-envelope",
+        "status": "passed"
+      },
+      {
+        "suite": "document-codec.json",
+        "id": "future-envelope",
+        "status": "passed"
+      },
+      {
+        "suite": "document-codec.json",
+        "id": "unsafe-envelope",
+        "status": "passed"
+      },
+      {
+        "suite": "document-codec.json",
+        "id": "future-model",
+        "status": "passed"
+      },
+      {
+        "suite": "document-codec.json",
+        "id": "invalid-utf8",
+        "status": "passed"
+      },
+      {
+        "suite": "document-codec.json",
+        "id": "byte-limit",
+        "status": "passed"
+      },
+      {
+        "suite": "document-codec.json",
+        "id": "negative-zero",
+        "status": "passed"
+      },
+      {
+        "suite": "document-codec.json",
+        "id": "rounded-decimal",
+        "status": "passed"
+      },
+      {
+        "suite": "comparison.json",
+        "id": "stable-ids",
+        "status": "passed"
+      },
+      {
+        "suite": "comparison.json",
+        "id": "ordered-values",
+        "status": "passed"
+      },
+      {
+        "suite": "comparison.json",
+        "id": "identically-invalid",
+        "status": "passed"
+      },
+      {
+        "suite": "comparison.json",
+        "id": "opaque-extension",
+        "status": "passed"
+      },
+      {
+        "suite": "comparison.json",
+        "id": "unknown-contract",
+        "status": "passed"
+      },
+      {
+        "suite": "external-evidence.json",
+        "id": "inclusive-age",
+        "status": "passed"
+      },
+      {
+        "suite": "external-evidence.json",
+        "id": "age-exceeded",
+        "status": "passed"
+      },
+      {
+        "suite": "external-evidence.json",
+        "id": "future",
+        "status": "passed"
+      },
+      {
+        "suite": "external-evidence.json",
+        "id": "safe-max",
+        "status": "passed"
+      },
+      {
+        "suite": "external-evidence.json",
+        "id": "unsafe-instant",
+        "status": "passed"
+      },
+      {
+        "suite": "external-evidence.json",
+        "id": "fractional-instant",
+        "status": "passed"
+      },
+      {
+        "suite": "external-evidence.json",
+        "id": "zero-instant",
+        "status": "passed"
+      },
+      {
+        "suite": "external-evidence.json",
+        "id": "negative-instant",
+        "status": "passed"
+      },
+      {
+        "suite": "external-evidence.json",
+        "id": "wrong-revision",
+        "status": "passed"
+      },
+      {
+        "suite": "external-evidence.json",
+        "id": "malformed-id",
+        "status": "passed"
+      }
+    ],
+    "summary": {
+      "passed": 47,
+      "mismatched": 0,
+      "unsupported": 0
+    }
+  },
+  "negativeControl": {
+    "fixtureVersion": 1,
+    "cases": [
+      {
+        "suite": "wrong-expectation.json",
+        "id": "deliberately-wrong-identity",
+        "status": "mismatched",
+        "reason": "at \"\": actual \"001\", expected \"1\""
+      }
+    ],
+    "summary": {
+      "passed": 0,
+      "mismatched": 1,
+      "unsupported": 0
+    }
+  },
+  "modeling-conformance": {
+    "status": "passed",
+    "edges": {
+      "equivalent": [],
+      "hashbrown": [],
+      "indexmap": ["equivalent", "hashbrown"],
+      "itoa": [],
+      "memchr": [],
+      "modeling-conformance": [
+        "modeling-core",
+        "modeling-metamodel",
+        "serde",
+        "serde_json"
+      ],
+      "modeling-core": [],
+      "modeling-metamodel": ["modeling-core"],
+      "proc-macro2": ["unicode-ident"],
+      "quote": ["proc-macro2"],
+      "ryu": [],
+      "serde": ["serde_core", "serde_derive"],
+      "serde_core": ["serde_derive"],
+      "serde_derive": ["proc-macro2", "quote", "syn"],
+      "serde_json": ["indexmap", "itoa", "memchr", "ryu", "serde"],
+      "syn": ["proc-macro2", "quote", "unicode-ident"],
+      "unicode-ident": []
+    },
+    "lockSha256": "bb10ddfdc6e9968d0e3c0e2b5e9a8f43386b23c400534e962648fd38be218096",
+    "mainSourceSha256": "263e3e62ab9bda2f449b0cff5e9c32c669edf404ca55ddedc2f74ff157d94310"
+  }
+}
