@@ -5,6 +5,7 @@ on:
       - 'bindings/**'
       - 'packages/modeling-*/**'
       - 'tools/binding-candidates/**'
+      - 'tools/binding-parity/**'
       - 'tools/publishing/**'
       - 'tools/boundaries/**'
       - 'docs/consumer/**'
@@ -119,6 +120,7 @@ jobs:
           node bindings/node/build.mjs
           node tools/binding-candidates/graph-check.mjs
           yarn nx run-many -t binding-candidate -p modeling-core modeling-metamodel
+          node tools/binding-parity/pin-candidate.mjs "$MODELING_SOURCE_REVISION" dist/binding-candidates dist/binding-candidates/pin.json
       - uses: actions/upload-artifact@v7
         with:
           name: npm-binding-candidates
@@ -143,25 +145,27 @@ jobs:
         with:
           name: npm-binding-candidates
           path: dist/binding-candidates
-      - name: Fetch pinned consumer support archives
+      - name: Fetch pinned consumer support and rollback readers
         run: |
           test "$(uname -m)" = x86_64
-          mkdir -p dist/binding-inputs/support
+          mkdir -p dist/binding-inputs/support dist/binding-parity/readers dist/binding-receipts
           npm pack --ignore-scripts --pack-destination dist/binding-inputs/support tslib@2.9.1 typescript@6.0.3
-      - name: Verify the installed Ubuntu consumer
-        if: matrix.lane == 'linux-x64-gnu'
-        run: node tools/binding-candidates/consumer.mjs --lane linux-x64-gnu
-      - name: Verify the installed Alpine consumer
-        if: matrix.lane == 'linux-x64-musl'
+          npm pack --ignore-scripts --pack-destination dist/binding-parity/readers @anarchitects/modeling-core@0.0.2 @anarchitects/modeling-metamodel@0.0.2 @anarchitects/modeling-core@0.0.3 @anarchitects/modeling-metamodel@0.0.3
+      - name: Verify installed parity and rollback
+        env:
+          LANE: ${{ matrix.lane }}
+          MODELING_PARITY_PIN: dist/binding-candidates/pin.json
         run: |
-          mkdir -p dist/binding-receipts
-          docker run --rm --network none -e MODELING_SOURCE_REVISION \
-            -v "$PWD/tools/binding-candidates:/proof/tools/binding-candidates:ro" \
-            -v "$PWD/dist/binding-candidates:/proof/dist/binding-candidates:ro" \
-            -v "$PWD/dist/binding-inputs/support:/proof/dist/binding-inputs/support:ro" \
-            -v "$PWD/dist/binding-receipts:/proof/dist/binding-receipts" -w /proof \
-            node:24.24.0-alpine3.24@sha256:87993125b8cd7eb49d7e75b257f0070f652111199a624f561e199f742eb21e6d \
-            node tools/binding-candidates/consumer.mjs --lane linux-x64-musl
+          receipt="dist/binding-receipts/$LANE.json"
+          args=(node tools/binding-candidates/consumer.mjs --lane "$LANE" --parity tools/binding-parity/oracle.json --report "$receipt")
+          if [ "$LANE" = linux-x64-gnu ]; then
+            "${args[@]}"
+          else
+            docker run --rm --network none -e MODELING_SOURCE_REVISION -e MODELING_PARITY_PIN \
+              -v "$PWD:/proof:ro" -v "$PWD/dist/binding-receipts:/proof/dist/binding-receipts" -w /proof \
+              node:24.24.0-alpine3.24@sha256:87993125b8cd7eb49d7e75b257f0070f652111199a624f561e199f742eb21e6d "${args[@]}"
+          fi
+          node tools/binding-parity/rollback.mjs dist/binding-parity/readers "dist/binding-receipts/$LANE-rollback.json" "$receipt"
       - uses: actions/upload-artifact@v7
         with:
           name: npm-binding-receipt-${{ matrix.lane }}

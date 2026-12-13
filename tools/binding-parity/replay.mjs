@@ -325,11 +325,42 @@ export async function replay(
     'prepareAuthoringCommand',
     [draft, { command: d.command }, d.authoring],
   );
-  await operation('malformed', 'extra-plan-fields', 'applyChangePlan', [
-    d.snapshot,
-    { ...d.command, rules: [], operations: [], baselineUpdates: [] },
-    change,
-  ]);
+  const extraPlan = {
+    ...d.command,
+    rules: [],
+    operations: [],
+    baselineUpdates: [],
+  };
+  const applied = (
+    await operation('malformed', 'extra-plan-fields', 'applyChangePlan', [
+      d.snapshot,
+      extraPlan,
+      change,
+    ])
+  ).value;
+  // Check replay identity independently of the original 112 comparison rows.
+  let extraPlanRetry = false;
+  if (applied?.ok) {
+    const retry = outcome(meta.applyChangePlan, [
+      applied.state,
+      extraPlan,
+      change,
+    ]).value;
+    extraPlan.actor += '-changed';
+    const conflict = outcome(meta.applyChangePlan, [
+      applied.state,
+      extraPlan,
+      change,
+    ]).value;
+    extraPlanRetry =
+      retry?.status === 'replayed' &&
+      retry.state === applied.state &&
+      retry.record === applied.record &&
+      applied.record.plan.actor === d.command.actor &&
+      conflict?.diagnostics?.some(
+        (d) => d.code === 'plan.identity-conflict',
+      ) === true;
+  }
   const malformedNotation = {
     ...notation,
     view: { id: 'v', elements: [], connectors: [] },
@@ -351,5 +382,5 @@ export async function replay(
       'encodeDocument',
       [{ ...d.checkpoint, extra: number }, d.context],
     );
-  return { rows, negativeControl, envelopes };
+  return { rows, negativeControl, envelopes, extraPlanRetry };
 }
