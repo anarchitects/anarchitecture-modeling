@@ -4,9 +4,9 @@ use std::collections::{HashMap, HashSet};
 mod execution;
 mod history;
 mod prepare;
-pub use history::{assess_session_checkpoint, inspect_document_reversal};
-pub use prepare::prepare_session_command;
+pub use history::{assess_session_checkpoint, history_diagnostics, inspect_document_reversal};
 pub(crate) use prepare::prepare_transaction;
+pub use prepare::{prepare_session_command, replay_conflict};
 
 /// Caller-supplied definitions and evidence for coordinated document transactions.
 pub struct SessionContext<'a> {
@@ -106,6 +106,17 @@ pub struct DocumentHistory {
     pub undo: Vec<String>,
     pub redo: Vec<String>,
 }
+impl DocumentHistory {
+    pub fn retained_undo_length(length: usize, keep_undo: usize) -> usize {
+        length.min(keep_undo)
+    }
+
+    pub fn prune(&mut self, keep_undo: usize) {
+        self.undo
+            .drain(..self.undo.len() - Self::retained_undo_length(self.undo.len(), keep_undo));
+        self.redo.clear();
+    }
+}
 #[derive(Clone, Debug, PartialEq)]
 pub struct DocumentSession<T> {
     pub checkpoint: DocumentCheckpoint<T>,
@@ -123,9 +134,7 @@ pub fn prune_document_history<T>(
     mut session: DocumentSession<T>,
     keep_undo: usize,
 ) -> DocumentSession<T> {
-    let undo = &mut session.history.undo;
-    undo.drain(..undo.len().saturating_sub(keep_undo));
-    session.history.redo.clear();
+    session.history.prune(keep_undo);
     session
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

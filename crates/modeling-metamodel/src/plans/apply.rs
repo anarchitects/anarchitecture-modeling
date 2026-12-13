@@ -194,8 +194,11 @@ fn update_baselines(
     plan: &ChangePlan,
     candidate: &ModelDocument,
     d: &mut Diagnostics,
+    unknown: &[(usize, ChangeOrigin)],
 ) -> Vec<GeneratedBaseline> {
-    for (i, op) in plan.operations.iter().enumerate() {
+    let positions = (0..plan.operations.len() + unknown.len())
+        .filter(|i| unknown.binary_search_by_key(i, |(at, _)| *at).is_err());
+    for (i, op) in positions.zip(&plan.operations) {
         if let ChangeOrigin::Generated(origin) = &op.origin {
             let t = data::target(&op.change);
             if !plan
@@ -319,6 +322,26 @@ pub(crate) fn apply_for_session<'a, T>(
     ctx: &ChangeContext<'a, T>,
     coordinated_admission: bool,
 ) -> Result<AppliedPlan, PlanRejection<'a, T>> {
+    apply_reviewed(state, plan, ctx, coordinated_admission, &[])
+}
+
+/// Keep unrecognized operation positions so a binding can reject the complete
+/// plan through the ordinary identity, revision and atomic write checks.
+pub fn apply_change_plan_input<'a, T>(
+    state: &ChangeState,
+    plan: &ChangePlan,
+    ctx: &ChangeContext<'a, T>,
+    unknown: &[(usize, ChangeOrigin)],
+) -> Result<AppliedPlan, PlanRejection<'a, T>> {
+    apply_reviewed(state, plan, ctx, false, unknown)
+}
+fn apply_reviewed<'a, T>(
+    state: &ChangeState,
+    plan: &ChangePlan,
+    ctx: &ChangeContext<'a, T>,
+    coordinated_admission: bool,
+    unknown: &[(usize, ChangeOrigin)],
+) -> Result<AppliedPlan, PlanRejection<'a, T>> {
     let model = &state.model;
     let mut d = Diagnostics::new(model, &plan.id);
     if crate::checks::blank(&plan.id) || plan.model_id != model.id {
@@ -332,7 +355,7 @@ pub(crate) fn apply_for_session<'a, T>(
     }
     let mut receipts = state.applied.iter().filter(|r| r.plan.id == plan.id);
     if let Some(record) = receipts.next() {
-        if receipts.next().is_none() && record.plan == *plan {
+        if unknown.is_empty() && receipts.next().is_none() && record.plan == *plan {
             return Ok(AppliedPlan {
                 status: ApplyStatus::Replayed,
                 state: state.clone(),
@@ -383,7 +406,33 @@ pub(crate) fn apply_for_session<'a, T>(
     let mut candidate = model.clone();
     let mut inverse = vec![];
     let mut touched = Writes::default();
-    for (i, op) in plan.operations.iter().enumerate() {
+    let mut known = plan.operations.iter();
+    let mut unsupported = unknown.iter().peekable();
+    for i in 0..plan.operations.len() + unknown.len() {
+        if let Some((_, origin)) = unsupported.next_if(|(position, _)| *position == i) {
+            check_origin(
+                plan,
+                origin,
+                vec!["operations".into(), i.into(), "origin".into()],
+                &mut d,
+            );
+            d.error(
+                "plan.unsupported-operation",
+                vec!["operations".into(), i.into()],
+                "Only bounded member additions/updates and property writes are supported.",
+                Some(origin),
+            );
+            continue;
+        }
+        let Some(op) = known.next() else {
+            d.error(
+                "plan.unsupported-operation",
+                vec!["operations".into()],
+                "Only bounded member additions/updates and property writes are supported.",
+                None,
+            );
+            return Err(d.reject());
+        };
         check_origin(
             plan,
             &op.origin,
@@ -405,7 +454,7 @@ pub(crate) fn apply_for_session<'a, T>(
             inverse.push(undo)
         }
     }
-    let baselines = update_baselines(state, plan, &candidate, &mut d);
+    let baselines = update_baselines(state, plan, &candidate, &mut d, unknown);
     if !d.items.is_empty() {
         return Err(d.reject());
     }

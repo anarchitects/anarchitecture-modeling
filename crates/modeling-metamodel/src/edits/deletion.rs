@@ -357,32 +357,66 @@ pub(super) fn review<T>(
     edits: &[DocumentEdit],
     reviews: &[DeletionReview],
 ) -> Vec<EditDiagnostic> {
+    review_deletion(snapshot, baselines, edits, reviews)
+        .into_iter()
+        .map(|issue| {
+            let index = match issue.position {
+                ReviewPosition::Edit(i) => i,
+                ReviewPosition::Review(i) => reviews[i].operation_index,
+            };
+            EditDiagnostic {
+                command_id: command_id.into(),
+                code: "command.deletion-review",
+                severity: Severity::Error,
+                message: issue.message,
+                location: issue.location.unwrap_or_else(|| {
+                    EditLocation::new(
+                        &snapshot.model.id,
+                        EditSection::Command,
+                        vec!["deletionReviews".into(), index.into()],
+                    )
+                }),
+            }
+        })
+        .collect()
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ReviewPosition {
+    Edit(usize),
+    Review(usize),
+}
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DeletionReviewIssue {
+    pub position: ReviewPosition,
+    pub message: &'static str,
+    pub location: Option<EditLocation>,
+}
+/// Review positions retain the source of a malformed operation index for language bindings.
+pub fn review_deletion<T>(
+    snapshot: &DocumentSnapshot<T>,
+    baselines: &[GeneratedBaseline],
+    edits: &[DocumentEdit],
+    reviews: &[DeletionReview],
+) -> Vec<DeletionReviewIssue> {
     let model = &snapshot.model.id;
     let removals: Vec<_> = edits
         .iter()
         .enumerate()
         .filter_map(|(i, e)| removal(e, model).map(|r| (i, r)))
         .collect();
-    let mut errors = vec![];
-    let mut report = |index: usize, message, location: Option<EditLocation>| {
-        errors.push(EditDiagnostic {
-            command_id: command_id.into(),
-            code: "command.deletion-review",
-            severity: Severity::Error,
+    let mut errors = Vec::new();
+    let mut report = |position, message, location| {
+        errors.push(DeletionReviewIssue {
+            position,
             message,
-            location: location.unwrap_or_else(|| {
-                EditLocation::new(
-                    model,
-                    EditSection::Command,
-                    vec!["deletionReviews".into(), index.into()],
-                )
-            }),
+            location,
         })
     };
-    for r in reviews {
+    for (i, r) in reviews.iter().enumerate() {
         if !removals.iter().any(|(i, _)| *i == r.operation_index) {
             report(
-                r.operation_index,
+                ReviewPosition::Review(i),
                 "Attach a deletion review only to an actual removal operation.",
                 None,
             )
@@ -397,7 +431,7 @@ pub(super) fn review<T>(
         let first = reviews.next();
         let Some(review) = first.filter(|_| reviews.next().is_none()) else {
             report(
-                i,
+                ReviewPosition::Edit(i),
                 "Supply exactly one complete deletion-impact review, including an empty review when there are no dependents.",
                 None,
             );
@@ -409,7 +443,7 @@ pub(super) fn review<T>(
             .collect();
         if review.dependents.len() != expected.len() {
             report(
-                i,
+                ReviewPosition::Edit(i),
                 "Recompute every dependent location against the reviewed revision; impact is missing or duplicated.",
                 None,
             );
@@ -423,7 +457,7 @@ pub(super) fn review<T>(
             let first = matching.next();
             let Some(declared) = first.filter(|_| matching.next().is_none()) else {
                 report(
-                    i,
+                    ReviewPosition::Edit(i),
                     "Include this exact dependent reference once in the deletion review.",
                     Some(u.location.clone()),
                 );
@@ -439,7 +473,7 @@ pub(super) fn review<T>(
                 })
             {
                 report(
-                    i,
+                    ReviewPosition::Edit(i),
                     "List explicit same-batch operations that edit or remove this dependent; no cascade or guessed resolution is allowed.",
                     Some(u.location.clone()),
                 );

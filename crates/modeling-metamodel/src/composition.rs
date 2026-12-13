@@ -86,6 +86,15 @@ pub fn compose_modeling_profile(
     profile: &ProfileDefinition,
     registry: &[PackDefinition],
 ) -> MetamodelResult<ComposedProfile> {
+    compose_profile_input(profile, registry, &[])
+}
+/// Host object graphs may contain recursive inline schemas. The typed tree ends
+/// at those positions and the inspector reports each one in traversal order.
+pub fn compose_profile_input(
+    profile: &ProfileDefinition,
+    registry: &[PackDefinition],
+    recursive: &[String],
+) -> MetamodelResult<ComposedProfile> {
     let mut errors = Vec::new();
     let mut report =
         |code, path: String, msg: String| errors.push(Diagnostic::new(code, path, msg));
@@ -214,7 +223,7 @@ pub fn compose_modeling_profile(
             }
         }
     }
-    inspect_definitions(&packs, &mut errors);
+    inspect_definitions(&packs, &mut errors, recursive);
     if packs.iter().any(|p| p.additive_profile.is_some()) {
         if errors.is_empty() {
             inspect_attachments(&packs, &mut errors);

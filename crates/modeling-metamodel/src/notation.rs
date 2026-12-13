@@ -239,11 +239,18 @@ pub fn validate_occurrence_notation(
     input: &OccurrenceNotationInput,
 ) -> Result<ValidatedNotation, Vec<NotationDiagnostic>> {
     let found = input.locate();
-    validate(input, &found)
+    validate(input, &found, &[])
+}
+pub fn validate_notation_input(
+    input: &OccurrenceNotationInput,
+    override_keys: &[String],
+) -> Result<ValidatedNotation, Vec<NotationDiagnostic>> {
+    validate(input, &input.locate(), override_keys)
 }
 fn validate(
     input: &OccurrenceNotationInput,
     found: &Located,
+    override_keys: &[String],
 ) -> Result<ValidatedNotation, Vec<NotationDiagnostic>> {
     let mut errors = vec![];
     let mut report =
@@ -352,7 +359,23 @@ fn validate(
         }
     }
     let mut appearance = def.defaults.clone();
-    for key in KEYS {
+    let names = if override_keys.is_empty() {
+        KEYS.iter()
+            .filter(|k| k.get(o.overrides).is_some())
+            .map(|k| k.as_str())
+            .collect()
+    } else {
+        override_keys.iter().map(String::as_str).collect::<Vec<_>>()
+    };
+    for name in names {
+        let Some(key) = KEYS.into_iter().find(|k| k.as_str() == name) else {
+            report(
+                "notation.forbidden-override",
+                &["overrides", name],
+                "Remove this override or choose a value explicitly permitted by the pinned notation.",
+            );
+            continue;
+        };
         if let Some(value) = key.get(o.overrides) {
             if !key.allowed(o.kind)
                 || !def
@@ -428,8 +451,15 @@ pub fn resolve_occurrence_notation(
     input: &OccurrenceNotationInput,
     theme: &HostTheme,
 ) -> Result<ResolvedNotation, Vec<NotationDiagnostic>> {
+    resolve_notation_input(input, theme, &[])
+}
+pub fn resolve_notation_input(
+    input: &OccurrenceNotationInput,
+    theme: &HostTheme,
+    override_keys: &[String],
+) -> Result<ResolvedNotation, Vec<NotationDiagnostic>> {
     let found = input.locate();
-    let validated = validate(input, &found)?;
+    let validated = validate(input, &found, override_keys)?;
     let mut errors = vec![];
     let mut token_values = BTreeMap::new();
     if blank(&theme.id) {

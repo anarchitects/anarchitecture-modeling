@@ -89,7 +89,12 @@ pub fn prepare_semantic_command<T>(
     context: &AssessmentContext,
     evidence: Option<&ExternalEvidence>,
 ) -> PrepareEditResult<T> {
-    prepare(checkpoint, command, context, evidence, false)
+    prepare(
+        checkpoint,
+        &command.clone().into(),
+        DocumentEditScope::Semantic,
+        |cp| assess(cp, context, evidence),
+    )
 }
 /// Prepare layout and notation edits under the same model revision as semantic writes.
 pub fn prepare_view_command<T>(
@@ -98,15 +103,94 @@ pub fn prepare_view_command<T>(
     context: &AssessmentContext,
     evidence: Option<&ExternalEvidence>,
 ) -> PrepareEditResult<T> {
-    prepare(checkpoint, command, context, evidence, true)
+    prepare(
+        checkpoint,
+        &command.clone().into(),
+        DocumentEditScope::View,
+        |cp| assess(cp, context, evidence),
+    )
 }
-fn prepare<T>(
-    checkpoint: &EditCheckpoint<T>,
-    command: &EditCommand,
-    ctx: &AssessmentContext,
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum DocumentEditScope {
+    Semantic,
+    View,
+}
+
+/// Prepare a standalone edit while retaining all existing session receipt variants.
+pub fn prepare_document_edits<T>(
+    checkpoint: &DocumentCheckpoint<T>,
+    command: &DocumentCommand,
+    context: &AssessmentContext,
     evidence: Option<&ExternalEvidence>,
-    views: bool,
-) -> PrepareEditResult<T> {
+    scope: DocumentEditScope,
+) -> PrepareEditResult<T, DocumentCommandReceipt> {
+    prepare(checkpoint, command, scope, |cp| {
+        assess_session_checkpoint(cp, context, evidence).into()
+    })
+}
+
+trait ScopedReceipt: Clone {
+    fn command(&self) -> std::borrow::Cow<'_, DocumentCommand>;
+    fn revisions(&self) -> (&ModelRevision, &ModelRevision);
+    fn for_edit(
+        command: &DocumentCommand,
+        edits: &[DocumentEdit],
+        reviews: &[DeletionReview],
+    ) -> Self;
+}
+impl ScopedReceipt for DocumentCommandReceipt {
+    fn command(&self) -> std::borrow::Cow<'_, DocumentCommand> {
+        std::borrow::Cow::Borrowed(&self.command)
+    }
+    fn revisions(&self) -> (&ModelRevision, &ModelRevision) {
+        (&self.before_revision, &self.after_revision)
+    }
+    fn for_edit(command: &DocumentCommand, edits: &[DocumentEdit], _: &[DeletionReview]) -> Self {
+        Self {
+            command: command.clone(),
+            before_revision: command.expected_revision.clone(),
+            after_revision: command.next_revision.clone(),
+            execution: None,
+            inverse: Some(edits.iter().rev().map(DocumentEdit::inverse).collect()),
+        }
+    }
+}
+impl ScopedReceipt for EditReceipt {
+    fn command(&self) -> std::borrow::Cow<'_, DocumentCommand> {
+        std::borrow::Cow::Owned(self.command.clone().into())
+    }
+    fn revisions(&self) -> (&ModelRevision, &ModelRevision) {
+        (&self.before_revision, &self.after_revision)
+    }
+    fn for_edit(
+        command: &DocumentCommand,
+        edits: &[DocumentEdit],
+        reviews: &[DeletionReview],
+    ) -> Self {
+        let c = EditCommand {
+            id: command.id.clone(),
+            actor: command.actor.clone(),
+            model_id: command.model_id.clone(),
+            source: command.source.clone(),
+            expected_revision: command.expected_revision.clone(),
+            next_revision: command.next_revision.clone(),
+            edits: edits.to_vec(),
+            deletion_reviews: reviews.to_vec(),
+        };
+        Self {
+            command: c,
+            before_revision: command.expected_revision.clone(),
+            after_revision: command.next_revision.clone(),
+            inverse: Some(edits.iter().rev().map(DocumentEdit::inverse).collect()),
+        }
+    }
+}
+fn prepare<T, R: ScopedReceipt>(
+    checkpoint: &EditCheckpoint<T, R>,
+    command: &DocumentCommand,
+    scope: DocumentEditScope,
+    assess: impl Fn(&EditCheckpoint<T, R>) -> EditAssessment,
+) -> PrepareEditResult<T, R> {
     use PrepareEditResult::*;
     let model = &checkpoint.snapshot.model;
     let error = |code, path, message| EditDiagnostic {
@@ -135,7 +219,7 @@ fn prepare<T>(
             assessment: None,
         };
     }
-    let current = assess(checkpoint, ctx, evidence);
+    let current = assess(checkpoint);
     if current.lifecycle == LifecycleStatus::Invalid {
         let diagnostics = current
             .diagnostics
@@ -165,9 +249,9 @@ fn prepare<T>(
     if let Some(record) = checkpoint
         .commands
         .iter()
-        .find(|r| r.command.id == command.id)
+        .find(|r| r.command().id == command.id)
     {
-        return if &record.command == command {
+        return if record.command().as_ref() == command {
             Replayed {
                 receipt: record.clone(),
             }
@@ -192,7 +276,8 @@ fn prepare<T>(
     }
     if command.next_revision == model.revision
         || checkpoint.commands.iter().any(|r| {
-            r.before_revision == command.next_revision || r.after_revision == command.next_revision
+            let (before, after) = r.revisions();
+            before == &command.next_revision || after == &command.next_revision
         })
         || checkpoint.applied.iter().any(|r| {
             r.before_revision == command.next_revision || r.after_revision == command.next_revision
@@ -220,7 +305,22 @@ fn prepare<T>(
             assessment: Some(current),
         };
     };
-    for (i, edit) in command.edits.iter().enumerate() {
+    let SessionIntent::Edit {
+        edits,
+        deletion_reviews,
+    } = &command.intent
+    else {
+        return Rejected {
+            diagnostics: vec![error(
+                "command.unsupported-kind",
+                vec!["kind".into()],
+                "Default application and executed undo/redo belong to their dedicated executors.",
+            )],
+            assessment: None,
+        };
+    };
+    let views = scope == DocumentEditScope::View;
+    for (i, edit) in edits.iter().enumerate() {
         let result = if views {
             staged.view_edit(edit, false)
         } else {
@@ -240,8 +340,8 @@ fn prepare<T>(
             &checkpoint.snapshot,
             &checkpoint.baselines,
             &command.id,
-            &command.edits,
-            &command.deletion_reviews,
+            edits,
+            deletion_reviews,
         )
     }
     if !diagnostics.is_empty() {
@@ -253,26 +353,14 @@ fn prepare<T>(
     let mut snapshot = staged.finish();
     snapshot.model.revision = command.next_revision.clone();
     let mut commands = checkpoint.commands.clone();
-    commands.push(EditReceipt {
-        command: command.clone(),
-        before_revision: command.expected_revision.clone(),
-        after_revision: command.next_revision.clone(),
-        inverse: Some(
-            command
-                .edits
-                .iter()
-                .rev()
-                .map(DocumentEdit::inverse)
-                .collect(),
-        ),
-    });
+    commands.push(R::for_edit(command, edits, deletion_reviews));
     let candidate = EditCheckpoint {
         snapshot,
         commands,
         applied: checkpoint.applied.clone(),
         baselines: checkpoint.baselines.clone(),
     };
-    let assessment = assess(&candidate, ctx, evidence);
+    let assessment = assess(&candidate);
     if assessment.status != AssessmentStatus::Valid
         || assessment.lifecycle != LifecycleStatus::Valid
     {

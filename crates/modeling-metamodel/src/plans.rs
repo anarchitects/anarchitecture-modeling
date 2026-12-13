@@ -7,10 +7,10 @@ mod apply;
 mod data;
 mod proposal;
 mod rules;
-pub use apply::apply_change_plan;
 pub(crate) use apply::apply_for_session;
-pub use data::generated_member_identity;
+pub use apply::{apply_change_plan, apply_change_plan_input};
 pub(crate) use data::target as change_target;
+pub use data::{generated_member_identity, generated_member_identity_utf16};
 pub use proposal::{DefaultProposalInput, propose_default_plan};
 
 pub fn defaults_operator() -> ModelProfile {

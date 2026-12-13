@@ -26,7 +26,7 @@ pub(crate) fn exact_version(s: &str) -> bool {
         && build.is_none_or(suffix)
 }
 pub(crate) fn supports(v: &str) -> bool {
-    matches!(v, "1" | "1.1" | "1.2")
+    matches!(v, METAMODEL_CONTRACT_VERSION | "1.1" | "1.2")
 }
 pub(crate) fn qualified(s: &str) -> bool {
     let Some((ns, local)) = s.split_once(':') else {
@@ -44,6 +44,7 @@ pub(crate) fn qualified(s: &str) -> bool {
 struct Inspector<'a> {
     packs: &'a [PackDefinition],
     required: Option<&'a [PackReference]>,
+    recursive: &'a [String],
     errors: &'a mut Vec<Diagnostic>,
 }
 
@@ -164,6 +165,14 @@ impl Inspector<'_> {
         }
     }
     fn value(&mut self, value: &ValueDefinition, path: &str) {
+        if self.recursive.iter().any(|at| at == path) {
+            self.report(
+                "invalid-definition",
+                path,
+                "Recursive inline value definitions are not supported.",
+            );
+            return;
+        }
         match value {
             ValueDefinition::Scalar {
                 value_type,
@@ -346,10 +355,15 @@ impl Inspector<'_> {
 }
 
 // Contract 1.2 pins this declaration. Evidence lookup belongs to its own operation.
-pub(crate) fn inspect_definitions(packs: &[PackDefinition], errors: &mut Vec<Diagnostic>) {
+pub(crate) fn inspect_definitions(
+    packs: &[PackDefinition],
+    errors: &mut Vec<Diagnostic>,
+    recursive: &[String],
+) {
     let mut i = Inspector {
         packs,
         required: None,
+        recursive,
         errors,
     };
     i.unique(
