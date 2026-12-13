@@ -61,6 +61,15 @@ fn semantics(r: &ModelValidationResult<Value>) -> Value {
                         ExternalReferenceOutcome::MissingContext => {
                             json!({"status":"unavailable","reason":"missing-context"})
                         }
+                        ExternalReferenceOutcome::Unavailable(reason) => {
+                            json!({"status":"unavailable","reason":reason.as_str()})
+                        }
+                        ExternalReferenceOutcome::Mismatched { field } => {
+                            json!({"status":"mismatched","field":field})
+                        }
+                        ExternalReferenceOutcome::Verified { observation } => {
+                            json!({"status":"verified","observation":observation.write()})
+                        }
                         ExternalReferenceOutcome::Malformed { field } => {
                             let mut v = json!({"status":"malformed"});
                             if let Some(field) = field {
@@ -197,11 +206,6 @@ pub(crate) fn assess(args: &[Value]) -> Read<Outcome> {
             "expected a checkpoint and assessment context".into(),
         ));
     };
-    if context.get("externalEvidence").is_some() {
-        return Err(Problem::Unavailable(
-            "caller-supplied external evidence requires the native evidence operation".into(),
-        ));
-    }
     let raw = &checkpoint["snapshot"];
     let mut snapshot = raw
         .as_object()
@@ -221,7 +225,10 @@ pub(crate) fn assess(args: &[Value]) -> Read<Outcome> {
         notations: &notations,
         theme: &theme,
     };
-    let checked = assess_document(&snapshot, &history, &ctx);
+    let evidence = context
+        .get("externalEvidence")
+        .map(super::wire::read_evidence);
+    let checked = assess_document_with_evidence(&snapshot, &history, &ctx, evidence.as_ref());
     let diagnostics: Vec<_> = checked.diagnostics.iter().map(|d| {
         let section = match d.location.section {
             DocumentSection::Constraints => "constraints",

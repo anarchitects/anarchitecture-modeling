@@ -208,3 +208,5 @@ fn assessment_preserves_property_diagnostic_order_and_rejects_lost_pins() {
         Err(Problem::Invalid(_))
     ));
 }
+
+mod evidence;

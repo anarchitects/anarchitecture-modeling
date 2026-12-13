@@ -50,76 +50,42 @@ impl Validator<'_> {
         location: ModelLocation,
         source: &ValidationProvenance,
     ) {
-        // No evidence context is available in this slice. Still distinguish malformed
-        // envelopes before reporting an unavailable observation for a well-formed target.
-        let malformed = |this: &mut Self, field: Option<&str>| {
-            this.external_references.push(ExternalReferenceResult {
-                outcome: ExternalReferenceOutcome::Malformed {
-                    field: field.map(str::to_owned),
-                },
-                location: location.clone(),
-                pack: source.pack.clone(),
-            });
-            let location =
-                field.map_or_else(|| location.clone(), |key| at!(&location, "fields", key));
-            this.error(
+        let outcome = self.evidence.verify(value);
+        match &outcome {
+            ExternalReferenceOutcome::Malformed { field } => self.error(
                 "validation.external-reference-malformed",
-                location,
+                field
+                    .as_deref()
+                    .map_or_else(|| location.clone(), |key| at!(&location, "fields", key)),
                 "Use the declared external reference envelope.",
                 source,
-            )
-        };
-        let ModelValue::Record(fields) = value else {
-            return malformed(self, None);
-        };
-        const KEYS: [&str; 7] = [
-            "ref:encoding",
-            "ref:authority",
-            "ref:id",
-            "ref:kind",
-            "ref:type",
-            "ref:revision",
-            "ref:source",
-        ];
-        for key in KEYS {
-            let valid = match fields.get(key) {
-                None => !matches!(key, "ref:encoding" | "ref:authority" | "ref:id"),
-                Some(ModelValue::Scalar(Scalar::String(s))) => match key {
-                    "ref:encoding" => s == "foundation:external-reference/1",
-                    "ref:id" | "ref:revision" => {
-                        !s.is_empty()
-                            && !s.chars().any(char::is_control)
-                            && !s.starts_with(crate::checks::trim_char)
-                            && !s.ends_with(crate::checks::trim_char)
-                    }
-                    _ => crate::checks::qualified(s),
-                },
-                _ => false,
-            };
-            if !valid {
-                return malformed(self, Some(key));
+            ),
+            ExternalReferenceOutcome::Mismatched { field } => self.error(
+                "validation.external-reference-mismatched",
+                at!(&location, "fields", format!("ref:{field}").as_str()),
+                "The supplied observation conflicts with the expected target.",
+                source,
+            ),
+            ExternalReferenceOutcome::MissingContext | ExternalReferenceOutcome::Unavailable(_) => {
+                let reason = match &outcome {
+                    ExternalReferenceOutcome::Unavailable(reason) => reason.as_str(),
+                    _ => "missing-context",
+                };
+                self.report(
+                    "validation.external-reference-unavailable",
+                    location.clone(),
+                    &format!("External verification unavailable: {reason}."),
+                    Some(source),
+                    Severity::Warning,
+                );
             }
-        }
-        if let Some(extra) = fields
-            .iter()
-            .map(|(k, _)| k)
-            .filter(|k| !KEYS.contains(k))
-            .min_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()))
-        {
-            return malformed(self, Some(extra));
+            ExternalReferenceOutcome::Verified { .. } => {}
         }
         self.external_references.push(ExternalReferenceResult {
-            outcome: ExternalReferenceOutcome::MissingContext,
-            location: location.clone(),
+            outcome,
+            location,
             pack: source.pack.clone(),
         });
-        self.report(
-            "validation.external-reference-unavailable",
-            location,
-            "External verification unavailable: missing-context.",
-            Some(source),
-            Severity::Warning,
-        );
     }
 
     fn value(
