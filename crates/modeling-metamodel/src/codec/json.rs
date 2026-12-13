@@ -78,8 +78,8 @@ fn check_number(n: f64, path: &[PathSegment]) -> Result<(), CodecFailure> {
 }
 // Shortest round-tripping decimal, with nearest/even rounding and ECMAScript's
 // fixed/exponential cutover. Rust Display differs on decimal tie cases.
-fn spelling(n: f64) -> String {
-    if n.fract() == 0. {
+pub(crate) fn spelling(n: f64) -> String {
+    if n.fract() == 0. && n.abs() <= 9_007_199_254_740_991. {
         return format!("{n:.0}");
     }
     let shortest = format!("{n:e}");
@@ -97,6 +97,9 @@ fn spelling(n: f64) -> String {
     };
     let (mantissa, exponent) = shortest.split_once('e').expect("scientific format");
     let exponent: i32 = exponent.parse().expect("finite exponent");
+    if exponent >= 21 {
+        return format!("{mantissa}e+{exponent}");
+    }
     if exponent < -6 {
         return shortest;
     }

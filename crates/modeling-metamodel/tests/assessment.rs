@@ -739,3 +739,6 @@ fn codec_bounds_total_entities_and_occurrences_across_collections() {
         }
     }
 }
+
+#[path = "assessment/comparison.rs"]
+mod comparison;

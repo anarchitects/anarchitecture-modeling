@@ -1,5 +1,6 @@
 mod assessment;
 pub(crate) mod codec;
+pub(crate) mod comparison;
 pub(crate) mod sessions;
 mod wire;
 use super::{fixture::Problem, operations::Outcome};

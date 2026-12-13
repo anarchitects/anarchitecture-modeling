@@ -167,3 +167,29 @@ fn encode(
         assessment: checked.assessment,
     })
 }
+
+// Share the contract's field names with consumers of detached document data.
+// Comparison projects individual fields and entities independently of byte encoding.
+pub(crate) trait DocumentData {
+    fn document_data(&self) -> DocumentJson;
+}
+impl<T: Wire> DocumentData for T {
+    fn document_data(&self) -> DocumentJson {
+        fn owned(node: json::Node<'_>) -> DocumentJson {
+            use json::Node;
+            match node {
+                Node::Null => DocumentJson::Null,
+                Node::Bool(v) => DocumentJson::Bool(v),
+                Node::Number(v) => DocumentJson::Number(v),
+                Node::Text(s) => DocumentJson::String(s.into()),
+                Node::Array(_, items) => DocumentJson::Array(items.map(owned).collect()),
+                Node::Object(_, items) => {
+                    DocumentJson::Object(items.map(|(k, v)| (k.into(), owned(v))).collect())
+                }
+                Node::Child(v) => owned(v.node()),
+            }
+        }
+        owned(self.node())
+    }
+}
+pub(crate) use json::spelling;

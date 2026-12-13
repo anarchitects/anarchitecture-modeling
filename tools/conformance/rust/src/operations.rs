@@ -31,6 +31,10 @@ pub const OPERATIONS: &[(&str, Adapter)] = &[
         "inspectDocumentReversal",
         crate::metamodel::sessions::reversal,
     ),
+    (
+        "compareDocumentSnapshots",
+        crate::metamodel::comparison::compare,
+    ),
     ("decodeDocument", crate::metamodel::codec::decode),
     ("encodeDocument", crate::metamodel::codec::encode),
     ("assessDocument", crate::metamodel::assess),

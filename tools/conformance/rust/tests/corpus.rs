@@ -39,9 +39,10 @@ fn reports_each_manifest_case_once_and_marks_partial_coverage() {
     assert_eq!(expected, seen);
     for (suite, id) in &expected {
         let required = match suite.as_str() {
-            "identity-and-extensions.json" | "external-evidence.json" | "document-codec.json" => {
-                true
-            }
+            "identity-and-extensions.json"
+            | "external-evidence.json"
+            | "document-codec.json"
+            | "comparison.json" => true,
             "sessions-and-admission.json" => matches!(
                 id.as_str(),
                 "open"

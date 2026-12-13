@@ -24,6 +24,10 @@
 //! bytes for recovery and returns the classification and assessment with a decoded checkpoint.
 //! The host supplies the context and limits, opens the session and owns durable writes.
 //!
+//! [`compare_document_snapshots`] compares semantic content using stable identities, selected
+//! definitions and caller-supplied evidence. Check coverage alongside differences. Both revision
+//! tokens remain available for the host’s separate concurrency checks.
+//!
 //! A missing module produces a diagnostic at the selection that requested it.
 //! ```
 //! use modeling_core::ModelProfile;
@@ -64,3 +68,6 @@ mod edits;
 pub use edits::*;
 mod codec;
 pub use codec::*;
+
+mod comparison;
+pub use comparison::*;
