@@ -1,10 +1,99 @@
-use super::*;
-use modeling_core::*;
-use std::collections::BTreeMap;
+impl Wire for Scalar {
+    fn read(v: &Value) -> Read<Self> {
+        match v {
+            Value::Null => Ok(Self::Null),
+            Value::Bool(b) => Ok(Self::Boolean(*b)),
+            Value::String(s) => Ok(Self::String(s.clone())),
+            Value::Number(n) => n
+                .as_f64()
+                .map(Self::Number)
+                .ok_or_else(|| invalid("invalid scalar number")),
+            _ => Ok(Self::Number(f64::NAN)),
+        }
+    }
+    fn write(&self) -> Value {
+        match self {
+            Self::Null => Value::Null,
+            Self::Boolean(b) => json!(b),
+            Self::String(s) => json!(s),
+            Self::Number(n) => json!(n),
+        }
+    }
+}
+impl Wire for ModelEntityReference {
+    fn read(v: &Value) -> Read<Self> {
+        let id: String = field(v, "id")?;
+        let err = |e: modeling_core::IdentityError| invalid(e.to_string());
+        if v["kind"] == "model" {
+            return Ok(Self::Model(ModelId::new(id).map_err(err)?));
+        }
+        let model_id = ModelId::new(field::<String>(v, "modelId")?).map_err(err)?;
+        Ok(match v["kind"].as_str() {
+            Some("element") => Self::Element(ScopedReference {
+                model_id,
+                id: ElementId::new(id).map_err(err)?,
+            }),
+            Some("member") => Self::Member(ScopedReference {
+                model_id,
+                id: MemberId::new(id).map_err(err)?,
+            }),
+            Some("relationship") => Self::Relationship(ScopedReference {
+                model_id,
+                id: RelationshipId::new(id).map_err(err)?,
+            }),
+            _ => return Err(invalid("unknown reference kind")),
+        })
+    }
+    fn write(&self) -> Value {
+        let (kind, model, id) = match self {
+            Self::Model(id) => return json!({"kind":"model","id":id.as_str()}),
+            Self::Element(r) => ("element", &r.model_id, r.id.as_str()),
+            Self::Member(r) => ("member", &r.model_id, r.id.as_str()),
+            Self::Relationship(r) => ("relationship", &r.model_id, r.id.as_str()),
+        };
+        json!({"kind":kind,"modelId":model.as_str(),"id":id})
+    }
+}
+impl Wire for ModelValue {
+    fn read(v: &Value) -> Read<Self> {
+        match v["kind"].as_str() {
+            Some("scalar") => Ok(Self::Scalar(field(v, "value")?)),
+            Some("reference") => Ok(Self::Reference(field(v, "value")?)),
+            Some("list") => Ok(Self::List(field(v, "items")?)),
+            Some("record") => {
+                let mut fields = ModelProperties::default();
+                for (k, v) in v["fields"]
+                    .as_object()
+                    .ok_or_else(|| invalid("expected record fields"))?
+                {
+                    fields.insert(k, Self::read(v)?);
+                }
+                Ok(Self::Record(fields))
+            }
+            _ => Err(invalid("unknown model value kind")),
+        }
+    }
+    fn write(&self) -> Value {
+        match self {
+            Self::Scalar(v) => json!({"kind":"scalar","value":v.write()}),
+            Self::Reference(r) => json!({"kind":"reference","value":r.write()}),
+            Self::List(v) => json!({"kind":"list","items":v.write()}),
+            Self::Record(fields) => {
+                json!({"kind":"record","fields":Value::Object(fields.iter().map(|(k,v)|(k.to_owned(),v.write())).collect())})
+            }
+        }
+    }
+}
 
-primitive!(f64);
+impl Wire for f64 {
+    fn read(value: &Value) -> Read<Self> {
+        Ok(value.as_f64().unwrap_or(f64::NAN))
+    }
+    fn write(&self) -> Value {
+        json!(self)
+    }
+}
 primitive!(u32);
-primitive!(BTreeMap<String,String>);
 
 macro_rules! identity {
     ($($ty:ty),+) => {$(
@@ -71,10 +160,6 @@ record!(ModelDocument, {
     elements:"elements", members:"members", relationships:"relationships",
 });
 record!(MemberReferenceGroup, {members:"members"});
-record!(BoundRole, {role:"role",group:"group"});
-record!(ConstraintInstance, {definition:"definition",roles:"roles",parameters:"parameters"});
-record!(ConstraintBinding, {subject:"subject",instance:"instance"});
-record!(RuleRegistration, {pack:"pack",rule:"rule"});
 record!(ViewReference, {model_id:"modelId",id:"id"});
 record!(ElementOccurrenceReference, {id:"id",view:"view"}, tag "element-occurrence");
 record!(OccurrenceAccessibility, {label:"label"}, optional {description:"description"});
@@ -115,29 +200,20 @@ impl Wire for ViewOccurrenceIdentity {
         }
     }
 }
-enumeration!(PresentationKey,
-    "shape"=>Shape,"icon"=>Icon,"fillToken"=>FillToken,"strokeToken"=>StrokeToken,
-    "textToken"=>TextToken,"lineStyle"=>LineStyle,"sourceMarker"=>SourceMarker,"targetMarker"=>TargetMarker
-);
-impl Wire for BTreeMap<PresentationKey, Vec<String>> {
+primitive!(usize);
+impl Wire for PathSegment {
     fn read(v: &Value) -> Read<Self> {
-        v.as_object()
-            .ok_or_else(|| invalid("expected allowedOverrides"))?
-            .iter()
-            .map(|(k, v)| Ok((PresentationKey::read(&json!(k))?, Vec::read(v)?)))
-            .collect()
+        match v {
+            Value::String(s) => Ok(Self::Key(s.clone())),
+            _ => Ok(Self::Index(usize::read(v)?)),
+        }
     }
     fn write(&self) -> Value {
-        Value::Object(
-            self.iter()
-                .map(|(k, v)| (k.as_str().to_owned(), v.write()))
-                .collect(),
-        )
+        match self {
+            Self::Key(s) => json!(s),
+            Self::Index(i) => json!(i),
+        }
     }
 }
-record!(NotationReference, {pack:"pack",id:"id",version:"version"});
-record!(OccurrenceNotationBinding, {view:"view",occurrence:"occurrence",notation:"notation"});
-record!(NotationAccessibility, {label_required:"labelRequired",non_color_cue_required:"nonColorCueRequired",minimum_text_contrast:"minimumTextContrast",minimum_graphic_contrast:"minimumGraphicContrast"});
-record!(NotationDefinition, {reference:"reference",target_type:"type",defaults:"defaults",allowed_overrides:"allowedOverrides",accessibility:"accessibility"});
-record!(HostTheme, {id:"id",tokens:"tokens"});
-record!(DocumentSnapshot<Value>, {model:"model",profile:"profile",constraints:"constraints",extensions:"extensions",views:"views",notation_bindings:"notationBindings"});
+
+record!(ModelLocation,{model_id:"modelId",path:"path"},optional{entity:"entity"});

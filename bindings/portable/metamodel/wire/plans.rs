@@ -1,5 +1,4 @@
 use super::*;
-use modeling_core::*;
 
 impl Wire for PropertySubject {
     fn read(v: &Value) -> Read<Self> {
@@ -136,3 +135,7 @@ record!(BaselineUpdate,{next:"next"},optional{expected:"expected"});
 record!(PlannedChange,{change:"change",origin:"origin"});
 record!(ChangePlan,{id:"id",model_id:"modelId",expected_revision:"expectedRevision",next_revision:"nextRevision",source:"source",rules:"rules",operations:"operations",baseline_updates:"baselineUpdates"});
 record!(AppliedChangeRecord,{plan:"plan",inverse:"inverse",before_revision:"beforeRevision",after_revision:"afterRevision"});
+
+record!(ChangeState, {model:"model",applied:"applied",baselines:"baselines"});
+enumeration!(GenerationDecision, "add"=>Add,"update"=>Update,"unchanged"=>Unchanged,"converged"=>Converged,"preserve-authored"=>PreserveAuthored,"preserve-override"=>PreserveOverride,"conflict"=>Conflict);
+record!(GenerationComparison,{target:"target",current:"current",proposed:"proposed",decision:"decision"}, optional{baseline:"baseline"});

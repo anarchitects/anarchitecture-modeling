@@ -36,17 +36,15 @@ pub const OPERATIONS: &[(&str, Adapter)] = &[
         "assessAuthoringCheckpoint",
         crate::metamodel::authoring::assess,
     ),
-    (
-        "encodeAuthoringDocument",
-        crate::metamodel::authoring::encode,
-    ),
-    (
-        "decodeAuthoringDocument",
-        crate::metamodel::authoring::decode,
-    ),
-    ("openDocumentSession", crate::metamodel::sessions::open),
+    ("encodeAuthoringDocument", |args| {
+        encode(args, crate::metamodel::authoring::encode)
+    }),
+    ("decodeAuthoringDocument", |args| {
+        decode(args, crate::metamodel::authoring::decode)
+    }),
+    ("openDocumentSession", open),
     ("prepareSessionCommand", crate::metamodel::sessions::prepare),
-    ("pruneDocumentHistory", crate::metamodel::sessions::prune),
+    ("pruneDocumentHistory", prune),
     (
         "inspectDocumentReversal",
         crate::metamodel::sessions::reversal,
@@ -55,12 +53,16 @@ pub const OPERATIONS: &[(&str, Adapter)] = &[
         "compareDocumentSnapshots",
         crate::metamodel::comparison::compare,
     ),
-    ("decodeDocument", crate::metamodel::codec::decode),
-    ("encodeDocument", crate::metamodel::codec::encode),
+    ("decodeDocument", |args| {
+        decode(args, crate::metamodel::codec::decode)
+    }),
+    ("encodeDocument", |args| {
+        encode(args, crate::metamodel::codec::encode)
+    }),
     ("assessDocument", crate::metamodel::assess),
-    ("composeModelingProfile", crate::metamodel::compose),
+    ("composeModelingProfile", compose),
     ("resolveTypeDefinition", crate::metamodel::resolve),
-    ("inspectExtensionSupport", crate::metamodel::extension),
+    ("inspectExtensionSupport", extension),
     ("createElementId", |args| {
         let text = string_arg(args)?;
         Ok(Outcome::identity(
@@ -88,4 +90,81 @@ pub fn invoke(op: &str, args: &[Value]) -> Result<Outcome, Problem> {
         .find(|(name, _)| *name == op)
         .ok_or_else(|| Problem::Unavailable(format!("unmapped operation {op}")))?;
     adapter(args)
+}
+
+type Encoder = fn(&[Value]) -> Result<(Value, Option<Vec<u8>>), Problem>;
+fn encode(args: &[Value], operation: Encoder) -> Result<Outcome, Problem> {
+    use std::fmt::Write;
+    let (mut value, bytes) = operation(args)?;
+    if let Some(bytes) = bytes {
+        let mut hex = String::with_capacity(bytes.len() * 2);
+        for b in bytes {
+            write!(hex, "{b:02x}").expect("writing to string");
+        }
+        value["bytes"] = Value::String(hex);
+    }
+    Ok(Outcome::Returned(value))
+}
+type Decoder = fn(&[u8], &Value, Option<&Value>) -> Result<Value, Problem>;
+fn decode(args: &[Value], operation: Decoder) -> Result<Outcome, Problem> {
+    let [source, context, rest @ ..] = args else {
+        return Err(Problem::Invalid("expected bytes and context".into()));
+    };
+    if rest.len() > 1 {
+        return Err(Problem::Invalid("unexpected codec arguments".into()));
+    }
+    let bytes = crate::fixture::raw_bytes(source)?;
+    let mut value = operation(&bytes, context, rest.first())?;
+    value["source"] = source.clone();
+    Ok(Outcome::Returned(value))
+}
+
+use crate::metamodel::{args, extension_result, result, wire::Read};
+use modeling_metamodel::{
+    ComposedProfile, ExtensionEnvelope, PackDefinition, ProfileDefinition,
+    compose_modeling_profile, inspect_extension_support,
+};
+pub fn compose(input: &[Value]) -> Read<Outcome> {
+    let (profile, packs) = args::<ProfileDefinition, Vec<PackDefinition>>(input)?;
+    Ok(result(compose_modeling_profile(&profile, &packs)))
+}
+pub fn extension(input: &[Value]) -> Read<Outcome> {
+    let (envelope, composition) = args::<ExtensionEnvelope<Value>, ComposedProfile>(input)?;
+    let support = inspect_extension_support(&envelope, &composition);
+    Ok(Outcome::Returned(extension_result(&support)))
+}
+use crate::metamodel::{read_argument, wire::Wire};
+use modeling_metamodel::{open_document_session, prune_document_history};
+pub fn open(args: &[Value]) -> Read<Outcome> {
+    let [cp] = args else {
+        return Err(Problem::Invalid("expected checkpoint".into()));
+    };
+    Ok(Outcome::Returned(
+        open_document_session::<Value>(read_argument(cp)?).write(),
+    ))
+}
+pub fn prune(args: &[Value]) -> Read<Outcome> {
+    let [session, rest @ ..] = args else {
+        return Err(Problem::Invalid("expected session".into()));
+    };
+    let keep = match rest {
+        [] => 0,
+        [n] => match n
+            .as_u64()
+            .filter(|v| *v < (1u64 << 53))
+            .and_then(|v| usize::try_from(v).ok())
+        {
+            Some(v) => v,
+            None => {
+                return Ok(Outcome::Threw(ExpectedError {
+                    name: "RangeError".into(),
+                    message: "keepUndo must be a nonnegative safe integer.".into(),
+                }));
+            }
+        },
+        _ => return Err(Problem::Invalid("unexpected pruning arguments".into())),
+    };
+    Ok(Outcome::Returned(
+        prune_document_history::<Value>(read_argument(session)?, keep).write(),
+    ))
 }
