@@ -37,11 +37,14 @@ fn reports_each_manifest_case_once_and_marks_partial_coverage() {
         );
     }
     assert_eq!(expected, seen);
-    for id in ["exact-id", "blank-id", "opaque-revision"] {
+    for (suite, id) in &expected {
+        if suite != "identity-and-extensions.json" {
+            continue;
+        }
         assert!(
             cases
                 .iter()
-                .any(|c| c["id"] == id && c["status"] == "passed")
+                .any(|c| c["suite"] == *suite && c["id"] == *id && c["status"] == "passed")
         );
     }
     let unsupported = cases
