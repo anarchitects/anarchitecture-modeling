@@ -26,6 +26,7 @@ try {
     ['bindings/portable/js/metamodel/entry.mjs', [meta]],
     ['bindings/wasm/loader.mjs', [core, meta]],
     ['bindings/cargo-workspace.mjs', [core, meta]],
+    ['Cargo.lock', [core, meta]],
     ['tools/binding-candidates/assemble.mjs', [core, meta]],
   ]) {
     execFileSync(
@@ -45,7 +46,9 @@ try {
     checkProjectGraph(graph);
     if (file === 'crates/modeling-core/src/lib.rs') {
       assert.deepEqual(
-        checkCrateEdges('.', env, graph, join(dir, 'cargo.json')),
+        checkCrateEdges('.', env, graph, join(dir, 'cargo.json'), {
+          requireBindings: true,
+        }),
         ['rust-modeling-metamodel -> rust-modeling-core'],
       );
       for (const [from, to] of [

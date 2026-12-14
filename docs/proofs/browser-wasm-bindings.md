@@ -9,7 +9,7 @@ await init();
 const id = createModelId('example');
 ```
 
-Both private crates live in the capability directories under `packages/modeling-{core,metamodel}/bindings/wasm`. The two semantic crates own the operations. Node and WASM share their JavaScript value projections and Rust wire conversions. The WASM adapters handle browser loading, exact UTF-16 identity conversion and byte transfer. The temporary private workspace at `bindings/wasm/Cargo.toml` keeps the two-member semantic workspace independently buildable with its existing lockfile. #160 owns consolidating the Cargo workspace and lockfile. [Layout handoff](https://github.com/anarchitects/anarchitecture-modeling/issues/160#issuecomment-7679060720)
+Both private crates live in the capability directories under `packages/modeling-{core,metamodel}/bindings/wasm`. The two semantic crates own the operations. Node and WASM share their JavaScript value projections and Rust wire conversions. The WASM adapters handle browser loading, exact UTF-16 identity conversion and byte transfer. The private adapters use the root product workspace and lock. Each browser build selects its own crate and the wasm32 target. [Product workspace](explicit-cargo-workspace.md)
 
 ## Build and verification
 

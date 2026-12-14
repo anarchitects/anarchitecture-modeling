@@ -4,6 +4,13 @@
 !rust-toolchain.toml
 !.cargo/
 !.cargo/config.toml
+!packages/
+!packages/modeling-*/
+!packages/modeling-*/bindings/
+!packages/modeling-*/bindings/wasm/
+!packages/modeling-*/bindings/wasm/Cargo.toml
+!packages/modeling-*/bindings/wasm/src/
+!packages/modeling-*/bindings/wasm/src/*.rs
 !crates/
 !crates/**/
 !crates/**/*.rs

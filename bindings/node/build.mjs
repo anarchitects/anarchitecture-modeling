@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { bindingWorkspace } from '../cargo-workspace.mjs';
+import { bindingWorkspace, productManifests } from '../cargo-workspace.mjs';
 import { hostTarget } from './loader.mjs';
 
 const targets = {
@@ -50,12 +50,14 @@ const inputs = [
   '.cargo/config.toml',
   'rust-toolchain.toml',
   'bindings/cargo-workspace.mjs',
+  ...productManifests(),
   ...sourceFiles('crates'),
   ...sourceFiles('bindings/node'),
   ...sourceFiles('bindings/portable'),
 ].sort();
 const sourceHash = createHash('sha256');
-for (const file of inputs) sourceHash.update(file + '\0' + digest(file) + '\n');
+for (const file of new Set(inputs))
+  sourceHash.update(file + '\0' + digest(file) + '\n');
 const output = (program, args) =>
   execFileSync(program, args, { encoding: 'utf8' }).trim();
 function darwinLinker() {

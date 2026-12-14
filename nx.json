@@ -52,13 +52,12 @@
       "{projectRoot}/README.md",
       "{workspaceRoot}/packages/modeling-core/package.json",
       "{workspaceRoot}/crates/modeling-core/src/**/*",
-      "{workspaceRoot}/crates/modeling-core/Cargo.toml",
+      "productManifests",
       "{workspaceRoot}/Cargo.toml",
       "{workspaceRoot}/Cargo.lock",
       "{workspaceRoot}/rust-toolchain.toml",
       "{workspaceRoot}/.cargo/config.toml",
       "{workspaceRoot}/bindings/cargo-workspace.mjs",
-      "{workspaceRoot}/bindings/node/Cargo.*",
       "{workspaceRoot}/bindings/node/build.mjs",
       "{workspaceRoot}/bindings/node/loader.mjs",
       "{workspaceRoot}/bindings/portable/core/**/*",
@@ -71,7 +70,13 @@
       "{workspaceRoot}/NOTICE",
       "{workspaceRoot}/yarn.lock"
     ],
+    "productManifests": [
+      "{workspaceRoot}/crates/*/Cargo.toml",
+      "{workspaceRoot}/bindings/node/*/Cargo.toml",
+      "{workspaceRoot}/packages/*/bindings/wasm/Cargo.toml"
+    ],
     "cargoSources": [
+      "productManifests",
       "{projectRoot}/**/*",
       "!{projectRoot}/dist/**/*",
       "{workspaceRoot}/Cargo.toml",

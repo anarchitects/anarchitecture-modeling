@@ -3,9 +3,24 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { dirname, relative } from 'node:path';
 
-// Compare Cargo's resolved local dependency IDs with independently declared
-// Nx edges, using project roots to match crates across naming conventions.
-export function checkCrateEdges(cwd, env, graph, metadataFile) {
+const core = 'modeling-core';
+const metamodel = 'modeling-metamodel';
+const semantic = [core, metamodel];
+const adapterEdges = {
+  'modeling-core-node': [core],
+  'modeling-core-wasm': [core],
+  'modeling-metamodel-node': semantic,
+  'modeling-metamodel-wasm': semantic,
+};
+
+// The historical Nx proof can also replay the original semantic-only workspace.
+export function checkCrateEdges(
+  cwd,
+  env,
+  graph,
+  metadataFile,
+  { requireBindings = false } = {},
+) {
   const metadata = JSON.parse(
     execFileSync('cargo', ['metadata', '--frozen', '--format-version', '1'], {
       cwd,
@@ -14,26 +29,66 @@ export function checkCrateEdges(cwd, env, graph, metadataFile) {
     }),
   );
   writeFileSync(metadataFile, JSON.stringify(metadata, null, 2) + '\n');
-  const names = new Map();
-  for (const id of metadata.workspace_members) {
-    const pkg = metadata.packages.find((p) => p.id === id);
+  const packages = new Map(metadata.packages.map((pkg) => [pkg.id, pkg]));
+  const members = new Set(metadata.workspace_members);
+  const namesOf = (ids) => ids.map((id) => packages.get(id).name).sort();
+  assert.deepEqual(
+    namesOf(metadata.workspace_default_members),
+    semantic,
+    'Expected semantic defaults',
+  );
+  if (requireBindings) {
+    assert.deepEqual(
+      namesOf([...members]),
+      [...semantic, ...Object.keys(adapterEdges)].sort(),
+      'Product workspace membership',
+    );
+  }
+
+  const nxNames = new Map();
+  for (const id of members) {
+    const pkg = packages.get(id);
     const root = relative(metadata.workspace_root, dirname(pkg.manifest_path));
-    const matches = Object.entries(graph.nodes).filter(
+    const owner = Object.entries(graph.nodes).find(
       ([, node]) => node.data.root === root,
     );
-    assert.equal(matches.length, 1, 'Expected one Nx project for ' + root);
-    names.set(id, matches[0][0]);
+    if (owner) nxNames.set(id, owner[0]);
+    else
+      assert.ok(
+        Object.hasOwn(adapterEdges, pkg.name),
+        'Missing semantic Nx project for ' + root,
+      );
   }
-  assert.equal(names.size, 2, 'Expected two Cargo workspace members');
-  const projects = new Set(names.values());
+  const projects = new Set(nxNames.values());
   const edges = [];
   for (const node of metadata.resolve.nodes.filter((node) =>
-    names.has(node.id),
+    members.has(node.id),
   )) {
-    const source = names.get(node.id);
-    const cargo = node.deps
-      .filter((dep) => names.has(dep.pkg))
-      .map((dep) => names.get(dep.pkg))
+    const pkg = packages.get(node.id);
+    const dependencies = node.deps.map((dep) => dep.pkg);
+    if (Object.hasOwn(adapterEdges, pkg.name)) {
+      assert.deepEqual(pkg.publish, [], pkg.name + ' must stay private');
+      assert.deepEqual(
+        namesOf(dependencies.filter((id) => members.has(id))),
+        adapterEdges[pkg.name],
+        pkg.name + ' semantic dependencies',
+      );
+    } else {
+      assert.ok(
+        semantic.includes(pkg.name),
+        'Unexpected product member: ' + pkg.name,
+      );
+      assert.deepEqual(
+        namesOf(dependencies),
+        pkg.name === core ? [] : [core],
+        pkg.name + ' must depend only on native semantics',
+      );
+    }
+    const source = nxNames.get(node.id);
+    if (!source) continue; // Private Nx owners enter individually under #179.
+    const cargo = dependencies
+      .filter((id) => nxNames.has(id))
+      .map((id) => nxNames.get(id))
       .sort();
     const nx = graph.dependencies[source]
       .map((edge) => edge.target)
