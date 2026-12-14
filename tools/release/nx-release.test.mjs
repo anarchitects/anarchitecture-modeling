@@ -25,6 +25,7 @@ function dryRun({
   projects = names,
   dependency = false,
   apply = false,
+  changelogs = false,
 }) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'foundation-release-')));
   const env = {
@@ -135,7 +136,16 @@ function dryRun({
       .then(r=>require('node:fs').writeFileSync('result.json',JSON.stringify(r.projectsVersionData)))
       .catch(e=>{console.error(e);process.exitCode=1});`;
     try {
-      const output = run(process.execPath, ['-e', script]);
+      const invocation = changelogs
+        ? [
+            join(root, 'tools/release/preview.mjs'),
+            '--changelogs',
+            'result.json',
+            'next',
+            ...projects,
+          ]
+        : ['-e', script];
+      const output = run(process.execPath, invocation);
       if (process.env.RELEASE_TEST_DEBUG) console.log(output);
     } catch (e) {
       throw new Error(`Nx dry run failed:\n${e.stdout}\n${e.stderr}`);
@@ -290,4 +300,32 @@ test('source versioning uses installed Nx to update manifests and changelogs wit
   });
   assert.equal(result[core].newVersion, '0.0.2');
   assert.equal(result[meta].newVersion, '0.0.2');
+});
+
+test('preview-only wrapper renders selected and dependent changelogs and skips a no-op', () => {
+  const versions = { 'modeling-core': '0.0.4', 'modeling-metamodel': '0.0.3' };
+  const fixture = {
+    versions,
+    dependency: true,
+    projects: [names[0]],
+    changelogs: true,
+  };
+  const bumped = dryRun({
+    ...fixture,
+    commits: [
+      { project: names[0], message: 'fix(modeling-core): repair identity' },
+    ],
+  });
+  assert.equal(bumped.projectsVersionData[names[0]].newVersion, '0.0.5');
+  assert.equal(bumped.projectsVersionData[names[1]].newVersion, '0.0.4');
+  assert.match(bumped.changelogs[names[0]], /repair identity/);
+  assert.match(bumped.changelogs[names[1]], /Updated modeling-core to 0\.0\.5/);
+  const unchanged = dryRun({
+    ...fixture,
+    projects: names,
+    commits: [{ project: names[0], message: 'docs: clarify identity' }],
+  });
+  assert.deepEqual(unchanged.changelogs, {});
+  for (const project of names)
+    assert.equal(unchanged.projectsVersionData[project].newVersion, null);
 });
