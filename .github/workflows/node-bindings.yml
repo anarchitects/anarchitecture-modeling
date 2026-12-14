@@ -23,6 +23,7 @@ on:
       - 'rust-toolchain.toml'
       - 'tools/conformance/**'
       - 'fixtures/conformance/**'
+      - 'fixtures/node-binding-reference/**'
       - '.github/workflows/node-bindings.yml'
 permissions:
   contents: read
@@ -124,7 +125,7 @@ jobs:
           cargo fetch --locked
           cargo test --frozen
           python3 tools/cargo/stage-candidates.py
-          node bindings/node/build.mjs
+          yarn nx run node-binding-reference:build-node-addons
           node tools/binding-candidates/graph-check.mjs
           yarn nx run-many -t binding-candidate -p modeling-core modeling-metamodel
           node tools/binding-parity/pin-candidate.mjs "$MODELING_SOURCE_REVISION" dist/binding-candidates dist/binding-candidates/pin.json

@@ -17,12 +17,19 @@
       "outputs": []
     },
     "build-node-addons": {
-      "command": "node bindings/node/build.mjs",
+      "executor": "nx:noop",
+      "dependsOn": [
+        {
+          "projects": [
+            "node-binding-reference",
+            "modeling-core-node",
+            "modeling-metamodel-node"
+          ],
+          "target": "node-build"
+        }
+      ],
       "cache": false,
-      "outputs": [
-        "{workspaceRoot}/dist/node-bindings/modeling-core",
-        "{workspaceRoot}/dist/node-bindings/modeling-metamodel"
-      ]
+      "outputs": []
     },
     "node-addon-check": {
       "command": "node bindings/node/stage.mjs && node bindings/node/check.mjs && node bindings/node/consumer-check.mjs && node bindings/node/reference-check.mjs && node bindings/node/behavior-check.mjs",
@@ -34,6 +41,11 @@
         }
       ],
       "cache": false
+    },
+    "node-build": {
+      "command": "node fixtures/node-binding-reference/build-unowned.mjs",
+      "cache": false,
+      "outputs": []
     }
   }
 }
