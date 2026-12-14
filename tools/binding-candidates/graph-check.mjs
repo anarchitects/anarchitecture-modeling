@@ -17,6 +17,29 @@ const env = {
   NX_ISOLATE_PLUGINS: 'false',
 };
 try {
+  const fixture = 'node-binding-reference';
+  const aggregate = fixture + ':build-node-addons';
+  execFileSync('yarn', ['nx', 'run', aggregate, '--graph=' + graphFile], {
+    env,
+  });
+  const addonGraph = JSON.parse(readFileSync(graphFile));
+  const owners = [core + '-node', meta + '-node'].filter((name) =>
+    Object.hasOwn(addonGraph.graph.nodes, name),
+  );
+  assert.deepEqual(
+    addonGraph.tasks.dependencies[aggregate].map((dep) => dep.id).sort(),
+    [fixture, ...owners].map((name) => name + ':node-build').sort(),
+    'Schedule each registered Node producer and the fixture fallback',
+  );
+  for (const name of ['build-node-addons', 'node-build']) {
+    const target = addonGraph.graph.nodes[fixture].data.targets[name];
+    assert.equal(target.cache, false);
+    assert.deepEqual(
+      target.outputs,
+      [],
+      'The fixture must not claim private project outputs',
+    );
+  }
   for (const [file, expected] of [
     ['crates/modeling-core/src/lib.rs', [core, meta]],
     ['crates/modeling-metamodel/src/lib.rs', [meta]],

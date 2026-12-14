@@ -10,6 +10,8 @@ With the workspace dependencies installed, run the following command on an agree
 NX_NO_CLOUD=true yarn nx run node-binding-reference:node-addon-check --skip-nx-cache
 ```
 
+The fixture’s `build-node-addons` target schedules each registered private adapter’s `node-build` target. During #179 the fixture builds any adapter that still lacks its own Nx project. The aggregate preserves the existing staging paths used by the consumer checks and package assembly.
+
 To rebuild a single host addon, run `node bindings/node/build.mjs core` or `node bindings/node/build.mjs metamodel`. With no argument, the driver builds both. Each build selects the private Cargo package by name and records the digest of its workspace lockfile. The ESM loader selects the OS, CPU and, on Linux, the libc loaded in the running process. It reports the target and original error if a binary cannot load. Rust owns model decisions. The adapters preserve JavaScript property descriptors where required, opaque envelopes, caller byte views, reference prototypes and insertion order where it affects serialized bytes. [Binding sources](../../bindings/node/) · [Portable projections](../../bindings/portable/)
 
 Each `dist/node-bindings/modeling-*` directory contains the addon, ESM files and `build-<target>.json` with SHA-256 digests, the source-input fingerprint, toolchain, Node runtime, target and linker. The workspace consumer stages both candidates under their public names and verifies package metadata, runtime exports and TypeScript Node16/NodeNext resolution. A separate core-only process tests successful loading and default-root access with its addon missing. [Consumer checks](../../bindings/node/consumer-check.mjs)
