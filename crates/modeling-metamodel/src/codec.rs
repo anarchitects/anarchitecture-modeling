@@ -124,12 +124,20 @@ pub fn decode_document<'a>(
     evidence: Option<&ExternalEvidence>,
     limits: DocumentCodecLimits,
 ) -> DocumentDecodeResult<'a> {
-    let result = (|| {
-        let limits = limits.validate()?;
-        let root = Parser::parse(source, limits)?;
-        inspect::envelope(&root, ctx, evidence, limits)
-    })();
+    let result = decode_document_data(source, ctx, evidence, limits).map(|(document, _)| document);
     DocumentDecodeResult { source, result }
+}
+/// Decode once and retain the validated checkpoint's JSON property order alongside
+/// its typed assessment. Pass the ordered data to `encode_document_data` to re-encode.
+pub fn decode_document_data(
+    source: &[u8],
+    ctx: &AssessmentContext,
+    evidence: Option<&ExternalEvidence>,
+    limits: DocumentCodecLimits,
+) -> Result<(DecodedDocument, DocumentJson), CodecFailure> {
+    let limits = limits.validate()?;
+    let root = Parser::parse(source, limits)?;
+    inspect::envelope(root, ctx, evidence, limits)
 }
 /// Serialize a native session checkpoint, including retained effects and baselines.
 pub fn encode_document(
