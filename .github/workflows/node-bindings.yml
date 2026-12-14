@@ -46,7 +46,10 @@ jobs:
           test "$(getconf GNU_LIBC_VERSION)" = 'glibc 2.39'
           dpkg-query -W libc6
           ld --version
-          node bindings/node/build.mjs
+          node bindings/node/build.mjs core
+          test -f dist/node-bindings/modeling-core/build-linux-x64-gnu.json
+          test ! -e dist/node-bindings/modeling-metamodel
+          node bindings/node/build.mjs metamodel
           readelf --version-info dist/node-bindings/modeling-*/*.node
           node bindings/node/check.mjs linux-x64-gnu
       - uses: actions/upload-artifact@v7
@@ -116,8 +119,8 @@ jobs:
           yarn install --immutable
       - name: Assemble and retain one canonical pair
         run: |
-          cargo fetch --locked --manifest-path bindings/node/Cargo.toml
-          cargo fetch --locked --manifest-path bindings/wasm/Cargo.toml
+          cargo fetch --locked --manifest-path bindings/node/core/Cargo.toml
+          cargo fetch --locked --manifest-path packages/modeling-core/bindings/wasm/Cargo.toml
           node bindings/node/build.mjs
           node tools/binding-candidates/graph-check.mjs
           yarn nx run-many -t binding-candidate -p modeling-core modeling-metamodel

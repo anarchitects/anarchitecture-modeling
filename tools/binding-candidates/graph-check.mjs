@@ -25,6 +25,7 @@ try {
     ['bindings/node/metamodel/src/lib.rs', [meta]],
     ['bindings/portable/js/metamodel/entry.mjs', [meta]],
     ['bindings/wasm/loader.mjs', [core, meta]],
+    ['bindings/cargo-workspace.mjs', [core, meta]],
     ['tools/binding-candidates/assemble.mjs', [core, meta]],
   ]) {
     execFileSync(
