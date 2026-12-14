@@ -6,9 +6,14 @@ pin=$(sed -n 's/^channel = "\([^"]*\)"$/\1/p' rust-toolchain.toml)
 rust_bin=$(dirname "$(command -v rustc)")
 cargo_bin=$(dirname "$(command -v cargo)")
 # Start outside the checkout so ancestor and user Cargo configs cannot override
-# the tracked config. The workspace has only path dependencies.
+# the tracked config. Share only the registry needed for frozen workspace resolution.
 cargo_home=$(mktemp -d)
 trap 'rm -rf "$cargo_home"' EXIT
+registry_index=${CARGO_HOME:-$HOME/.cargo}/registry/index
+if [ -d "$registry_index" ]; then
+  mkdir "$cargo_home/registry"
+  ln -s "$(cd "$registry_index" && pwd -P)" "$cargo_home/registry/index"
+fi
 cd /
 native() {
   env -i HOME="$HOME" PATH="$rust_bin:$cargo_bin:/usr/bin:/bin" \

@@ -4,6 +4,8 @@ on:
     paths:
       - 'bindings/**'
       - 'packages/modeling-*/**'
+      - 'tools/cargo/**'
+      - 'tools/proofs/nx-cargo/**'
       - 'tools/binding-candidates/**'
       - 'tools/binding-parity/**'
       - 'tools/publishing/**'
@@ -119,8 +121,9 @@ jobs:
           yarn install --immutable
       - name: Assemble and retain one canonical pair
         run: |
-          cargo fetch --locked --manifest-path bindings/node/core/Cargo.toml
-          cargo fetch --locked --manifest-path packages/modeling-core/bindings/wasm/Cargo.toml
+          cargo fetch --locked
+          cargo test --frozen
+          python3 tools/cargo/stage-candidates.py
           node bindings/node/build.mjs
           node tools/binding-candidates/graph-check.mjs
           yarn nx run-many -t binding-candidate -p modeling-core modeling-metamodel

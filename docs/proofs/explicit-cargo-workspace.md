@@ -1,6 +1,6 @@
 # Explicit Cargo workspace
 
-The two Rust libraries in the [Cargo workspace](../../Cargo.toml) are the executable boundary reference for [#109](https://github.com/anarchitects/anarchitecture-modeling/issues/109). Cargo resolves and compiles the crates. Nx 24.1.1 orders the explicit tasks. Both crate manifests inherit the unpublished workspace version `0.0.0` and `publish = false`. Semantic implementation belongs to #101, production bindings to #102 and release feasibility to #112. [ADR 0005](../adr/0005-portable-rust-modeling-boundaries.md)
+The root Cargo workspace contains the two semantic libraries and four private Node and WASM adapters. The semantic libraries are the default members. All six product crates resolve against the root `Cargo.lock`. The conformance application under `tools/conformance/rust/` has a separate workspace and lock. The table records the existing Nx owners while #179 introduces an explicit owner for each adapter. [ADR 0006](../adr/0006-capability-first-project-layout.md)
 
 | Nx project                            | Dependency and evidence                                                                                                                                                                                                                                                                                                 |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -11,26 +11,18 @@ The two Rust libraries in the [Cargo workspace](../../Cargo.toml) are the execut
 
 ## Direct native build and test
 
-Use Rust and Cargo **1.100.1** with the host standard library and native linker. Rustup reads the [toolchain pin](../../rust-toolchain.toml). With a standalone installation, check both versions explicitly. The workspace uses the 2024 edition and resolver 3. Track the root `Cargo.lock`. When a manifest dependency changes, regenerate the lockfile with Cargo and review the diff together. All current dependencies resolve within the workspace, so `--frozen` enforces the lockfile and offline operation.
+Use Rust and Cargo **1.100.1** with the host standard library and native linker. Rustup reads the [toolchain pin](../../rust-toolchain.toml). With a standalone installation, check both versions explicitly. The workspace uses the 2024 edition and resolver 3. Track the root `Cargo.lock`. When a manifest dependency changes, regenerate the lockfile with Cargo and review the diff together. A clean checkout needs the registry data for the shared lock. Once fetched, the default build and tests run offline and select only the two semantic libraries. Core has no dependencies and metamodel depends only on core. Binding builds select an adapter and its host target explicitly.
 
 ```sh
+cargo fetch --locked
 cargo metadata --frozen --format-version 1
-cargo build --workspace --frozen
-cargo test --workspace --frozen
+cargo build --frozen
+cargo test --frozen
 ```
 
-To reproduce the native-only check on a POSIX host, run the following from the repository root. It uses the installed toolchain's own binaries, checks that neither JavaScript tool resolves, and starts with an empty Cargo home and output directory.
+The shared lock retains the exact napi-rs and wasm-bindgen pins. Eight transitive crates had different versions in the Node and WASM locks. The shared resolution uses the existing WASM versions for those crates, including `serde_json 1.0.157`. All 49 registry package versions and checksums appeared in at least one previous product lock. The conformance harness keeps its own versions.
 
-```sh
-native_work=$(mktemp -d)
-rust_bin=$(rustc --print sysroot)/bin
-env -i HOME="$HOME" CARGO_HOME="$native_work/home" CARGO_TARGET_DIR="$native_work/target" \
-  PATH="$rust_bin:/usr/bin:/bin" /bin/sh -ec '
-    if command -v node || command -v nx; then exit 1; fi
-    cargo build --workspace --frozen
-    cargo test --workspace --frozen
-  '
-```
+The native tasks use an isolated Cargo home with access to the prepared registry index. The independent consumer proof starts with empty Cargo homes and installs only from staged semantic archives. [Native consumer procedure](native-crate-candidates.md)
 
 ## Nx tasks and artifacts
 

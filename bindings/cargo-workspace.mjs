@@ -18,3 +18,17 @@ export function bindingWorkspace(memberManifest) {
   const manifest = relative(process.cwd(), workspace);
   return { manifest, lock: join(dirname(manifest), 'Cargo.lock') };
 }
+
+// Cargo reads every member manifest when resolving the shared product lock.
+export function productManifests() {
+  const metadata = JSON.parse(
+    execFileSync(
+      'cargo',
+      ['metadata', '--locked', '--no-deps', '--format-version', '1'],
+      { encoding: 'utf8' },
+    ),
+  );
+  return metadata.packages.map((pkg) =>
+    relative(metadata.workspace_root, pkg.manifest_path),
+  );
+}

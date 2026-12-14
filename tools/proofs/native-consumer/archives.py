@@ -295,9 +295,11 @@ def verify_semantics(pair, candidate, pin):
         .decode()
         .splitlines()
     )
+    product = tomllib.loads(tracked("show", revision + ":Cargo.toml").decode())
     native = sorted(
-        [p for p in paths if p.endswith((".rs", ".mjs", "Cargo.toml", "Cargo.lock"))]
-        + ["Cargo.toml", "Cargo.lock", ".cargo/config.toml", "rust-toolchain.toml"]
+        {p for p in paths if p.endswith((".rs", ".mjs", "Cargo.toml", "Cargo.lock"))}
+        | {"Cargo.toml", "Cargo.lock", ".cargo/config.toml", "rust-toolchain.toml"}
+        | {p + "/Cargo.toml" for p in product["workspace"]["members"]}
     )
     # The source snapshot is extracted once to avoid a Git process per file.
     with tempfile.TemporaryDirectory() as temp, tempfile.TemporaryFile() as output:

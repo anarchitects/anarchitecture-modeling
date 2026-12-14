@@ -2,6 +2,7 @@ FROM node:24.24.0-alpine3.24@sha256:87993125b8cd7eb49d7e75b257f0070f652111199a62
 FROM rust:1.100.1-alpine3.24@sha256:1516edc7c08f794dd10cb88f2d23e07d1b95867cd381c1c2178030918166d391 AS builder
 COPY --from=runtime /usr/local/bin/node /usr/local/bin/node
 WORKDIR /work
+COPY packages packages
 COPY crates crates
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY .cargo/config.toml .cargo/config.toml

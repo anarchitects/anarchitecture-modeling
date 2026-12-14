@@ -14,7 +14,10 @@ import {
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { bindingWorkspace } from '../../bindings/cargo-workspace.mjs';
+import {
+  bindingWorkspace,
+  productManifests,
+} from '../../bindings/cargo-workspace.mjs';
 import { digest } from '../boundaries/policy.mjs';
 import { stagePackage, packStage } from '../publishing/prepare.mjs';
 import { verifyLegalFiles } from '../publishing/legal.mjs';
@@ -121,13 +124,14 @@ const nativeInputs = git(
   .split('\n')
   .filter((path) => /(?:\.rs|\.mjs|Cargo\.(?:toml|lock))$/.test(path));
 nativeInputs.push(
+  ...productManifests(),
   'Cargo.toml',
   'Cargo.lock',
   '.cargo/config.toml',
   'rust-toolchain.toml',
 );
 const nativeHash = createHash('sha256');
-for (const path of nativeInputs.sort())
+for (const path of new Set(nativeInputs.sort()))
   nativeHash.update(path + '\0' + digest(readFileSync(path)) + '\n');
 const nativeDigest = nativeHash.digest('hex');
 const records = {};

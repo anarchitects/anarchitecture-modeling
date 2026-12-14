@@ -175,6 +175,7 @@ def verify_archive(crate, registry, versions, core_digest):
 def build(work, revision, epoch, rust_bin, evidence):
     source = work / "source"
     source.mkdir(parents=True)
+    product_manifest = tomllib.loads(run("git", "show", revision + ":Cargo.toml", cwd=ROOT))
     inputs = [
         "Cargo.toml",
         "Cargo.lock",
@@ -182,7 +183,7 @@ def build(work, revision, epoch, rust_bin, evidence):
         ".cargo",
         "LICENSE",
         "NOTICE",
-        "crates",
+        *product_manifest["workspace"]["members"],
     ]
     with tempfile.TemporaryFile() as output:
         subprocess.run(["git", "archive", revision, *inputs], cwd=ROOT, stdout=output, check=True)
@@ -197,6 +198,13 @@ def build(work, revision, epoch, rust_bin, evidence):
         "CARGO_REGISTRIES_CANDIDATE_INDEX": INDEX,
         "SOURCE_DATE_EPOCH": epoch,
     }
+    # Frozen resolution needs the crates.io index for the product lock. Keep
+    # Cargo's temporary candidate registry and all staged writes inside this run.
+    registry = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")) / "registry"
+    staging_index = Path(env["CARGO_HOME"]) / "registry/index"
+    staging_index.mkdir(parents=True)
+    for index in (registry / "index").glob("index.crates.io-*"):
+        (staging_index / index.name).symlink_to(index.resolve(), target_is_directory=True)
     pin = tomllib.loads((source / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
     tools = {name: run(name, "-vV", cwd=source, env=env) for name in ("cargo", "rustc")}
     for name, info in tools.items():
@@ -207,16 +215,19 @@ def build(work, revision, epoch, rust_bin, evidence):
     if platform.system() == "Darwin":
         tools["macosSDK"] = run("xcrun", "--show-sdk-version", cwd=source, env=env)
     metadata = json.loads(
-        run("cargo", "metadata", "--frozen", "--format-version", "1", cwd=source, env=env)
+        run("cargo", "metadata", "--no-deps", "--frozen", "--format-version", "1", cwd=source, env=env)
     )
-    versions = {p["name"]: p["version"] for p in metadata["packages"]}
+    versions = {
+        p["name"]: p["version"] for p in metadata["packages"]
+        if p["id"] in metadata["workspace_default_members"]
+    }
     same("source package set", sorted(versions), [CORE, META])
     lock = (source / "Cargo.lock").read_bytes()
     patch = stage_manifests(source, revision, versions)
     run(
         "cargo",
         "package",
-        "--workspace",
+        "--package", CORE, "--package", META,
         "--registry",
         "candidate",
         "--frozen",

@@ -13,7 +13,9 @@ The local review used the merged source at `5b689e585762f457e1791f5dc8b7391480c1
 
 The Apple Silicon consumer installed these exact bytes with npm 11.21.3 and Node 24.24.0 on macOS 27.2.1. It exercised core alone, installed metamodel alongside core, then repeated the probe after an offline `npm ci`. The checks resolved the installed TypeScript and native entries, confirmed that the process loaded the selected addon, rejected deep imports and an unsupported architecture, and typechecked the public entries using Node16, NodeNext and Bundler resolution. Safari 27.2 ran 47 fixture cases from the installed packages over loopback HTTP, including a failed asset fetch and initialization retry. The [installed parity and rollback record](installed-binding-parity.md) covers the comparative matrix in [#153](https://github.com/anarchitects/anarchitecture-modeling/issues/153).
 
-## Reproduce the local assembly
+## Reproduce the historical local assembly
+
+Run the commands below at the pinned source revision `5b689e585762f457e1791f5dc8b7391480c1517f`. Current builds fetch the shared product lock with `cargo fetch --locked`.
 
 Use the Node and browser toolchains in the linked producer records, Python 3.11 or newer, and the locked Cargo registry archives. Set `RUSTC` and `WASM_BINDGEN` when the target-enabled compiler or CLI is installed outside PATH. The assembler reads the official Rust library notices from the compiler sysroot. `RUST_LIBRARY_DOCS` can select an extracted copy of those same pinned notices.
 

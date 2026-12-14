@@ -4,7 +4,7 @@ version = "0.0.0"
 edition = "2024"
 publish = false
 
-# Keep test tooling outside the two-crate product workspace and its offline lockfile.
+# Keep test tooling on its own workspace and lockfile, independently of the product workspace.
 [workspace]
 resolver = "3"
 

@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { bindingWorkspace } from '../cargo-workspace.mjs';
+import { bindingWorkspace, productManifests } from '../cargo-workspace.mjs';
 import { pathToFileURL } from 'node:url';
 
 const capability = process.argv[2];
@@ -120,6 +120,7 @@ try {
     ...sources('bindings/portable/core'),
     ...sources(shared),
     ...sources(adapter),
+    ...productManifests(),
     workspace.manifest,
     workspace.lock,
     'bindings/cargo-workspace.mjs',
