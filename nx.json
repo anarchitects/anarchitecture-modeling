@@ -57,6 +57,7 @@
       "{workspaceRoot}/Cargo.lock",
       "{workspaceRoot}/rust-toolchain.toml",
       "{workspaceRoot}/.cargo/config.toml",
+      "{workspaceRoot}/bindings/cargo-workspace.mjs",
       "{workspaceRoot}/bindings/node/Cargo.*",
       "{workspaceRoot}/bindings/node/build.mjs",
       "{workspaceRoot}/bindings/node/loader.mjs",

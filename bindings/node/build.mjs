@@ -8,6 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { bindingWorkspace } from '../cargo-workspace.mjs';
 import { hostTarget } from './loader.mjs';
 
 const targets = {
@@ -24,22 +25,14 @@ if (platform === 'linux-x64-musl') {
     '-C target-feature=-crt-static';
 }
 
-execFileSync(
-  'cargo',
-  [
-    'build',
-    '--manifest-path',
-    'bindings/node/Cargo.toml',
-    '--workspace',
-    '--locked',
-    '--release',
-    '--target',
-    triple,
-    '--target-dir',
-    targetDir,
-  ],
-  { env, stdio: 'inherit' },
-);
+const args = process.argv.slice(2);
+if (
+  args.length > 1 ||
+  (args.length && !['core', 'metamodel'].includes(args[0]))
+) {
+  throw new Error('Expected zero arguments or one of core, metamodel.');
+}
+const capabilities = args.length ? args : ['core', 'metamodel'];
 
 const digest = (file) =>
   createHash('sha256').update(readFileSync(file)).digest('hex');
@@ -56,6 +49,7 @@ const inputs = [
   'Cargo.lock',
   '.cargo/config.toml',
   'rust-toolchain.toml',
+  'bindings/cargo-workspace.mjs',
   ...sourceFiles('crates'),
   ...sourceFiles('bindings/node'),
   ...sourceFiles('bindings/portable'),
@@ -75,7 +69,6 @@ const mac = process.platform === 'darwin';
 const build = {
   sourceSha256: sourceHash.digest('hex'),
   sourceRevision: env.MODELING_SOURCE_REVISION ?? null,
-  bindingLockSha256: digest('bindings/node/Cargo.lock'),
   target: triple,
   platform,
   profile: 'release',
@@ -103,8 +96,28 @@ const build = {
       output('rustc', ['--print', 'deployment-target', '--target', triple]),
   }),
 };
-for (const name of ['core', 'metamodel']) {
+for (const name of capabilities) {
   const stem = `modeling-${name}`;
+  const memberManifest = `bindings/node/${name}/Cargo.toml`;
+  const { lock } = bindingWorkspace(memberManifest);
+  execFileSync(
+    'cargo',
+    [
+      'build',
+      '--manifest-path',
+      memberManifest,
+      '--package',
+      stem + '-node',
+      '--locked',
+      '--release',
+      '--target',
+      triple,
+      '--target-dir',
+      targetDir,
+    ],
+    { env, stdio: 'inherit' },
+  );
+
   const dir = resolve('dist/node-bindings', stem);
   mkdirSync(dir, { recursive: true });
   const ext = process.platform === 'darwin' ? 'dylib' : 'so';
@@ -128,6 +141,7 @@ for (const name of ['core', 'metamodel']) {
     JSON.stringify(
       {
         ...build,
+        bindingLockSha256: digest(lock),
         package: stem,
         binary,
         sha256: digest(join(dir, binary)),

@@ -11,6 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { bindingWorkspace } from '../cargo-workspace.mjs';
 import { pathToFileURL } from 'node:url';
 
 const capability = process.argv[2];
@@ -20,7 +21,8 @@ const name = 'modeling-' + capability;
 const pkg = 'packages/' + name;
 const adapter = pkg + '/bindings/wasm';
 const shared = 'bindings/portable/js/' + capability;
-const manifest = 'bindings/wasm/Cargo.toml';
+const memberManifest = join(adapter, 'Cargo.toml');
+const workspace = bindingWorkspace(memberManifest);
 const target = 'wasm32-unknown-unknown';
 const root = resolve('dist/wasm-bindings');
 const build = join(root, 'build');
@@ -44,7 +46,7 @@ execFileSync(
   [
     'build',
     '--manifest-path',
-    manifest,
+    memberManifest,
     '-p',
     name + '-wasm',
     '--target',
@@ -118,8 +120,9 @@ try {
     ...sources('bindings/portable/core'),
     ...sources(shared),
     ...sources(adapter),
-    manifest,
-    'bindings/wasm/Cargo.lock',
+    workspace.manifest,
+    workspace.lock,
+    'bindings/cargo-workspace.mjs',
     'bindings/wasm/build.mjs',
     'bindings/wasm/loader.mjs',
     'bindings/wasm/transport.rs',

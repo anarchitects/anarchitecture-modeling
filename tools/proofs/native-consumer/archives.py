@@ -289,7 +289,8 @@ def verify_semantics(pair, candidate, pin):
 
     paths = (
         tracked(
-            "ls-tree", "-r", "--name-only", revision, "crates", "bindings/node", "bindings/portable"
+            "ls-tree", "-r", "--name-only", revision, "crates", "bindings/node", "bindings/portable",
+            "bindings/cargo-workspace.mjs"
         )
         .decode()
         .splitlines()
@@ -305,13 +306,7 @@ def verify_semantics(pair, candidate, pin):
                 "git",
                 "archive",
                 revision,
-                "crates",
-                "bindings/node",
-                "bindings/portable",
-                "Cargo.toml",
-                "Cargo.lock",
-                "rust-toolchain.toml",
-                ".cargo",
+                *native,
             ],
             cwd=REPO,
             stdout=output,

@@ -14,6 +14,7 @@ import {
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { bindingWorkspace } from '../../bindings/cargo-workspace.mjs';
 import { digest } from '../boundaries/policy.mjs';
 import { stagePackage, packStage } from '../publishing/prepare.mjs';
 import { verifyLegalFiles } from '../publishing/legal.mjs';
@@ -31,6 +32,10 @@ assert.match(sourceRevision, /^[a-f0-9]{40}$/);
 const pin = pins.packages[name];
 const pkg = 'packages/' + name;
 const manifest = read(pkg + '/package.json');
+const nodeWorkspace = bindingWorkspace(
+  'bindings/node/' + name.slice('modeling-'.length) + '/Cargo.toml',
+);
+const wasmWorkspace = bindingWorkspace(pkg + '/bindings/wasm/Cargo.toml');
 const coreVersion = read('packages/modeling-core/package.json').version;
 const output = resolve(
   process.argv[3] ?? join('dist/binding-candidates', name),
@@ -83,8 +88,11 @@ function objectsAreCurrent() {
     'crates',
     'bindings/node',
     'bindings/portable',
-    'bindings/wasm/Cargo.toml',
-    'bindings/wasm/Cargo.lock',
+    'bindings/cargo-workspace.mjs',
+    nodeWorkspace.manifest,
+    nodeWorkspace.lock,
+    wasmWorkspace.manifest,
+    wasmWorkspace.lock,
     pkg + '/bindings',
     pkg + '/src',
     pkg + '/package.json',
@@ -105,6 +113,7 @@ function buildManifest(file, baseline) {
 // Recreate the producer's path-and-content fingerprint from the tracked source.
 const nativeInputs = git(
   'ls-files',
+  'bindings/cargo-workspace.mjs',
   'crates',
   'bindings/node',
   'bindings/portable',
@@ -141,7 +150,7 @@ for (const [platform, triple, root] of platforms) {
   assert.equal(meta.node, 'v24.24.0');
   assert.equal(
     meta.bindingLockSha256,
-    digest(readFileSync('bindings/node/Cargo.lock')),
+    digest(readFileSync(nodeWorkspace.lock)),
   );
   assert.equal(meta.sourceSha256, nativeDigest);
   assert.equal(
@@ -179,6 +188,12 @@ const wasm = buildManifest(join(wasmDir, 'build.json'), pin.wasm.buildManifest);
 assert.equal(wasm.package, manifest.name);
 assert.equal(wasm.target, 'wasm32-unknown-unknown');
 git('diff', '--exit-code', sourceRevision, '--', ...Object.keys(wasm.inputs));
+for (const file of [wasmWorkspace.manifest, wasmWorkspace.lock]) {
+  assert.ok(
+    Object.hasOwn(wasm.inputs, file),
+    'Missing WASM build input: ' + file,
+  );
+}
 for (const [file, hash] of Object.entries(wasm.inputs)) checked(file, hash);
 assert.deepEqual(Object.keys(wasm.artifacts).sort(), wasmFiles);
 if (!canonical)
@@ -235,9 +250,18 @@ try {
     );
     for (const dir of ['native', 'wasm']) mkdirSync(join(stage, dir));
     for (const [path, bytes] of files) writeFileSync(join(stage, path), bytes);
-    execFileSync('python3', ['tools/binding-candidates/notices.py', stage], {
-      stdio: 'inherit',
-    });
+    execFileSync(
+      'python3',
+      [
+        'tools/binding-candidates/notices.py',
+        stage,
+        nodeWorkspace.lock,
+        wasmWorkspace.lock,
+      ],
+      {
+        stdio: 'inherit',
+      },
+    );
     const artifact = packStage(stage, dest, prepared);
     verifyLegalFiles(prepared, (path) => readFileSync(join(stage, path)), {
       spdx: 'Apache-2.0',

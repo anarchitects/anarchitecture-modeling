@@ -9,11 +9,12 @@ import sys
 import tarfile
 import tomllib
 
-stage = Path(sys.argv[1])
+stage_arg, node_lock, wasm_lock = sys.argv[1:]
+stage = Path(stage_arg)
 pins = json.loads(Path("tools/binding-candidates/inputs.json").read_text())
 cache = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")) / "registry/cache"
 packages = {}
-for lock in ["bindings/node/Cargo.lock", "bindings/wasm/Cargo.lock"]:
+for lock in sorted({node_lock, wasm_lock}):
     for package in tomllib.loads(Path(lock).read_text())["package"]:
         if "source" in package:
             packages[package["name"], package["version"]] = package
