@@ -47,7 +47,6 @@
   "namedInputs": {
     "bindingAssembly": [
       "{projectRoot}/src/**/*",
-      "{projectRoot}/bindings/wasm/**/*",
       "{projectRoot}/package.json",
       "{projectRoot}/README.md",
       "{workspaceRoot}/packages/modeling-core/package.json",
@@ -115,6 +114,22 @@
     ]
   },
   "targetDefaults": {
+    "wasm-build": [
+      {
+        "filter": {
+          "projects": ["modeling-core"]
+        },
+        "command": "node bindings/wasm/build.mjs core",
+        "outputs": ["{workspaceRoot}/dist/wasm-bindings/modeling-core"]
+      },
+      {
+        "filter": {
+          "projects": ["modeling-metamodel"]
+        },
+        "command": "node bindings/wasm/build.mjs metamodel",
+        "outputs": ["{workspaceRoot}/dist/wasm-bindings/modeling-metamodel"]
+      }
+    ],
     "cargo-build": {
       "cache": true,
       "dependsOn": ["^cargo-build"],
