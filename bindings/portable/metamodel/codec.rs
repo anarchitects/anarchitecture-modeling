@@ -23,6 +23,11 @@ impl Wire for DocumentJson {
         match self {
             Self::Null => Value::Null,
             Self::Bool(b) => json!(b),
+            // The strict codec bounds decoded numbers to the safe binary64 range.
+            // Keep integer JSON tokens usable by typed consumers (e.g. formatVersion).
+            Self::Number(n) if n.fract() == 0. && n.abs() <= 9_007_199_254_740_991. => {
+                json!(*n as i64)
+            }
             Self::Number(n) => json!(n),
             Self::String(s) => json!(s),
             Self::Array(a) => a.write(),
@@ -114,18 +119,14 @@ fn arguments(args: &[Value]) -> Read<(&Value, Context, Option<&Value>)> {
 }
 pub fn decode(bytes: &[u8], context: &Value, overrides: Option<&Value>) -> Read<Value> {
     let ctx = Context::read(context)?;
-    let decoded = match limits(overrides) {
-        Ok(bounds) => decode_document(bytes, &ctx.assessment(), ctx.evidence.as_ref(), bounds),
-        Err(error) => DocumentDecodeResult {
-            source: bytes,
-            result: Err(error),
-        },
-    };
-    let v = match decoded.result {
+    let decoded = limits(overrides).and_then(|bounds| {
+        decode_document_data(bytes, &ctx.assessment(), ctx.evidence.as_ref(), bounds)
+    });
+    let v = match decoded {
         Err(e) => failed("not-decoded", e),
-        Ok(d) => {
-            let cp = checkpoint(d.checkpoint);
-            json!({"status":"decoded","envelopeVersion":d.envelope_version,"classification":status(d.classification),"assessment":render(d.assessment,&cp.snapshot.extensions),"checkpoint":cp.write()})
+        Ok((d, data)) => {
+            let envelopes = extensions(&d.checkpoint.snapshot.extensions);
+            json!({"status":"decoded","envelopeVersion":d.envelope_version,"classification":status(d.classification),"assessment":render(d.assessment,&envelopes),"checkpoint":data.write()})
         }
     };
     Ok(v)

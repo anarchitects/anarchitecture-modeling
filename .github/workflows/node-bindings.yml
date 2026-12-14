@@ -7,6 +7,7 @@ on:
       - 'tools/binding-candidates/**'
       - 'tools/binding-parity/**'
       - 'tools/publishing/**'
+      - 'tools/proofs/binding-public-examples.mjs'
       - 'tools/boundaries/**'
       - 'docs/consumer/**'
       - 'nx.json'
@@ -157,7 +158,7 @@ jobs:
           MODELING_PARITY_PIN: dist/binding-candidates/pin.json
         run: |
           receipt="dist/binding-receipts/$LANE.json"
-          args=(node tools/binding-candidates/consumer.mjs --lane "$LANE" --parity tools/binding-parity/oracle.json --report "$receipt")
+          args=(node tools/binding-candidates/consumer.mjs --lane "$LANE" --examples --parity tools/binding-parity/oracle.json --report "$receipt")
           if [ "$LANE" = linux-x64-gnu ]; then
             "${args[@]}"
           else

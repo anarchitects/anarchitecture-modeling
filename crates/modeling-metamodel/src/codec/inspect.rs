@@ -2,14 +2,14 @@ use super::*;
 use std::collections::HashSet;
 type Check<T> = Result<T, CodecFailure>;
 pub(super) fn envelope(
-    root: &DocumentJson,
+    root: DocumentJson,
     ctx: &AssessmentContext,
     evidence: Option<&ExternalEvidence>,
     limits: DocumentCodecLimits,
-) -> Check<DecodedDocument> {
-    if !matches!(root, DocumentJson::Object(_)) {
+) -> Check<(DecodedDocument, DocumentJson)> {
+    let DocumentJson::Object(fields) = &root else {
         return Err(corrupt("codec.shape", &[], "Expected an object."));
-    }
+    };
     if root.get("formatVersion").is_some() && root.get("envelopeVersion").is_none() {
         return Err(unsupported(
             &["formatVersion".into()],
@@ -48,10 +48,9 @@ pub(super) fn envelope(
             ));
         }
     }
-    if let DocumentJson::Object(fields) = root
-        && let Some((key, _)) = fields
-            .iter()
-            .find(|(k, _)| !matches!(k.as_str(), "format" | "envelopeVersion" | "checkpoint"))
+    if let Some((key, _)) = fields
+        .iter()
+        .find(|(k, _)| !matches!(k.as_str(), "format" | "envelopeVersion" | "checkpoint"))
     {
         return Err(corrupt(
             "codec.unknown-field",
@@ -59,12 +58,9 @@ pub(super) fn envelope(
             "Unknown envelope field; no field is silently discarded.",
         ));
     }
-    checkpoint(
-        root.get("checkpoint").unwrap_or(&DocumentJson::Null),
-        ctx,
-        evidence,
-        limits,
-    )
+    let data = root.into_field("checkpoint").unwrap_or(DocumentJson::Null);
+    let checked = checkpoint(&data, ctx, evidence, limits)?;
+    Ok((checked, data))
 }
 
 pub(super) fn checkpoint(

@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os';
 import { parseArgs } from 'node:util';
 
 const {
-  values: { pair, support, lane, safari, report, parity, record },
+  values: { pair, support, lane, safari, report, parity, record, examples },
 } = parseArgs({
   options: {
     pair: { type: 'string', default: 'dist/binding-candidates' },
@@ -27,6 +27,7 @@ const {
     safari: { type: 'boolean' },
     parity: { type: 'string' },
     record: { type: 'boolean' },
+    examples: { type: 'boolean' },
     report: { type: 'string' },
   },
 });
@@ -245,6 +246,28 @@ try {
     result.browser = read(browserReport);
   }
   mkdirSync(resolve(output, '..'), { recursive: true });
+  if (examples) {
+    const examplesReport = join(scratch, 'examples.json');
+    assert.ok(
+      process.env.MODELING_PARITY_PIN,
+      'Select the independently pinned candidate pair',
+    );
+    execFileSync(
+      process.execPath,
+      [
+        'tools/proofs/binding-public-examples.mjs',
+        app,
+        pair,
+        examplesReport,
+        process.env.MODELING_PARITY_PIN,
+        safari ? 'safari' : 'node',
+      ],
+      { stdio: 'inherit' },
+    );
+    result.publicExamples = read(examplesReport);
+    assert.equal(result.publicExamples.source, result.source);
+    assert.deepEqual(result.publicExamples.archives, result.archives);
+  }
   write(output, result);
   if (matrix) matrix.checkReport(result, parity, record);
   else console.log(JSON.stringify(result, null, 2));

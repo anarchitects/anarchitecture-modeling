@@ -16,6 +16,12 @@ pub enum DocumentJson {
     Object(Vec<(String, Self)>),
 }
 impl DocumentJson {
+    pub(super) fn into_field(self, key: &str) -> Option<Self> {
+        match self {
+            Self::Object(fields) => fields.into_iter().find(|(k, _)| k == key).map(|(_, v)| v),
+            _ => None,
+        }
+    }
     pub fn get(&self, key: &str) -> Option<&Self> {
         match self {
             Self::Object(fields) => fields.iter().find(|(k, _)| k == key).map(|(_, v)| v),
