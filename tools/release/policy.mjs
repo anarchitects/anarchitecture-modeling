@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { posix } from 'node:path';
 import { readFileSync } from 'node:fs';
 
 // Use the same SemVer implementation as the pinned Nx installation.
@@ -8,10 +9,28 @@ const releaseProjects = JSON.parse(
   readFileSync(new URL('../../nx.json', import.meta.url)),
 ).release.projects;
 
+function owners(graph, files) {
+  const roots = new Map(
+    Object.entries(graph.nodes).map(([name, { data }]) => [
+      data.root || '.',
+      name,
+    ]),
+  );
+  const names = new Set();
+  for (const file of files) {
+    let dir = posix.dirname(file);
+    while (!roots.has(dir) && dir !== '.') dir = posix.dirname(dir);
+    if (roots.has(dir)) names.add(roots.get(dir));
+  }
+  return names;
+}
+
 export function validateCommit({
   message,
   files,
   graph,
+  deletedFiles = [],
+  baseGraph = graph,
   types,
   released = [],
 }) {
@@ -21,14 +40,15 @@ export function validateCommit({
   const [, type, scope, bang] = match;
   if (!Object.hasOwn(types, type))
     throw new Error(`Unknown commit type: ${type}`);
-  if (scope && !Object.hasOwn(graph.nodes, scope))
+  const removedOwners = owners(baseGraph, deletedFiles);
+  if (scope && !Object.hasOwn(graph.nodes, scope) && !removedOwners.has(scope))
     throw new Error(`Scope must be an exact Nx project name: ${scope}`);
-  const touched = Object.entries(graph.nodes)
-    .filter(([, { data }]) => files.some((f) => f.startsWith(`${data.root}/`)))
-    .map(([name]) => name);
+  const touched = [...new Set([...owners(graph, files), ...removedOwners])];
   const isReleased = (name) =>
     released.includes(name) ||
-    graph.nodes[name].data.tags?.includes('lifecycle:released');
+    (graph.nodes[name] ?? baseGraph.nodes[name]).data.tags?.includes(
+      'lifecycle:released',
+    );
   const unreleased = touched.filter((name) => !isReleased(name));
   const breaking = Boolean(bang) || /^BREAKING[ -]CHANGE:\s*\S/m.test(message);
   if (type === 'init') {

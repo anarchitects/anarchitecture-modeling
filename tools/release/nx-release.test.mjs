@@ -22,7 +22,7 @@ function dryRun({
   versions,
   commits,
   first = false,
-  projects = names,
+  projects = nxJson.release.projects,
   dependency = false,
   apply = false,
   changelogs = false,
@@ -93,6 +93,9 @@ function dryRun({
         'export const initial = true;\n',
       );
     }
+    const adapter = 'packages/modeling-core/bindings/napi';
+    mkdirSync(join(dir, adapter), { recursive: true });
+    json(adapter + '/project.json', { name: 'modeling-core-node' });
     git('init', '--quiet');
     git('config', 'user.name', 'Release fixture');
     git('config', 'user.email', 'fixture@example.invalid');
@@ -105,7 +108,7 @@ function dryRun({
     }
     for (const [index, commit] of commits.entries()) {
       writeFileSync(
-        join(dir, 'packages', commit.project, 'index.js'),
+        join(dir, 'packages', commit.project, commit.file ?? 'index.js'),
         `export const value = ${index};\n`,
       );
       git('add', '.');
@@ -328,4 +331,23 @@ test('preview-only wrapper renders selected and dependent changelogs and skips a
   assert.deepEqual(unchanged.changelogs, {});
   for (const project of names)
     assert.equal(unchanged.projectsVersionData[project].newVersion, null);
+});
+
+test('a nested private adapter init preserves both independent npm versions', () => {
+  const versions = { 'modeling-core': '0.0.4', 'modeling-metamodel': '0.0.3' };
+  const result = dryRun({
+    versions,
+    commits: [
+      {
+        project: names[0],
+        file: 'bindings/napi/lib.rs',
+        message: 'init(modeling-core-node): adapt host input',
+      },
+    ],
+  });
+  assert.deepEqual(Object.keys(result).sort(), names);
+  for (const [name, version] of Object.entries(versions)) {
+    assert.equal(result[name].currentVersion, version);
+    assert.equal(result[name].newVersion, null);
+  }
 });
