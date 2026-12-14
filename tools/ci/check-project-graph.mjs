@@ -24,6 +24,12 @@ const projects = {
     dependencies: ['rust-modeling-core'],
     targets: cargoTargets,
   },
+  'modeling-core-node': {
+    root: 'bindings/node/core',
+    type: 'node-binding',
+    dependencies: ['rust-modeling-core'],
+    targets: ['node-build'],
+  },
   'node-binding-reference': {
     root: 'fixtures/node-binding-reference',
     type: 'binding-fixture',
@@ -71,6 +77,9 @@ export function checkProjectGraph(graph) {
       else if (target === 'binding-check') {
         if (resolved.cache !== false)
           errors.push(`${name}: run the consumer probe fresh`);
+      } else if (target === 'node-build') {
+        if (resolved.cache !== false || !resolved.inputs?.length)
+          errors.push(`${name}: declare inputs and build the host addon fresh`);
       } else if (resolved.cache !== true || !resolved.inputs?.length) {
         errors.push(`${name}:${target}: declare cache eligibility and inputs`);
       }

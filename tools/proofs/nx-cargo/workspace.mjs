@@ -79,9 +79,11 @@ const actions = [
 ];
 nx('run-many', '-t', ...actions, '--graph=' + graphFile);
 const { graph, tasks } = JSON.parse(readFileSync(graphFile));
+const coreNode = 'modeling-core-node';
+const nodeOwners = graph.nodes[coreNode] ? [coreNode] : [];
 assert.deepEqual(
   checkCrateEdges(cwd, env, graph, join(evidence, 'cargo-metadata.json')),
-  [meta + ' -> ' + core],
+  [...nodeOwners.map((name) => name + ' -> ' + core), meta + ' -> ' + core],
 );
 assert.deepEqual(
   graph.dependencies[binding].map((e) => [e.target, e.type]).sort(),
@@ -130,8 +132,8 @@ const packaging =
 const coreConsumers = packaging ? ['modeling-core', 'modeling-metamodel'] : [];
 const metaConsumers = packaging ? ['modeling-metamodel'] : [];
 for (const [file, expected] of [
-  [coreFile, [core, meta, binding, ...coreConsumers]],
-  [probeFile, [meta, binding, ...metaConsumers]],
+  [coreFile, [core, meta, binding, ...coreConsumers, ...nodeOwners]],
+  [probeFile, [meta, binding, ...metaConsumers, ...nodeOwners]],
   ['README.md', []],
 ]) {
   git('checkout', '--quiet', '--detach', base);
@@ -255,7 +257,9 @@ for (const [label, file, addition, fresh] of [
     'crate-manifest',
     'crates/modeling-metamodel/Cargo.toml',
     '\n# Reviewed crate metadata.\n',
-    [builds[1]],
+    JSON.parse(readFileSync(join(cwd, 'nx.json'))).namedInputs?.productManifests
+      ? builds
+      : [builds[1]],
   ],
   [
     'workspace-profile',
