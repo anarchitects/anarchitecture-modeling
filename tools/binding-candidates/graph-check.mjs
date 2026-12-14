@@ -9,6 +9,7 @@ import { checkCrateEdges } from '../proofs/nx-cargo/graph.mjs';
 const core = 'modeling-core';
 const meta = 'modeling-metamodel';
 const coreNode = core + '-node';
+const metaNode = meta + '-node';
 const dir = mkdtempSync(join(tmpdir(), 'binding-graph-'));
 const graphFile = join(dir, 'tasks.json');
 const env = {
@@ -24,32 +25,23 @@ try {
     env,
   });
   const addonGraph = JSON.parse(readFileSync(graphFile));
-  const output = '{workspaceRoot}/dist/node-bindings/modeling-core';
-  assert.deepEqual(
-    addonGraph.graph.nodes[coreNode].data.targets['node-build'].outputs,
-    [output],
-  );
-  assert.ok(
-    addonGraph.graph.nodes[coreNode].data.tags.includes('lifecycle:unreleased'),
-  );
-  const writers = [];
-  for (const [project, { data }] of Object.entries(addonGraph.graph.nodes)) {
-    for (const [target, config] of Object.entries(data.targets)) {
-      if (config.outputs?.includes(output))
-        writers.push(project + ':' + target);
+  for (const capability of [core, meta]) {
+    const owner = capability + '-node';
+    const project = addonGraph.graph.nodes[owner].data;
+    const output = '{workspaceRoot}/dist/node-bindings/' + capability;
+    assert.deepEqual(project.targets['node-build'].outputs, [output]);
+    assert.ok(project.tags.includes('lifecycle:unreleased'));
+    const writers = [];
+    for (const [name, { data }] of Object.entries(addonGraph.graph.nodes)) {
+      for (const [target, config] of Object.entries(data.targets)) {
+        if (config.outputs?.includes(output)) writers.push(name + ':' + target);
+      }
     }
+    assert.deepEqual(writers, [owner + ':node-build'], output);
   }
   assert.deepEqual(
-    writers,
-    [coreNode + ':node-build'],
-    'One owner for the staged core addon',
-  );
-  const owners = [coreNode, meta + '-node'].filter((name) =>
-    Object.hasOwn(addonGraph.graph.nodes, name),
-  );
-  assert.deepEqual(
     addonGraph.tasks.dependencies[aggregate].map((dep) => dep.id).sort(),
-    [fixture, ...owners].map((name) => name + ':node-build').sort(),
+    [fixture, coreNode, metaNode].map((name) => name + ':node-build').sort(),
     'Schedule each registered Node producer and the fixture fallback',
   );
   for (const name of ['build-node-addons', 'node-build']) {
@@ -96,6 +88,8 @@ try {
         }),
         [
           'modeling-core-node -> rust-modeling-core',
+          'modeling-metamodel-node -> rust-modeling-core',
+          'modeling-metamodel-node -> rust-modeling-metamodel',
           'rust-modeling-metamodel -> rust-modeling-core',
         ],
       );
@@ -103,6 +97,7 @@ try {
         [core, meta],
         ['rust-' + core, core],
         ['rust-' + core, coreNode],
+        ['rust-' + meta, metaNode],
         ['rust-' + meta, 'node-binding-reference'],
       ]) {
         const invalid = structuredClone(graph);

@@ -80,10 +80,15 @@ const actions = [
 nx('run-many', '-t', ...actions, '--graph=' + graphFile);
 const { graph, tasks } = JSON.parse(readFileSync(graphFile));
 const coreNode = 'modeling-core-node';
-const nodeOwners = graph.nodes[coreNode] ? [coreNode] : [];
+const metaNode = 'modeling-metamodel-node';
+const nodeOwners = [coreNode, metaNode].filter((name) => graph.nodes[name]);
 assert.deepEqual(
   checkCrateEdges(cwd, env, graph, join(evidence, 'cargo-metadata.json')),
-  [...nodeOwners.map((name) => name + ' -> ' + core), meta + ' -> ' + core],
+  [
+    ...nodeOwners.map((name) => name + ' -> ' + core),
+    ...(graph.nodes[metaNode] ? [metaNode + ' -> ' + meta] : []),
+    meta + ' -> ' + core,
+  ].sort(),
 );
 assert.deepEqual(
   graph.dependencies[binding].map((e) => [e.target, e.type]).sort(),
