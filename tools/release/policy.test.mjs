@@ -62,6 +62,44 @@ test('commit types, exact graph scopes and package lifecycle are enforced', () =
     check(`${type}: reviewed repository work`, ['README.md']);
 });
 
+test('nested semantic and adapter files have one exact lifecycle owner', () => {
+  const parent = 'packages/' + core;
+  const rust = 'rust-modeling-core';
+  const napi = 'modeling-core-node';
+  const nodes = {
+    ...graph.nodes,
+    [rust]: { data: { root: parent + '/rust' } },
+    [napi]: { data: { root: parent + '/bindings/napi' } },
+  };
+  const validate = (message, ...files) =>
+    validateCommit({
+      message,
+      files: files.map((file) => parent + '/' + file),
+      graph: { nodes },
+      types: release.conventionalCommits.types,
+      released: [core],
+    }).touched;
+  for (const [name, file] of [
+    [rust, 'rust/src/lib.rs'],
+    [napi, 'bindings/napi/src/lib.rs'],
+  ]) {
+    assert.deepEqual(validate(`init(${name}): edit`, file), [name]);
+    assert.throws(() => validate(`fix(${core}): edit`, file), /require init/);
+  }
+  assert.deepEqual(
+    validate(`fix(${core}): edit`, 'rust-old/lib.rs', 'README.md'),
+    [core],
+  );
+  assert.throws(
+    () => validate(`init(${rust}): edit`, 'bindings/napi/src/lib.rs'),
+    /Split init/,
+  );
+  assert.throws(
+    () => validate(`init(${rust}): edit`, 'rust/src/lib.rs', 'src/index.ts'),
+    /Split init/,
+  );
+});
+
 const sha = 'a'.repeat(40),
   hash = 'b'.repeat(64);
 function candidate(current = '0.3.2', next = '0.3.3', level = 'patch') {

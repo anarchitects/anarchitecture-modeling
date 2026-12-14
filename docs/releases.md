@@ -27,19 +27,24 @@ Every allowed type has an explicit mapping in `nx.json`:
 | `fix`, `perf`, `refactor`, `revert`                    | Patch                                     |
 | `docs`, `chore`, `style`, `test`, `e2e`, `build`, `ci` | None unless breaking                      |
 
-Unknown types and scopes fail CI. Scoped commits must use exact active Nx project
-names. A repository-wide tooling/docs change may be unscoped. Any change inside
-an unreleased package uses `init(modeling-core): ...` or
-`init(modeling-metamodel): ...`; split changes across packages into separate
-commits and PRs when needed to preserve valid squash intent. `init` may never
-carry `!` or a `BREAKING CHANGE:` / `BREAKING-CHANGE:` trailer. A released package
-cannot return to `init`, even while its version is `0.x`.
+Scoped commits must use the exact owning Nx project name. A repository-wide
+tooling or documentation change may be unscoped. An unreleased project requires
+`init(<exact-project-name>): ...`, without `!` or a breaking-change trailer.
+A released project uses ordinary Conventional Commit intent, including at `0.x`.
 
-CI validates new non-merge commits and the proposed PR squash message against
-the resolved graph and changed package paths. PR title/body edits rerun CI.
-Enforcement starts after `db8b76f81144e2e1e3f9c36dca59ffc8dfcd0594`; historical
-messages are preserved. Lifecycle tags plus fetched package tags govern commit
-checks; they are not a substitute for fresh registry/channel checks at release.
+For each commit and the proposed squash, CI assigns each changed path to its
+deepest Nx project root. For example, once `packages/modeling-core/rust` is the
+root of `rust-modeling-core`, an edit there requires `init(rust-modeling-core)`.
+The npm parent still owns `packages/modeling-core/README.md`. A deletion uses
+the project at the base revision, and a move checks its old and new paths.
+Moving a project with its identity intact therefore keeps the same scope.
+Split changes that require different lifecycle scopes into separate PRs so
+each squash message also passes.
+
+PR title/body edits rerun CI. Enforcement starts after
+`db8b76f81144e2e1e3f9c36dca59ffc8dfcd0594`; historical messages are preserved.
+Lifecycle tags plus fetched package tags govern commit checks. Release candidates
+also require fresh registry/channel checks.
 After the verified 20 November 2026 publication, both projects carry
 `lifecycle:released`. Subsequent changes use ordinary Conventional Commit intent;
 `init` is no longer valid. Release tags supply the published baseline; checked-in
