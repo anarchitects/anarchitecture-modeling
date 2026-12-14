@@ -18,6 +18,16 @@ const env = {
   NX_DAEMON: 'false',
   NX_ISOLATE_PLUGINS: 'false',
 };
+function assertSingleWriter(graph, output, expected) {
+  const writers = [];
+  for (const [name, { data }] of Object.entries(graph.nodes)) {
+    for (const [target, config] of Object.entries(data.targets)) {
+      if (config.outputs?.includes(output)) writers.push(name + ':' + target);
+    }
+  }
+  assert.deepEqual(writers, [expected], output);
+}
+
 try {
   const fixture = 'node-binding-reference';
   const aggregate = fixture + ':build-node-addons';
@@ -31,13 +41,16 @@ try {
     const output = '{workspaceRoot}/dist/node-bindings/' + capability;
     assert.deepEqual(project.targets['node-build'].outputs, [output]);
     assert.ok(project.tags.includes('lifecycle:unreleased'));
-    const writers = [];
-    for (const [name, { data }] of Object.entries(addonGraph.graph.nodes)) {
-      for (const [target, config] of Object.entries(data.targets)) {
-        if (config.outputs?.includes(output)) writers.push(name + ':' + target);
-      }
-    }
-    assert.deepEqual(writers, [owner + ':node-build'], output);
+    assertSingleWriter(addonGraph.graph, output, owner + ':node-build');
+    const wasm = capability + '-wasm';
+    const wasmOwner = Object.hasOwn(addonGraph.graph.nodes, wasm)
+      ? wasm
+      : capability;
+    assertSingleWriter(
+      addonGraph.graph,
+      '{workspaceRoot}/dist/wasm-bindings/' + capability,
+      wasmOwner + ':wasm-build',
+    );
   }
   assert.deepEqual(
     addonGraph.tasks.dependencies[aggregate].map((dep) => dep.id).sort(),
@@ -58,6 +71,8 @@ try {
     ['crates/modeling-metamodel/src/lib.rs', [meta]],
     ['packages/modeling-core/bindings/wasm/adapter.mjs', [core]],
     ['packages/modeling-metamodel/bindings/wasm/adapter.mjs', [meta]],
+    ['packages/modeling-core/bindings/wasm/src/lib.rs', [core]],
+    ['packages/modeling-metamodel/bindings/wasm/src/lib.rs', [meta]],
     ['bindings/node/core/src/lib.rs', [core]],
     ['bindings/node/metamodel/src/lib.rs', [meta]],
     ['bindings/portable/js/metamodel/entry.mjs', [meta]],

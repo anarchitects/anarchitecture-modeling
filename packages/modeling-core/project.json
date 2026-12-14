@@ -7,9 +7,7 @@
       "dependsOn": ["build"]
     },
     "wasm-build": {
-      "command": "node bindings/wasm/build.mjs core",
-      "cache": false,
-      "outputs": ["{workspaceRoot}/dist/wasm-bindings/modeling-core"]
+      "cache": false
     },
     "binding-candidate": {
       "command": "node tools/binding-candidates/assemble.mjs modeling-core",
@@ -17,6 +15,7 @@
       "dependsOn": ["build", "wasm-build"],
       "inputs": [
         "bindingAssembly",
+        "{workspaceRoot}/packages/modeling-core/bindings/wasm/**/*",
         "{workspaceRoot}/bindings/node/core/**/*",
         "{workspaceRoot}/bindings/portable/js/core/**/*"
       ],
