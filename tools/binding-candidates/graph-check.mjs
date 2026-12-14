@@ -8,6 +8,7 @@ import { checkCrateEdges } from '../proofs/nx-cargo/graph.mjs';
 
 const core = 'modeling-core';
 const meta = 'modeling-metamodel';
+const coreNode = core + '-node';
 const dir = mkdtempSync(join(tmpdir(), 'binding-graph-'));
 const graphFile = join(dir, 'tasks.json');
 const env = {
@@ -23,7 +24,27 @@ try {
     env,
   });
   const addonGraph = JSON.parse(readFileSync(graphFile));
-  const owners = [core + '-node', meta + '-node'].filter((name) =>
+  const output = '{workspaceRoot}/dist/node-bindings/modeling-core';
+  assert.deepEqual(
+    addonGraph.graph.nodes[coreNode].data.targets['node-build'].outputs,
+    [output],
+  );
+  assert.ok(
+    addonGraph.graph.nodes[coreNode].data.tags.includes('lifecycle:unreleased'),
+  );
+  const writers = [];
+  for (const [project, { data }] of Object.entries(addonGraph.graph.nodes)) {
+    for (const [target, config] of Object.entries(data.targets)) {
+      if (config.outputs?.includes(output))
+        writers.push(project + ':' + target);
+    }
+  }
+  assert.deepEqual(
+    writers,
+    [coreNode + ':node-build'],
+    'One owner for the staged core addon',
+  );
+  const owners = [coreNode, meta + '-node'].filter((name) =>
     Object.hasOwn(addonGraph.graph.nodes, name),
   );
   assert.deepEqual(
@@ -45,6 +66,7 @@ try {
     ['crates/modeling-metamodel/src/lib.rs', [meta]],
     ['packages/modeling-core/bindings/wasm/adapter.mjs', [core]],
     ['packages/modeling-metamodel/bindings/wasm/adapter.mjs', [meta]],
+    ['bindings/node/core/src/lib.rs', [core]],
     ['bindings/node/metamodel/src/lib.rs', [meta]],
     ['bindings/portable/js/metamodel/entry.mjs', [meta]],
     ['bindings/wasm/loader.mjs', [core, meta]],
@@ -72,11 +94,15 @@ try {
         checkCrateEdges('.', env, graph, join(dir, 'cargo.json'), {
           requireBindings: true,
         }),
-        ['rust-modeling-metamodel -> rust-modeling-core'],
+        [
+          'modeling-core-node -> rust-modeling-core',
+          'rust-modeling-metamodel -> rust-modeling-core',
+        ],
       );
       for (const [from, to] of [
         [core, meta],
         ['rust-' + core, core],
+        ['rust-' + core, coreNode],
         ['rust-' + meta, 'node-binding-reference'],
       ]) {
         const invalid = structuredClone(graph);
