@@ -25,6 +25,23 @@ To replay the public examples, follow the external npm install in the guide. Fro
 node tools/proofs/binding-public-examples.mjs "$APP" "$PAIR" "$APP/results.json"
 ```
 
+### #174 local verification
+
+The shared Node-API and WASM adapter used the typed Rust checkpoint to construct the JavaScript decode result. That reconstruction placed fields in struct order. Both bindings now return the ordered JSON checkpoint from the same strict parse and validation that produced the assessment. Typed Rust consumers continue to use their existing decoder and deterministic encoders.
+
+On Apple Silicon, Node 24.24.0 and Safari 27.2 each passed both packed README quick starts, all five shipped examples and the installation snippet for their entry. Each matched all 112 differential observations. The offline regression compared the complete bytes and assessment with the installed TypeScript root and verified that decode returned the caller’s original byte array. Swapping only the element’s `name` and `type` produced a second valid 1,199-byte input. Each entry preserved that order too (SHA-256 `5240ff42863ef648b49d7be8bf2696ed06dc95981c32c1eec958b9dbcc6fa552`). The archived #167 Node candidate still fails the original example.
+
+| Local archive                           | SHA-256                                                            |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| modeling-core npm, Darwin and WASM      | `1e37b582b02edba992ebcdec89bcc14fc7f6ff9ac1a61b5552de70e069f501ed` |
+| modeling-metamodel npm, Darwin and WASM | `35ecc97d56327e2af86a218c672fa1bda902428d9b0cb219070ceee587ca634b` |
+| modeling-core Cargo                     | `0cc2dd8ef6d180b4a91c68d65a2c550bb50cdc82ea890b675ae3e54adae0c1c1` |
+| modeling-metamodel Cargo                | `ac4e69503bc72cc625e15cb716c245d73bc513bfc6d7b2fc4b13293967b50fff` |
+
+These archives used local source tree `3a214d9d9dd42912912daa0baab7d912a4cd19cd` based on the #175 merge. Two builds produced identical Cargo archives. The isolated first install and locked reinstall passed 47 cases, detected the deliberate mismatch and verified ordered and typed recovery. The published 0.0.2 and 0.0.3 readers passed all 20 local rollback reads.
+
+After the approved push, the Node binding workflow builds the combined npm pair and runs the public examples on Ubuntu x64 glibc and Alpine x64 musl. For the Mac replay, use the new run ID and source revision in the [exact-candidate procedure](corrected-binding-parity.md#reproduce-the-comparison) and add `--examples` to the Darwin consumer command. Retain the three host receipts with their `publicExamples` results, native proof and combined rollback ledger for Johan’s review before expanding the accepted matrix.
+
 ## Owner decisions and revisit triggers
 
 | Decision                             | Owner and current disposition                                                                                                                                                                                                                                                             | Revisit when                                                                                                                                                                                                                                            |

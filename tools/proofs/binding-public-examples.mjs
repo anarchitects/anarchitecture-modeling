@@ -15,21 +15,26 @@ import { stripTypeScriptTypes } from 'node:module';
 import { join, resolve } from 'node:path';
 import { quickStart } from '../publishing/documentation.mjs';
 
-const [appArg, pairArg, reportPath] = process.argv.slice(2);
+const [appArg, pairArg, reportPath, pinFile, mode = 'safari'] =
+  process.argv.slice(2);
+assert.ok(['safari', 'node'].includes(mode));
 assert.ok(
   appArg && pairArg && reportPath,
   'Supply installed app, candidate pair and new report path',
 );
 const app = realpathSync(appArg);
 const pair = realpathSync(pairArg);
-const ledger = JSON.parse(
-  readFileSync(
-    new URL(
-      '../../docs/proofs/corrected-binding-parity-ledger.json',
-      import.meta.url,
+const pin = pinFile && JSON.parse(readFileSync(pinFile));
+const ledger =
+  !pin &&
+  JSON.parse(
+    readFileSync(
+      new URL(
+        '../../docs/proofs/corrected-binding-parity-ledger.json',
+        import.meta.url,
+      ),
     ),
-  ),
-);
+  );
 const lock = JSON.parse(readFileSync(join(app, 'package-lock.json')));
 const hash = (bytes, algorithm, encoding) =>
   createHash(algorithm).update(bytes).digest(encoding);
@@ -37,22 +42,30 @@ const assets = new Map(),
   imports = {},
   examples = [];
 const archives = {};
-for (const entry of ledger.lanes['darwin-arm64'].packages) {
-  const name = entry.package;
+for (const name of [
+  '@anarchitects/modeling-core',
+  '@anarchitects/modeling-metamodel',
+]) {
   const short = name.split('/')[1];
+  const historical =
+    ledger &&
+    ledger.lanes['darwin-arm64'].packages.find(
+      (entry) => entry.package === name,
+    );
+  const dir = join(app, 'node_modules', name);
+  assert.equal(realpathSync(dir), dir);
+  const pkg = JSON.parse(readFileSync(join(dir, 'package.json')));
+  const archive = pin ? pin.packages[short].npm : historical.archive;
+  if (historical) assert.equal(pkg.version, historical.version);
   const bytes = readFileSync(
-    join(pair, short, 'anarchitects-' + short + '-' + entry.version + '.tgz'),
+    join(pair, short, 'anarchitects-' + short + '-' + pkg.version + '.tgz'),
   );
-  assert.equal(hash(bytes, 'sha256', 'hex'), entry.archive);
+  assert.equal(hash(bytes, 'sha256', 'hex'), archive);
   assert.equal(
     lock.packages['node_modules/' + name].integrity,
     'sha512-' + hash(bytes, 'sha512', 'base64'),
   );
-  archives[name] = entry.archive;
-  const dir = join(app, 'node_modules', name);
-  assert.equal(realpathSync(dir), dir);
-  const pkg = JSON.parse(readFileSync(join(dir, 'package.json')));
-  assert.equal(pkg.version, entry.version);
+  archives[name] = archive;
   const readme = quickStart(readFileSync(join(dir, 'README.md'), 'utf8'));
   examples.push({
     name: short + '-readme',
@@ -84,6 +97,52 @@ assert.equal(
   7,
   'Expected two packed README quick starts and five shipped examples',
 );
+// Execute the same ordered checkpoints through each installed entry. The second
+// input changes only the element name/type order at the first differing offset.
+function offlineOrders({ bytes, context }, decode, encode) {
+  const text = new TextDecoder().decode(bytes);
+  const reordered = text.replace(
+    /"name":"Item","type":("[^"]+")/,
+    '"type":$1,"name":"Item"',
+  );
+  if (reordered === text)
+    throw Error('Field-order control did not change the input');
+  return [bytes, new TextEncoder().encode(reordered)].map((source) => {
+    const read = decode(source, context);
+    if (
+      read.status !== 'decoded' ||
+      read.source !== source ||
+      read.classification !== 'unsupported'
+    )
+      throw Error('Offline decode or source retention failed');
+    const written = encode(read.checkpoint, context);
+    if (
+      written.status !== 'encoded' ||
+      written.classification !== 'unsupported' ||
+      written.bytes.length !== source.length ||
+      !written.bytes.every((v, i) => v === source[i])
+    )
+      throw Error('Offline re-encoding changed the ordered checkpoint');
+    return {
+      hex: Array.from(written.bytes, (v) =>
+        v.toString(16).padStart(2, '0'),
+      ).join(''),
+      classification: read.classification,
+      assessment: read.assessment,
+    };
+  });
+}
+if (pin) {
+  const external = examples.find((e) => e.name === 'external-references');
+  examples.push({
+    name: 'offline-field-order',
+    source:
+      external.source +
+      '\nconsole.log(JSON.stringify((' +
+      offlineOrders.toString() +
+      ')(readerFixtures.external, decodeDocument, encodeDocument)));',
+  });
+}
 const guide = readFileSync(
   new URL('../../docs/consumer/binding-candidates.md', import.meta.url),
   'utf8',
@@ -131,15 +190,16 @@ for (const lane of ['root', 'native']) {
         : { ok: false, error: error || 'Unexpected output: ' + output };
   }
 }
-const browserExamples = [
-  ...examples,
-  guideExample(snippets[2], '001\ncatalog'),
-];
-for (const { name, source } of browserExamples)
-  assets.set('/examples/' + name + '.mjs', source);
-const nonce = randomUUID();
-const { promise, resolve: done, reject: fail } = Promise.withResolvers();
-const page = `<!doctype html><meta charset="utf-8"><title>Modeling public examples</title>
+async function runSafari() {
+  const browserExamples = [
+    ...examples,
+    guideExample(snippets[2], '001\ncatalog'),
+  ];
+  for (const { name, source } of browserExamples)
+    assets.set('/examples/' + name + '.mjs', source);
+  const nonce = randomUUID();
+  const { promise, resolve: done, reject: fail } = Promise.withResolvers();
+  const page = `<!doctype html><meta charset="utf-8"><title>Modeling public examples</title>
 <script type="importmap">${JSON.stringify({ imports })}</script>
 <script type="module">
 const results = {};
@@ -161,66 +221,89 @@ try {
   await fetch('/${nonce}',{method:'POST',body:JSON.stringify({results,agent:navigator.userAgent})});
 } catch(e) {await fetch('/${nonce}',{method:'POST',body:JSON.stringify({error:e.message})});}
 </script>`;
-const server = createServer(async (req, res) => {
-  if (req.url === '/' + nonce && req.method === 'POST') {
-    try {
-      let body = '';
-      for await (const chunk of req) body += chunk;
-      const reply = JSON.parse(body);
-      res.end();
-      done(reply);
-    } catch (e) {
-      res.writeHead(400).end();
-      fail(e);
-    }
-  } else if (req.url === '/' + nonce) {
-    res.setHeader('content-type', 'text/html; charset=utf-8');
-    res.end(page);
-  } else if (assets.has(req.url)) {
-    res.setHeader(
-      'content-type',
-      req.url.endsWith('.wasm') ? 'application/wasm' : 'text/javascript',
+  const server = createServer(async (req, res) => {
+    if (req.url === '/' + nonce && req.method === 'POST') {
+      try {
+        let body = '';
+        for await (const chunk of req) body += chunk;
+        const reply = JSON.parse(body);
+        res.end();
+        done(reply);
+      } catch (e) {
+        res.writeHead(400).end();
+        fail(e);
+      }
+    } else if (req.url === '/' + nonce) {
+      res.setHeader('content-type', 'text/html; charset=utf-8');
+      res.end(page);
+    } else if (assets.has(req.url)) {
+      res.setHeader(
+        'content-type',
+        req.url.endsWith('.wasm') ? 'application/wasm' : 'text/javascript',
+      );
+      res.end(assets.get(req.url));
+    } else res.writeHead(404).end();
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const timeout = setTimeout(() => fail(Error('Safari timed out')), 90000);
+  try {
+    execFileSync('open', [
+      '-b',
+      'com.apple.Safari',
+      'http://127.0.0.1:' + server.address().port + '/' + nonce,
+    ]);
+    const reply = await promise;
+    assert.ok(!reply.error, reply.error);
+    assert.match(reply.agent, /Version\/27\.2 Safari\//);
+    assert.deepEqual(
+      Object.keys(reply.results).sort(),
+      browserExamples.map((e) => e.name).sort(),
     );
-    res.end(assets.get(req.url));
-  } else res.writeHead(404).end();
-});
-server.listen(0, '127.0.0.1');
-await once(server, 'listening');
-const timeout = setTimeout(() => fail(Error('Safari timed out')), 90000);
-try {
-  execFileSync('open', [
-    '-b',
-    'com.apple.Safari',
-    'http://127.0.0.1:' + server.address().port + '/' + nonce,
-  ]);
-  const reply = await promise;
-  assert.ok(!reply.error, reply.error);
-  assert.match(reply.agent, /Version\/27\.2 Safari\//);
-  assert.deepEqual(
-    Object.keys(reply.results).sort(),
-    browserExamples.map((e) => e.name).sort(),
-  );
-  results.safari = reply.results;
-  writeFileSync(
-    resolve(reportPath),
-    JSON.stringify(
-      {
-        source: ledger.source,
-        archives,
-        node: process.version,
-        browser: reply.agent,
-        results,
-      },
-      null,
-      2,
-    ) + '\n',
-    { flag: 'wx' },
-  );
-} finally {
-  clearTimeout(timeout);
-  server.close();
-  server.closeAllConnections();
+    results.safari = reply.results;
+    return reply.agent;
+  } finally {
+    clearTimeout(timeout);
+    server.close();
+    server.closeAllConnections();
+  }
 }
+const browser = mode === 'safari' ? await runSafari() : undefined;
+if (pin) {
+  const oracle = results.root['offline-field-order'];
+  assert.ok(oracle.ok, oracle.error);
+  const readOrders = (outcome) => JSON.parse(outcome.output.split('\n').at(-1));
+  const reference = readOrders(oracle);
+  const digests = reference.map(({ hex }) =>
+    hash(Buffer.from(hex, 'hex'), 'sha256', 'hex'),
+  );
+  assert.deepEqual(digests, [
+    '2b1b00801680eb7bad4966ed9ee92091254156c89bc5ec827fd13314ddc97ed0',
+    '5240ff42863ef648b49d7be8bf2696ed06dc95981c32c1eec958b9dbcc6fa552',
+  ]);
+  for (const records of Object.values(results)) {
+    const proof = records['offline-field-order'];
+    if (proof.ok) {
+      assert.deepEqual(readOrders(proof), reference);
+      records['offline-field-order'] = { ok: true, sha256: digests };
+    }
+  }
+}
+writeFileSync(
+  resolve(reportPath),
+  JSON.stringify(
+    {
+      source: pin ? pin.source : ledger.source,
+      archives,
+      node: process.version,
+      browser,
+      results,
+    },
+    null,
+    2,
+  ) + '\n',
+  { flag: 'wx' },
+);
 for (const [lane, records] of Object.entries(results)) {
   for (const [name, outcome] of Object.entries(records)) {
     if (!outcome.ok) {
