@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "modeling-metamodel-node",
+  "projectType": "library",
+  "tags": [
+    "scope:foundation",
+    "type:node-binding",
+    "language:rust",
+    "lifecycle:unreleased"
+  ],
+  "implicitDependencies": ["rust-modeling-core", "rust-modeling-metamodel"],
+  "targets": {
+    "node-build": {
+      "command": "node bindings/node/build.mjs metamodel",
+      "cache": false,
+      "inputs": [
+        "{projectRoot}/**/*",
+        "productManifests",
+        "{workspaceRoot}/Cargo.toml",
+        "{workspaceRoot}/Cargo.lock",
+        "{workspaceRoot}/.cargo/config.toml",
+        "{workspaceRoot}/rust-toolchain.toml",
+        "{workspaceRoot}/bindings/cargo-workspace.mjs",
+        "{workspaceRoot}/crates/**/*.rs",
+        "{workspaceRoot}/bindings/node/**/*.rs",
+        "{workspaceRoot}/bindings/node/**/*.mjs",
+        "{workspaceRoot}/bindings/portable/**/*",
+        { "env": "MODELING_SOURCE_REVISION" }
+      ],
+      "outputs": ["{workspaceRoot}/dist/node-bindings/modeling-metamodel"]
+    }
+  }
+}

@@ -10,9 +10,9 @@ With the workspace dependencies installed, run the following command on an agree
 NX_NO_CLOUD=true yarn nx run node-binding-reference:node-addon-check --skip-nx-cache
 ```
 
-Run `yarn nx run modeling-core-node:node-build` to build only the core addon for the current host and write its binary, glue and receipt to `dist/node-bindings/modeling-core/`. The task runs fresh because its receipt identifies the source revision, runtime and toolchain. Cargo and Nx both record the dependency on semantic core.
+Run `yarn nx run modeling-core-node:node-build` or `yarn nx run modeling-metamodel-node:node-build` to build one addon for the current host. Each target writes the binary, glue and receipt to its own directory under `dist/node-bindings/`. Both tasks run fresh because their receipts identify the source revision, runtime and toolchain. Cargo and Nx both record the core adapter’s dependency on semantic core and the metamodel adapter’s direct dependencies on both semantic libraries.
 
-The fixture’s `build-node-addons` target schedules each registered private adapter’s `node-build` target. During #179 the fixture builds any adapter that still lacks its own Nx project. The aggregate preserves the existing staging paths used by the consumer checks and package assembly.
+The fixture’s `build-node-addons` target schedules both private projects. With both owners registered, the fixture fallback builds neither addon. Consumer checks and package assembly use the same staged outputs.
 
 To rebuild a single host addon, run `node bindings/node/build.mjs core` or `node bindings/node/build.mjs metamodel`. With no argument, the driver builds both. Each build selects the private Cargo package by name and records the digest of its workspace lockfile. The ESM loader selects the OS, CPU and, on Linux, the libc loaded in the running process. It reports the target and original error if a binary cannot load. Rust owns model decisions. The adapters preserve JavaScript property descriptors where required, opaque envelopes, caller byte views, reference prototypes and insertion order where it affects serialized bytes. [Binding sources](../../bindings/node/) · [Portable projections](../../bindings/portable/)
 

@@ -30,6 +30,12 @@ const projects = {
     dependencies: ['rust-modeling-core'],
     targets: ['node-build'],
   },
+  'modeling-metamodel-node': {
+    root: 'bindings/node/metamodel',
+    type: 'node-binding',
+    dependencies: ['rust-modeling-core', 'rust-modeling-metamodel'],
+    targets: ['node-build'],
+  },
   'node-binding-reference': {
     root: 'fixtures/node-binding-reference',
     type: 'binding-fixture',
