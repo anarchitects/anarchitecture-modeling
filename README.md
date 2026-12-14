@@ -1,11 +1,8 @@
 # Modeling Foundation
 
-An independent, host-neutral TypeScript modeling capability. The packages retain
-the identities `@anarchitects/modeling-core` and
-`@anarchitects/modeling-metamodel`; metamodel may depend on core, never the reverse.
-Archimatrix is the first consumer. Both packages now build and test independently;
-core and metamodel parity are accepted. Both are published as `0.0.2`;
-consumer adoption remains a separate outcome.
+Modeling Foundation provides host-neutral modeling semantics. Its two public TypeScript packages are `@anarchitects/modeling-core` and `@anarchitects/modeling-metamodel`. Metamodel depends on core. The published npm pair is `0.0.4`; Archimatrix remains pinned to `0.0.3`.
+
+The [binding candidate installation guide](docs/consumer/binding-candidates.md) covers the reviewed Rust archives, Node-API addons and Safari WASM entries. The [readiness record](docs/proofs/binding-readiness.md) identifies the external-reference recovery exclusion and the remaining publication and adoption decisions.
 
 Canonical placement and ownership are accepted in
 [Meta ADR-0023](https://github.com/anarchitects/anarchitecture-meta/blob/4e481d2ef8c522d3c1118e6de8bb7052b87100a7/adr/0023-independent-modeling-foundation.md).
@@ -21,7 +18,7 @@ Start with the [consumer guide](docs/consumer/README.md),
 and run against packed APIs. Install the verified public pair from npm:
 
 ```sh
-npm install --save-exact @anarchitects/modeling-core@0.0.2 @anarchitects/modeling-metamodel@0.0.2
+npm install --save-exact @anarchitects/modeling-core@0.0.4 @anarchitects/modeling-metamodel@0.0.4
 ```
 
 See the [release record](docs/consumer/release-notes.md) for registry links,

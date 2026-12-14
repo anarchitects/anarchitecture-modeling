@@ -1,0 +1,113 @@
+{
+  "source": "3b2482280f0a7bb0caeb313f438b9a85c1e60fbd",
+  "archives": {
+    "@anarchitects/modeling-core": "c04129bab01c07f38ddb0fbc4cb72d003d168438c1945d798e8f668a5cc652e9",
+    "@anarchitects/modeling-metamodel": "48be29b7eed42c8d76044d29189522dabcfe32fe93d5dd4a7d38bf0809a909a5"
+  },
+  "node": "v24.24.0",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+  "results": {
+    "root": {
+      "modeling-core-readme": {
+        "ok": true,
+        "output": "Customer model valid: true\nDuplicate identity accepted: false"
+      },
+      "modeling-metamodel-readme": {
+        "ok": true,
+        "output": "Before: invalid\nvalidation.required-property\nAfter: valid"
+      },
+      "additive-profiles": {
+        "ok": true,
+        "output": "Additive profile: exact bindings, guarded defaults, constraint coverage, comparison and codec checks passed."
+      },
+      "external-references": {
+        "ok": true,
+        "output": "External references: verified, offline reopen, guarded editing and packed declarations passed."
+      },
+      "incremental-authoring": {
+        "ok": true,
+        "output": "Authoring public contract: strict rejection → incomplete create → complete enrichment → incomplete undo → durable replay/recovery passed."
+      },
+      "lifecycle": {
+        "ok": true,
+        "output": "Consumer lifecycle example passed: exact pins, coverage, views, defaults, guarded edits/retries, undo/redo and codec recovery."
+      },
+      "semantic-comparison": {
+        "ok": true,
+        "output": "Semantic comparison: equivalent, renamed, incomplete and incompatible packed public-entry proofs passed."
+      },
+      "installation-guide": {
+        "ok": true,
+        "output": "0.0.4 0.0.4 001\ncatalog"
+      }
+    },
+    "native": {
+      "modeling-core-readme": {
+        "ok": true,
+        "output": "Customer model valid: true\nDuplicate identity accepted: false"
+      },
+      "modeling-metamodel-readme": {
+        "ok": true,
+        "output": "Before: invalid\nvalidation.required-property\nAfter: valid"
+      },
+      "additive-profiles": {
+        "ok": true,
+        "output": "Additive profile: exact bindings, guarded defaults, constraint coverage, comparison and codec checks passed."
+      },
+      "external-references": {
+        "ok": false,
+        "error": "Offline preservation of the complete checkpoint"
+      },
+      "incremental-authoring": {
+        "ok": true,
+        "output": "Authoring public contract: strict rejection → incomplete create → complete enrichment → incomplete undo → durable replay/recovery passed."
+      },
+      "lifecycle": {
+        "ok": true,
+        "output": "Consumer lifecycle example passed: exact pins, coverage, views, defaults, guarded edits/retries, undo/redo and codec recovery."
+      },
+      "semantic-comparison": {
+        "ok": true,
+        "output": "Semantic comparison: equivalent, renamed, incomplete and incompatible packed public-entry proofs passed."
+      },
+      "installation-guide": {
+        "ok": true,
+        "output": "001\ncatalog"
+      }
+    },
+    "safari": {
+      "modeling-core-readme": {
+        "ok": true,
+        "output": "Customer model valid: true\nDuplicate identity accepted: false"
+      },
+      "modeling-metamodel-readme": {
+        "ok": true,
+        "output": "Before: invalid\nvalidation.required-property\nAfter: valid"
+      },
+      "additive-profiles": {
+        "ok": true,
+        "output": "Additive profile: exact bindings, guarded defaults, constraint coverage, comparison and codec checks passed."
+      },
+      "external-references": {
+        "ok": false,
+        "error": "Offline preservation of the complete checkpoint"
+      },
+      "incremental-authoring": {
+        "ok": true,
+        "output": "Authoring public contract: strict rejection → incomplete create → complete enrichment → incomplete undo → durable replay/recovery passed."
+      },
+      "lifecycle": {
+        "ok": true,
+        "output": "Consumer lifecycle example passed: exact pins, coverage, views, defaults, guarded edits/retries, undo/redo and codec recovery."
+      },
+      "semantic-comparison": {
+        "ok": true,
+        "output": "Semantic comparison: equivalent, renamed, incomplete and incompatible packed public-entry proofs passed."
+      },
+      "installation-guide": {
+        "ok": true,
+        "output": "001\ncatalog"
+      }
+    }
+  }
+}
