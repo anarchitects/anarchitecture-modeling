@@ -213,3 +213,5 @@ authority.
 ## Proposed Rust distribution
 
 The [Rust distribution feasibility decision](proofs/rust-distribution-feasibility.md) records the proposed native, Node and browser matrix, the offline crate staging results, and the production release blocker for #102.
+
+The [binding release and recovery rehearsal](proofs/binding-release-rehearsal.md) records the npm version preview, all four candidate identities, partial-publication recovery and the prerequisites for publishing the combined artifacts.
