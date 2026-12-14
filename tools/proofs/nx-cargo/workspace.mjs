@@ -81,11 +81,13 @@ nx('run-many', '-t', ...actions, '--graph=' + graphFile);
 const { graph, tasks } = JSON.parse(readFileSync(graphFile));
 const coreNode = 'modeling-core-node';
 const metaNode = 'modeling-metamodel-node';
+const coreWasm = 'modeling-core-wasm';
+const coreWasmOwners = graph.nodes[coreWasm] ? [coreWasm] : [];
 const nodeOwners = [coreNode, metaNode].filter((name) => graph.nodes[name]);
 assert.deepEqual(
   checkCrateEdges(cwd, env, graph, join(evidence, 'cargo-metadata.json')),
   [
-    ...nodeOwners.map((name) => name + ' -> ' + core),
+    ...[...nodeOwners, ...coreWasmOwners].map((name) => name + ' -> ' + core),
     ...(graph.nodes[metaNode] ? [metaNode + ' -> ' + meta] : []),
     meta + ' -> ' + core,
   ].sort(),
@@ -137,7 +139,10 @@ const packaging =
 const coreConsumers = packaging ? ['modeling-core', 'modeling-metamodel'] : [];
 const metaConsumers = packaging ? ['modeling-metamodel'] : [];
 for (const [file, expected] of [
-  [coreFile, [core, meta, binding, ...coreConsumers, ...nodeOwners]],
+  [
+    coreFile,
+    [core, meta, binding, ...coreConsumers, ...nodeOwners, ...coreWasmOwners],
+  ],
   [probeFile, [meta, binding, ...metaConsumers, ...nodeOwners]],
   ['README.md', []],
 ]) {
