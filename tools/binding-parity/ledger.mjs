@@ -30,7 +30,7 @@ const packages = (entry, target) =>
     entry,
     target,
     source: pin.source,
-    version: entry === 'crate' ? p.cargoVersion : '0.0.4',
+    version: entry === 'crate' ? p.cargoVersion : (p.npmVersion ?? '0.0.4'),
     archive: entry === 'crate' ? p.cargo : p.npm,
     payload:
       entry === 'crate'

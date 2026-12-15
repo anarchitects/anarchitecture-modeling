@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createProjectGraphAsync } from '@nx/devkit';
 import { releaseVersion, releaseChangelog } from 'nx/release';
 import { versionOptions, assertSourceVersions } from './versioning.mjs';
 
@@ -21,10 +23,13 @@ export async function versionSource(mode, projects) {
         '0.0.0',
         'First release requires an unreleased source baseline',
       );
+  const graph = await createProjectGraphAsync();
   const manifests = Object.fromEntries(
     Object.keys(preview.projectsVersionData).map((name) => [
       name,
-      JSON.parse(readFileSync(`packages/${name}/package.json`, 'utf8')),
+      JSON.parse(
+        readFileSync(join(graph.nodes[name].data.root, 'package.json'), 'utf8'),
+      ),
     ]),
   );
   assertSourceVersions(preview.projectsVersionData, manifests, 'before');

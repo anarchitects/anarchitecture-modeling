@@ -5,6 +5,9 @@ on:
       - 'bindings/**'
       - 'packages/modeling-*/**'
       - 'tools/cargo/**'
+      - 'tools/release/cargo-*'
+      - 'tools/release/prove-cargo-release.py'
+      - 'tools/release/distribution-identities.mjs'
       - 'tools/proofs/nx-cargo/**'
       - 'tools/binding-candidates/**'
       - 'tools/binding-parity/**'
@@ -95,6 +98,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
       - uses: actions/setup-node@v6
@@ -119,15 +123,24 @@ jobs:
           echo "WASM_BINDGEN=$RUNNER_TEMP/$cli/wasm-bindgen" >> "$GITHUB_ENV"
           corepack enable
           yarn install --immutable
-      - name: Assemble and retain one canonical pair
+      - name: Rehearse Cargo release preparation against the accepted layout
         run: |
           cargo fetch --locked
+          cargo fetch --locked --manifest-path tools/conformance/rust/Cargo.toml
+          python3 tools/release/prove-cargo-release.py --evidence tmp/cargo-release-proof
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cargo-release-rehearsal
+          path: tmp/cargo-release-proof/
+          if-no-files-found: error
+      - name: Assemble and retain one canonical pair
+        run: |
           cargo test --frozen
           python3 tools/cargo/stage-candidates.py
           yarn nx run node-binding-reference:build-node-addons
           node tools/binding-candidates/graph-check.mjs
           yarn nx run-many -t binding-candidate -p modeling-core modeling-metamodel
-          node tools/binding-parity/pin-candidate.mjs "$MODELING_SOURCE_REVISION" dist/binding-candidates dist/binding-candidates/pin.json
+          node tools/binding-parity/pin-candidate.mjs "$MODELING_SOURCE_REVISION" dist/binding-candidates dist/binding-candidates/pin.json "dist/crate-candidates/$MODELING_SOURCE_REVISION/evidence.json"
       - uses: actions/upload-artifact@v7
         with:
           name: npm-binding-candidates
