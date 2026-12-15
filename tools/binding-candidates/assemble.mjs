@@ -17,7 +17,7 @@ import { join, resolve } from 'node:path';
 import {
   bindingWorkspace,
   productManifestsByName,
-  semanticCrateRoots,
+  nodeSourceRoots,
 } from '../../bindings/cargo-workspace.mjs';
 import { digest } from '../boundaries/policy.mjs';
 import { stagePackage, packStage } from '../publishing/prepare.mjs';
@@ -36,9 +36,8 @@ assert.match(sourceRevision, /^[a-f0-9]{40}$/);
 const pin = pins.packages[name];
 const pkg = 'packages/' + name;
 const manifest = read(pkg + '/package.json');
-const nodeWorkspace = bindingWorkspace(
-  'bindings/node/' + name.slice('modeling-'.length) + '/Cargo.toml',
-);
+const manifests = productManifestsByName();
+const nodeWorkspace = bindingWorkspace(manifests[name + '-node']);
 const wasmWorkspace = bindingWorkspace(pkg + '/bindings/wasm/Cargo.toml');
 const coreVersion = read('packages/modeling-core/package.json').version;
 const output = resolve(
@@ -83,17 +82,14 @@ const checked = (file, hash) => {
   assert.equal(digest(bytes), hash, 'Input digest differs: ' + file);
   return bytes;
 };
-const manifests = productManifestsByName();
-const semanticRoots = semanticCrateRoots(manifests);
+const nativeRoots = nodeSourceRoots(manifests);
 function objectsAreCurrent() {
   const paths = [
     'Cargo.toml',
     'Cargo.lock',
     '.cargo/config.toml',
     'rust-toolchain.toml',
-    ...semanticRoots,
-    'bindings/node',
-    'bindings/portable',
+    ...nativeRoots,
     'bindings/cargo-workspace.mjs',
     nodeWorkspace.manifest,
     nodeWorkspace.lock,
@@ -120,9 +116,7 @@ function buildManifest(file, baseline) {
 const nativeInputs = git(
   'ls-files',
   'bindings/cargo-workspace.mjs',
-  ...semanticRoots,
-  'bindings/node',
-  'bindings/portable',
+  ...nativeRoots,
 )
   .split('\n')
   .filter((path) => /(?:\.rs|\.mjs|Cargo\.(?:toml|lock))$/.test(path));

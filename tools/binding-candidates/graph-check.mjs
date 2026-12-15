@@ -67,7 +67,7 @@ try {
     ['packages/modeling-metamodel/bindings/wasm/adapter.mjs', [meta]],
     ['packages/modeling-core/bindings/wasm/src/lib.rs', [core]],
     ['packages/modeling-metamodel/bindings/wasm/src/lib.rs', [meta]],
-    ['bindings/node/core/src/lib.rs', [core]],
+    ['packages/modeling-core/bindings/napi/src/lib.rs', [core]],
     ['bindings/node/metamodel/src/lib.rs', [meta]],
     ['bindings/portable/js/metamodel/entry.mjs', [meta]],
     ['bindings/wasm/loader.mjs', [core, meta]],

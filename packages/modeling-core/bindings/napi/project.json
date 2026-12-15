@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
   "name": "modeling-core-node",
   "projectType": "library",
   "tags": [
@@ -22,8 +22,7 @@
         "{workspaceRoot}/rust-toolchain.toml",
         "{workspaceRoot}/bindings/cargo-workspace.mjs",
         "nodeSemanticRustFiles",
-        "{workspaceRoot}/bindings/node/**/*.rs",
-        "{workspaceRoot}/bindings/node/**/*.mjs",
+        "nodeBindingSources",
         "{workspaceRoot}/bindings/portable/**/*",
         { "env": "MODELING_SOURCE_REVISION" }
       ],

@@ -12,6 +12,10 @@ packages/modeling-*/rust/**
 !packages/modeling-*/rust/tests/**/*.rs
 !packages/modeling-*/rust/examples/**/*.rs
 !packages/modeling-*/bindings/
+packages/modeling-*/bindings/napi/**
+!packages/modeling-*/bindings/napi/Cargo.toml
+!packages/modeling-*/bindings/napi/build.rs
+!packages/modeling-*/bindings/napi/src/**/*.rs
 !packages/modeling-*/bindings/wasm/
 !packages/modeling-*/bindings/wasm/Cargo.toml
 !packages/modeling-*/bindings/wasm/src/

@@ -290,9 +290,14 @@ def verify_semantics(pair, candidate, pin):
 
     workspace = workspace_at(revision)
     roots = semantic_roots(workspace)
+    node_members = []
+    for member in workspace["members"]:
+        manifest = tomllib.loads(tracked("show", f"{revision}:{member}/Cargo.toml").decode())
+        if manifest["package"]["name"] in (CORE + "-node", META + "-node"):
+            node_members.append(member)
     paths = (
         tracked(
-            "ls-tree", "-r", "--name-only", revision, *roots.values(), "bindings/node", "bindings/portable",
+            "ls-tree", "-r", "--name-only", revision, *roots.values(), *node_members, "bindings/node", "bindings/portable",
             "bindings/cargo-workspace.mjs"
         )
         .decode()

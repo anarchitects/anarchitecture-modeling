@@ -25,7 +25,7 @@ const projects = {
     targets: cargoTargets,
   },
   'modeling-core-node': {
-    root: 'bindings/node/core',
+    root: 'packages/modeling-core/bindings/napi',
     type: 'node-binding',
     dependencies: ['rust-modeling-core'],
     targets: ['node-build'],
