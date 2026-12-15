@@ -21,7 +21,7 @@
         "{workspaceRoot}/.cargo/config.toml",
         "{workspaceRoot}/rust-toolchain.toml",
         "{workspaceRoot}/bindings/cargo-workspace.mjs",
-        "{workspaceRoot}/crates/**/*.rs",
+        "nodeSemanticRustFiles",
         "{workspaceRoot}/bindings/node/**/*.rs",
         "{workspaceRoot}/bindings/node/**/*.mjs",
         "{workspaceRoot}/bindings/portable/**/*",

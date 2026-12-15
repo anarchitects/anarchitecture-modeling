@@ -8,7 +8,11 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { bindingWorkspace, productManifests } from '../cargo-workspace.mjs';
+import {
+  bindingWorkspace,
+  productManifestsByName,
+  semanticCrateRoots,
+} from '../cargo-workspace.mjs';
 import { hostTarget } from './loader.mjs';
 
 const targets = {
@@ -44,14 +48,15 @@ function sourceFiles(dir) {
     return /(?:\.rs|\.mjs|Cargo\.(?:toml|lock))$/.test(path) ? [path] : [];
   });
 }
+const manifests = productManifestsByName();
 const inputs = [
   'Cargo.toml',
   'Cargo.lock',
   '.cargo/config.toml',
   'rust-toolchain.toml',
   'bindings/cargo-workspace.mjs',
-  ...productManifests(),
-  ...sourceFiles('crates'),
+  ...Object.values(manifests),
+  ...semanticCrateRoots(manifests).flatMap(sourceFiles),
   ...sourceFiles('bindings/node'),
   ...sourceFiles('bindings/portable'),
 ].sort();

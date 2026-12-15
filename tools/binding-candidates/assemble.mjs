@@ -16,7 +16,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
   bindingWorkspace,
-  productManifests,
+  productManifestsByName,
+  semanticCrateRoots,
 } from '../../bindings/cargo-workspace.mjs';
 import { digest } from '../boundaries/policy.mjs';
 import { stagePackage, packStage } from '../publishing/prepare.mjs';
@@ -82,13 +83,15 @@ const checked = (file, hash) => {
   assert.equal(digest(bytes), hash, 'Input digest differs: ' + file);
   return bytes;
 };
+const manifests = productManifestsByName();
+const semanticRoots = semanticCrateRoots(manifests);
 function objectsAreCurrent() {
   const paths = [
     'Cargo.toml',
     'Cargo.lock',
     '.cargo/config.toml',
     'rust-toolchain.toml',
-    'crates',
+    ...semanticRoots,
     'bindings/node',
     'bindings/portable',
     'bindings/cargo-workspace.mjs',
@@ -117,14 +120,14 @@ function buildManifest(file, baseline) {
 const nativeInputs = git(
   'ls-files',
   'bindings/cargo-workspace.mjs',
-  'crates',
+  ...semanticRoots,
   'bindings/node',
   'bindings/portable',
 )
   .split('\n')
   .filter((path) => /(?:\.rs|\.mjs|Cargo\.(?:toml|lock))$/.test(path));
 nativeInputs.push(
-  ...productManifests(),
+  ...Object.values(manifests),
   'Cargo.toml',
   'Cargo.lock',
   '.cargo/config.toml',
