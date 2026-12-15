@@ -22,8 +22,7 @@
         "{workspaceRoot}/rust-toolchain.toml",
         "{workspaceRoot}/bindings/cargo-workspace.mjs",
         "nodeSemanticRustFiles",
-        "{workspaceRoot}/bindings/node/**/*.rs",
-        "{workspaceRoot}/bindings/node/**/*.mjs",
+        "nodeBindingSources",
         "{workspaceRoot}/bindings/portable/**/*",
         { "env": "MODELING_SOURCE_REVISION" }
       ],
