@@ -129,8 +129,11 @@
         "filter": {
           "projects": ["modeling-metamodel"]
         },
-        "command": "node bindings/wasm/build.mjs metamodel",
-        "outputs": ["{workspaceRoot}/dist/wasm-bindings/modeling-metamodel"]
+        "executor": "nx:noop",
+        "dependsOn": [
+          { "projects": ["modeling-metamodel-wasm"], "target": "wasm-build" }
+        ],
+        "outputs": []
       }
     ],
     "cargo-build": {

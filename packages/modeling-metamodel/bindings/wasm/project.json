@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "name": "modeling-metamodel-wasm",
+  "projectType": "library",
+  "tags": [
+    "scope:foundation",
+    "type:wasm-binding",
+    "language:rust",
+    "lifecycle:unreleased"
+  ],
+  "implicitDependencies": ["rust-modeling-core", "rust-modeling-metamodel"],
+  "targets": {
+    "wasm-build": {
+      "command": "node bindings/wasm/build.mjs metamodel",
+      "cache": false,
+      "inputs": [
+        "{projectRoot}/**/*",
+        "productManifests",
+        "{workspaceRoot}/Cargo.toml",
+        "{workspaceRoot}/Cargo.lock",
+        "{workspaceRoot}/.cargo/config.toml",
+        "{workspaceRoot}/rust-toolchain.toml",
+        "{workspaceRoot}/crates/modeling-core/src/**/*",
+        "{workspaceRoot}/crates/modeling-metamodel/src/**/*",
+        "{workspaceRoot}/bindings/cargo-workspace.mjs",
+        "{workspaceRoot}/bindings/portable/core/**/*",
+        "{workspaceRoot}/bindings/portable/metamodel/**/*",
+        "{workspaceRoot}/bindings/portable/equality.rs",
+        "{workspaceRoot}/bindings/portable/js/metamodel/**/*",
+        "{workspaceRoot}/bindings/wasm/build.mjs",
+        "{workspaceRoot}/bindings/wasm/loader.mjs",
+        "{workspaceRoot}/bindings/wasm/transport.rs",
+        "{workspaceRoot}/bindings/wasm/transport.mjs",
+        { "env": "RUSTC" },
+        { "env": "WASM_BINDGEN" },
+        { "env": "RUSTFLAGS" },
+        { "env": "CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS" }
+      ],
+      "outputs": ["{workspaceRoot}/dist/wasm-bindings/modeling-metamodel"]
+    }
+  }
+}

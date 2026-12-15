@@ -42,6 +42,12 @@ const projects = {
     dependencies: ['rust-modeling-core'],
     targets: ['wasm-build'],
   },
+  'modeling-metamodel-wasm': {
+    root: 'packages/modeling-metamodel/bindings/wasm',
+    type: 'wasm-binding',
+    dependencies: ['rust-modeling-core', 'rust-modeling-metamodel'],
+    targets: ['wasm-build'],
+  },
   'node-binding-reference': {
     root: 'fixtures/node-binding-reference',
     type: 'binding-fixture',

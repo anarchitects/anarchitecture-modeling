@@ -10,7 +10,6 @@ const core = 'modeling-core';
 const meta = 'modeling-metamodel';
 const coreNode = core + '-node';
 const metaNode = meta + '-node';
-const coreWasm = core + '-wasm';
 const dir = mkdtempSync(join(tmpdir(), 'binding-graph-'));
 const graphFile = join(dir, 'tasks.json');
 const env = {
@@ -36,27 +35,16 @@ try {
     env,
   });
   const addonGraph = JSON.parse(readFileSync(graphFile));
-  const wasmProject = addonGraph.graph.nodes[coreWasm].data;
-  assert.ok(wasmProject.tags.includes('lifecycle:unreleased'));
-  assert.deepEqual(wasmProject.targets['wasm-build'].outputs, [
-    '{workspaceRoot}/dist/wasm-bindings/modeling-core',
-  ]);
   for (const capability of [core, meta]) {
-    const owner = capability + '-node';
-    const project = addonGraph.graph.nodes[owner].data;
-    const output = '{workspaceRoot}/dist/node-bindings/' + capability;
-    assert.deepEqual(project.targets['node-build'].outputs, [output]);
-    assert.ok(project.tags.includes('lifecycle:unreleased'));
-    assertSingleWriter(addonGraph.graph, output, owner + ':node-build');
-    const wasm = capability + '-wasm';
-    const wasmOwner = Object.hasOwn(addonGraph.graph.nodes, wasm)
-      ? wasm
-      : capability;
-    assertSingleWriter(
-      addonGraph.graph,
-      '{workspaceRoot}/dist/wasm-bindings/' + capability,
-      wasmOwner + ':wasm-build',
-    );
+    for (const host of ['node', 'wasm']) {
+      const owner = capability + '-' + host;
+      const project = addonGraph.graph.nodes[owner].data;
+      const target = host + '-build';
+      const output = '{workspaceRoot}/dist/' + host + '-bindings/' + capability;
+      assert.deepEqual(project.targets[target].outputs, [output]);
+      assert.ok(project.tags.includes('lifecycle:unreleased'));
+      assertSingleWriter(addonGraph.graph, output, owner + ':' + target);
+    }
   }
   assert.deepEqual(
     addonGraph.tasks.dependencies[aggregate].map((dep) => dep.id).sort(),
@@ -112,6 +100,8 @@ try {
           'modeling-core-wasm -> rust-modeling-core',
           'modeling-metamodel-node -> rust-modeling-core',
           'modeling-metamodel-node -> rust-modeling-metamodel',
+          'modeling-metamodel-wasm -> rust-modeling-core',
+          'modeling-metamodel-wasm -> rust-modeling-metamodel',
           'rust-modeling-metamodel -> rust-modeling-core',
         ],
       );
@@ -119,8 +109,9 @@ try {
         [core, meta],
         ['rust-' + core, core],
         ['rust-' + core, coreNode],
-        ['rust-' + core, coreWasm],
+        ['rust-' + core, core + '-wasm'],
         ['rust-' + meta, metaNode],
+        ['rust-' + meta, meta + '-wasm'],
         ['rust-' + meta, 'node-binding-reference'],
       ]) {
         const invalid = structuredClone(graph);
@@ -128,12 +119,6 @@ try {
         assert.throws(() => checkProjectGraph(invalid), /Forbidden dependency/);
       }
     }
-    const coreBuild = tasks.dependencies[core + ':wasm-build'];
-    assert.deepEqual(
-      coreBuild?.map((dep) => dep.id),
-      expected.includes(core) ? [coreWasm + ':wasm-build'] : undefined,
-      file + ' / core WASM delegation',
-    );
     const selected = Object.keys(tasks.dependencies);
     for (const project of [core, meta]) {
       const id = project + ':binding-candidate';
@@ -142,10 +127,10 @@ try {
         expected.includes(project),
         file + ' / ' + id,
       );
-      assert.equal(
-        selected.includes(project + ':wasm-build'),
-        expected.includes(project),
-        file + ' / wasm-build',
+      assert.deepEqual(
+        tasks.dependencies[project + ':wasm-build']?.map((dep) => dep.id),
+        expected.includes(project) ? [project + '-wasm:wasm-build'] : undefined,
+        file + ' / ' + project + ' WASM delegation',
       );
       if (expected.includes(project)) {
         const prereqs = tasks.dependencies[id].map((d) => d.id).sort();

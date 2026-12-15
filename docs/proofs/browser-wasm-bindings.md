@@ -20,7 +20,7 @@ yarn nx run modeling-metamodel:wasm-browser-check
 node bindings/node/behavior-check.mjs --wasm
 ```
 
-To build one module, run `yarn nx run modeling-core:wasm-build` or `yarn nx run modeling-metamodel:wasm-build`. The core target delegates to `modeling-core-wasm:wasm-build`, which compiles the core crate and stages its module, glue and receipt in `dist/wasm-bindings/modeling-core/`. The metamodel npm project still builds its own module. Each npm candidate tracks its adapter sources by workspace path.
+To build one module, run `yarn nx run modeling-core:wasm-build` or `yarn nx run modeling-metamodel:wasm-build`. Each npm target delegates to its private adapter’s `wasm-build` target. The `modeling-core-wasm` and `modeling-metamodel-wasm` projects stage their module, glue and receipt under `dist/wasm-bindings/modeling-core/` and `dist/wasm-bindings/modeling-metamodel/`, respectively. Each npm candidate tracks its adapter sources by workspace path.
 
 The Nx target builds both modules, stages both package entries, checks declarations under TypeScript NodeNext and Bundler resolution, and opens a temporary loopback HTTP page in Safari. The page returns the result to the test process. For the pinned-source and registry checks, pass the corresponding prepared reference directory and optional JSONL captures to the same browser runner. The runner verifies the reference pin using the conformance harness. [Reference preparation](typescript-conformance-reference.md)
 
