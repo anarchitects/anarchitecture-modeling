@@ -1,3 +1,35 @@
+## 0.0.5 (2026-12-15)
+
+### 🚀 Features
+
+- package and verify installed npm binding candidates ([#166](https://github.com/anarchitects/anarchitecture-modeling/pull/166))
+- add opt-in browser WASM bindings for core and metamodel ([#165](https://github.com/anarchitects/anarchitecture-modeling/pull/165))
+
+### 📦 Build
+
+- **modeling-metamodel:** track candidate inputs through the Node adapter project ([#213](https://github.com/anarchitects/anarchitecture-modeling/pull/213))
+- **modeling-metamodel:** track candidate sources through the semantic project ([#202](https://github.com/anarchitects/anarchitecture-modeling/pull/202))
+- prepare npm WASM targets for private project ownership ([#192](https://github.com/anarchitects/anarchitecture-modeling/pull/192))
+- consolidate the product Cargo workspace ([#188](https://github.com/anarchitects/anarchitecture-modeling/pull/188))
+
+### 🏡 Chore
+
+- rename the semantic Nx project to `modeling-metamodel-rust` ([#218](https://github.com/anarchitects/anarchitecture-modeling/pull/218))
+
+### init
+
+- **modeling-metamodel-node:** move the Node adapter under its capability root ([#214](https://github.com/anarchitects/anarchitecture-modeling/pull/214))
+- **modeling-metamodel-rust:** move the semantic crate under its capability root ([#203](https://github.com/anarchitects/anarchitecture-modeling/pull/203))
+- **modeling-metamodel-wasm:** give the metamodel browser module its own Nx project ([#194](https://github.com/anarchitects/anarchitecture-modeling/pull/194))
+
+### 🧱 Updated Dependencies
+
+- Updated modeling-core to 0.0.5
+
+### ❤️ Thank You
+
+- Johan Vrolix @vrxj81
+
 ## 0.0.4 (2026-12-05)
 
 ### 🚀 Features
