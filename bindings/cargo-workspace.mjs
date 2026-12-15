@@ -36,6 +36,9 @@ export function productManifestsByName() {
   );
 }
 
-export function productManifests() {
-  return Object.values(productManifestsByName());
+// Both Node addons use one source fingerprint covering both semantic crates.
+export function semanticCrateRoots(manifests) {
+  return ['modeling-core', 'modeling-metamodel'].map((name) =>
+    dirname(manifests[name]),
+  );
 }
