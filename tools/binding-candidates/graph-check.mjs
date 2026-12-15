@@ -62,7 +62,7 @@ try {
   }
   for (const [file, expected] of [
     ['packages/modeling-core/rust/src/lib.rs', [core, meta]],
-    ['crates/modeling-metamodel/src/lib.rs', [meta]],
+    ['packages/modeling-metamodel/rust/src/lib.rs', [meta]],
     ['packages/modeling-core/bindings/wasm/adapter.mjs', [core]],
     ['packages/modeling-metamodel/bindings/wasm/adapter.mjs', [meta]],
     ['packages/modeling-core/bindings/wasm/src/lib.rs', [core]],

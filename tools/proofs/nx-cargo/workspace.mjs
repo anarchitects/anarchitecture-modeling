@@ -138,8 +138,9 @@ console.log(
 );
 
 const coreRoot = graph.nodes[core].data.root;
+const metaRoot = graph.nodes[meta].data.root;
 const coreFile = coreRoot + '/src/lib.rs';
-const probeFile = 'crates/modeling-metamodel/examples/binding_probe.rs';
+const probeFile = metaRoot + '/examples/binding_probe.rs';
 const comparisons = [];
 const packaging =
   graph.nodes['modeling-core'].data.targets['binding-candidate'];
@@ -187,10 +188,8 @@ const sha = (file) =>
     .digest('hex');
 const outputs = ['dev', 'release'].flatMap((profile) => [
   coreRoot + '/dist/native/' + profile + '/libmodeling_core.rlib',
-  'crates/modeling-metamodel/dist/native/' +
-    profile +
-    '/libmodeling_metamodel.rlib',
-  'crates/modeling-metamodel/dist/native/' + profile + '/binding_probe',
+  metaRoot + '/dist/native/' + profile + '/libmodeling_metamodel.rlib',
+  metaRoot + '/dist/native/' + profile + '/binding_probe',
 ]);
 const digests = () => Object.fromEntries(outputs.map((f) => [f, sha(f)]));
 function profile(label, targets, extra = {}) {
@@ -258,11 +257,7 @@ for (const file of outputs.filter((file) => file.includes('/dev/'))) {
 }
 save('outputs.json', JSON.stringify(baseline, null, 2));
 statuses(profile('warm', actions), [binding + ':binding-check']);
-for (const dir of [
-  coreRoot + '/dist',
-  'crates/modeling-metamodel/dist',
-  'tmp/cargo',
-])
+for (const dir of [coreRoot + '/dist', metaRoot + '/dist', 'tmp/cargo'])
   rmSync(join(cwd, dir), { recursive: true });
 statuses(profile('restored', actions), [binding + ':binding-check']);
 assert.deepEqual(digests(), baseline);
@@ -278,7 +273,7 @@ for (const [label, file, addition, fresh] of [
   ['core-source', coreFile, '\n// Changed core input.\n', builds],
   [
     'crate-manifest',
-    'crates/modeling-metamodel/Cargo.toml',
+    metaRoot + '/Cargo.toml',
     '\n# Reviewed crate metadata.\n',
     JSON.parse(readFileSync(join(cwd, 'nx.json'))).namedInputs?.productManifests
       ? builds
@@ -322,7 +317,7 @@ const isolated = {
   CARGO_PROFILE_DEV_OPT_LEVEL: 'invalid',
 };
 statuses(profile('changed-probe', singleBuild, isolated), [builds[1]]);
-const executable = 'crates/modeling-metamodel/dist/native/dev/binding_probe';
+const executable = metaRoot + '/dist/native/dev/binding_probe';
 assert.equal(run(join(cwd, executable), []), 'changed-probe');
 assert.notEqual(sha(executable), baseline[executable]);
 assert.equal(existsSync(isolated.CARGO_TARGET_DIR), false);

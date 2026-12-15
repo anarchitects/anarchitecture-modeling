@@ -19,7 +19,7 @@ const projects = {
     targets: cargoTargets,
   },
   'rust-modeling-metamodel': {
-    root: 'crates/modeling-metamodel',
+    root: 'packages/modeling-metamodel/rust',
     type: 'metamodel',
     dependencies: ['rust-modeling-core'],
     targets: cargoTargets,

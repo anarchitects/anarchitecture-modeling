@@ -71,7 +71,6 @@ test(
       for (const file of files.filter(
         (file) =>
           /^(tools\/|packages\/|docs\/|\.github\/workflows\/)/.test(file) ||
-          /^crates\/[^/]+\/project\.json$/.test(file) ||
           !file.includes('/'),
       )) {
         const destination = join(workspace, file);
