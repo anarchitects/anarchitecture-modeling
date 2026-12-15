@@ -1,0 +1,77 @@
+name: Prepare production release candidates
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  bindings:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/node-bindings.yml
+    with:
+      production: true
+
+  retain:
+    needs: bindings
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    env:
+      NX_NO_CLOUD: 'true'
+      NX_DAEMON: 'false'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: |
+          corepack enable
+          npm install --global npm@11.19.1 --ignore-scripts
+          rustup toolchain install 1.100.1 --profile minimal
+          yarn install --immutable
+          cargo fetch --locked
+          cargo fetch --locked --manifest-path tools/conformance/rust/Cargo.toml
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm-binding-candidates
+          path: dist/binding-candidates
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: npm-binding-receipt-linux-*
+          path: tmp/linux-receipts
+          merge-multiple: true
+      - name: Prepare and verify the four archives
+        run: |
+          python3 tools/release/cargo-release.py preview tmp/cargo-first.json prepared-first
+          python3 tools/cargo/stage-candidates.py --registry crates-io --output tmp/production-crates
+          node tools/publishing/prepare.mjs tmp/production-npm next
+          node tools/publishing/nx-publish.mjs tmp/production-npm tmp/repack-check
+          node tools/publishing/production-candidate.mjs tmp/production-crates tmp/production-npm dist/binding-candidates tmp/linux-receipts tmp/cargo-first.json tmp/production-output
+      - uses: actions/upload-artifact@v7
+        id: candidate
+        with:
+          name: foundation-production-candidate
+          path: tmp/production-output/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Record the immutable candidate for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.candidate.outputs.artifact-id }}
+          ARTIFACT_URL: ${{ steps.candidate.outputs.artifact-url }}
+        run: |
+          expiry=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" --jq .expires_at)
+          ledger=$(sha256sum tmp/production-output/ledger.json | cut -d ' ' -f 1)
+          {
+            echo "Source \`$GITHUB_SHA\` · Run \`$GITHUB_RUN_ID\` · [Artifact $ARTIFACT_ID]($ARTIFACT_URL)"
+            echo
+            echo "Ledger SHA-256 \`$ledger\`. Artifact expires $expiry."
+          } >> "$GITHUB_STEP_SUMMARY"

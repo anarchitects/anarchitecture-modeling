@@ -37,6 +37,8 @@ git status --short
 
 Apply recalculates in a fresh checkout, validates locked Cargo resolution, compares the full result with the receipt, then applies the patch to the operator’s working tree. New changelogs appear as untracked files for review. A failed lock update or mismatched receipt leaves the source checkout clean. Restore the required inputs and preview to a new receipt before retrying. Review the Cargo and npm source deltas at their respective baselines. [npm source versioning](releases.md#source-versioning-and-release-sequence)
 
+After both first versions are committed, the production workflow runs `preview tmp/cargo-first.json prepared-first`. This read-only mode checks both `0.0.1` versions with Nx, the exact metamodel dependency and the frozen lockfiles before a release tag exists. The resulting receipt has an empty patch. [Production candidate handoff](production-registry-controls.md#handoff-from-207-to-208)
+
 ## Rehearsal evidence
 
 The fixture starts from the merged #218 semantic-project rename at `e23a0e6f6dcd95adeca4ab644bb53b238228bce5` and uses local commits and tags inside a disposable repository. Run the following to replay the release matrix, retain the preview patches and failure receipts, check the affected binding candidates and replay interrupted publication on the retained #183 archives. Use a new evidence directory on each run.

@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CORE = "modeling-core"
 META = "modeling-metamodel"
 INDEX = "file:///modeling-candidate-index"
+CRATES_IO_INDEX = "https://github.com/rust-lang/crates.io-index"
 REPOSITORY = "https://github.com/anarchitects/anarchitecture-modeling"
 
 
@@ -53,9 +54,14 @@ def run(*args, cwd, env=None):
     return subprocess.check_output(args, cwd=cwd, env=env, text=True).strip()
 
 
-def stage_manifests(source, revision, versions, roots):
+def stage_manifests(source, revision, versions, roots, destination):
     # Historical revisions declare the local path on metamodel itself.
     dependency = tomllib.loads((roots[META] / "Cargo.toml").read_text())["dependencies"][CORE]
+    if destination == "crates-io":
+        for name, directory in roots.items():
+            package = tomllib.loads((directory / "Cargo.toml").read_text())["package"]
+            same(name + " explicit source version", package.get("version"), versions[name])
+        same("committed production requirement", dependency.get("version"), "=" + versions[CORE])
     pin_root = source if dependency.get("workspace") is True else roots[META]
     core_path = os.path.relpath(roots[CORE], pin_root)
     changes = []
@@ -64,7 +70,7 @@ def stage_manifests(source, revision, versions, roots):
         path = manifest.relative_to(source).as_posix()
         original = manifest.read_text()
         if name is None:
-            old, new = "publish = false", 'publish = ["candidate"]'
+            old, new = "publish = false", f'publish = ["{destination}"]'
         else:
             description = {
                 CORE: "Core modeling identities, values and structural validation.",
@@ -77,14 +83,15 @@ def stage_manifests(source, revision, versions, roots):
             )
             for filename in ("LICENSE", "NOTICE"):
                 shutil.copyfile(source / filename, directory / filename)
+            attribution = "Built from" if destination == "crates-io" else "Unpublished Cargo candidate from"
             (directory / "README.md").write_text(
-                f"# {name}\n\n{description}\n\nUnpublished Cargo candidate from "
+                f"# {name}\n\n{description}\n\n{attribution} "
                 f"[Modeling Foundation]({REPOSITORY}/tree/{revision}/{directory.relative_to(source).as_posix()}). "
                 "See LICENSE and NOTICE.\n"
             )
         same(f"{path} staging anchor count", original.count(old), 1)
         staged = original.replace(old, new)
-        if directory == pin_root:
+        if directory == pin_root and destination == "candidate":
             old = f'{CORE} = {{ path = "{core_path}" }}'
             if "version" in dependency:
                 same("source core requirement", dependency["version"], "=" + versions[CORE])
@@ -106,7 +113,7 @@ def stage_manifests(source, revision, versions, roots):
     return "".join(changes)
 
 
-def verify_archive(name, crate, registry, versions, core_digest):
+def verify_archive(name, crate, registry, versions, core_digest, destination):
     stem = f"{name}-{versions[name]}"
     packed = registry / (stem + ".crate")
     checksum = digest(packed.read_bytes())
@@ -135,15 +142,15 @@ def verify_archive(name, crate, registry, versions, core_digest):
     for field, value in {
         "name": name,
         "version": versions[name],
-        "publish": ["candidate"],
+        "publish": [destination],
         "license": "Apache-2.0",
         "readme": "README.md",
         "repository": REPOSITORY,
     }.items():
         same(f"{stem} {field}", package[field], value)
-    deps = (
-        {CORE: {"version": "=" + versions[CORE], "registry-index": INDEX}} if name == META else {}
-    )
+    deps = {CORE: {"version": "=" + versions[CORE]}} if name == META else {}
+    if name == META and destination == "candidate":
+        deps[CORE]["registry-index"] = INDEX
     same(stem + " normalized dependencies", manifest.get("dependencies", {}), deps)
     lock = tomllib.loads(contents["Cargo.lock"].decode())
     locked = [{"name": name, "version": versions[name]}]
@@ -154,7 +161,7 @@ def verify_archive(name, crate, registry, versions, core_digest):
             {
                 "name": CORE,
                 "version": versions[CORE],
-                "source": "registry+" + INDEX,
+                "source": "registry+" + (CRATES_IO_INDEX if destination == "crates-io" else INDEX),
                 "checksum": core_digest,
             },
         )
@@ -168,7 +175,8 @@ def verify_archive(name, crate, registry, versions, core_digest):
     same(
         stem + " index requirements",
         [(d["name"], d["req"], d["registry"]) for d in entry["deps"]],
-        [(CORE, "=" + versions[CORE], None)] if name == META else [],
+        [(CORE, "=" + versions[CORE], CRATES_IO_INDEX if destination == "crates-io" else None)]
+        if name == META else [],
     )
     return {
         "version": versions[name],
@@ -177,7 +185,7 @@ def verify_archive(name, crate, registry, versions, core_digest):
     }
 
 
-def build(work, revision, epoch, rust_bin, evidence):
+def build(work, revision, epoch, rust_bin, evidence, destination):
     source = work / "source"
     source.mkdir(parents=True)
     product_manifest = tomllib.loads(run("git", "show", revision + ":Cargo.toml", cwd=ROOT))
@@ -229,13 +237,13 @@ def build(work, revision, epoch, rust_bin, evidence):
     same("source package set", sorted(versions), [CORE, META])
     roots = {p["name"]: Path(p["manifest_path"]).parent for p in members}
     lock = (source / "Cargo.lock").read_bytes()
-    patch = stage_manifests(source, revision, versions, roots)
+    patch = stage_manifests(source, revision, versions, roots, destination)
     run(
         "cargo",
         "package",
         "--package", CORE, "--package", META,
         "--registry",
-        "candidate",
+        destination,
         "--frozen",
         cwd=source,
         env=env,
@@ -247,7 +255,7 @@ def build(work, revision, epoch, rust_bin, evidence):
     packages = {}
     for name in (CORE, META):
         info = verify_archive(
-            name, roots[name], registry, versions, packages.get(CORE, {}).get("sha256")
+            name, roots[name], registry, versions, packages.get(CORE, {}).get("sha256"), destination
         )
         same(
             name + " exported Cargo archive",
@@ -276,12 +284,16 @@ def build(work, revision, epoch, rust_bin, evidence):
         "packagingScriptSha256": digest(Path(__file__).read_bytes()),
         "packages": packages,
     }
+    if destination == "crates-io":
+        report["registry"] = "https://crates.io"
     (evidence / "evidence.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--revision", default="HEAD")
+    parser.add_argument("--registry", choices=("candidate", "crates-io"), default="candidate",
+                        help="registry encoded in the offline archives")
     parser.add_argument(
         "--rust-bin", type=Path, help="directory with real pinned rustc and cargo binaries"
     )
@@ -298,7 +310,8 @@ def main():
     for name in ("cargo", "rustc"):
         if not (rust_bin / name).is_file() or not os.access(rust_bin / name, os.X_OK):
             parser.error(f"Missing executable {rust_bin / name}")
-    dest = (args.output or ROOT / "dist/crate-candidates" / revision).resolve()
+    directory = "production-crates" if args.registry == "crates-io" else "crate-candidates"
+    dest = (args.output or ROOT / "dist" / directory / revision).resolve()
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="modeling-crates-") as temp:
         scratch = Path(temp).resolve()
@@ -309,7 +322,7 @@ def main():
             first = Path(staging) / "verified"
             second = scratch / "repeat"
             for label, evidence in [("first", first), ("second", second)]:
-                build(scratch / label, revision, epoch, rust_bin, evidence)
+                build(scratch / label, revision, epoch, rust_bin, evidence, args.registry)
             compare_output(first, second)
             try:
                 first.rename(dest)
