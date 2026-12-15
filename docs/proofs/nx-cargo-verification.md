@@ -1,5 +1,7 @@
 # Verifying the explicit Nx/Cargo workspace
 
+The [capability-first replay](#capability-first-replay) records the results after the project moves. The original #110 measurements follow.
+
 On 12 December 2026, the two Cargo crates and their Node consumer passed the graph, scheduling and local cache checks on macOS ARM64. The reference revision is `52b81910c33fc8a672e7ffe662694a715a733b3e`, after the #118 stack merged. The run used Homebrew Rust and Cargo 1.100.1, Node 24.24.0, Yarn 4.18.1 and Nx 24.1.1. The explicit project configuration is the baseline for evaluating a future inference plugin. [Workspace configuration](explicit-cargo-workspace.md) · [Verification issue #110](https://github.com/anarchitects/anarchitecture-modeling/issues/110) · [Plugin evaluation #103](https://github.com/anarchitects/anarchitecture-modeling/issues/103)
 
 ## Reproduce
@@ -68,3 +70,38 @@ For #103, substitute the candidate inferred edges for the explicit Nx declaratio
 The merged PR and main runs passed the existing GitHub Actions workflow. The PR log recorded shared-read cache trust and the main log recorded shared-write. Main selected affected checks from `8c89319df3dfdfa851a74f39e5be833eff3b5442` to the reference revision. CI verified authentication configuration, the project graph, release policy, the standard affected targets, archives and a fresh npm consumer. The local probe also replayed the same main comparison through `tools/ci/validate.mjs` with shared cache disabled. [PR run](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49028248697) · [Main run](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49028532762) · [CI workflow](../../.github/workflows/ci.yml)
 
 The hosted workflow uses one Ubuntu runner and selects `lint`, `test`, `build` and `typecheck`. The named Cargo targets, restoration experiments and conformance fixture ran locally. Rust remote-cache restoration, Linux native output compatibility and distributed task execution remain unverified. Revisit these when #103 or a CI change proposes enabling them.
+
+## Capability-first replay
+
+On 15 December 2026, #182 verified the merged #214 tree at `2eb8a484915f3ab396ed12ade4399fc2863201eb`. The migration reduced the product lockfiles from three to one and increased the Nx projects from five to nine. The separate conformance harness still owns its lock. Both npm archives retain their existing owners. [Pre-move inventory](capability-first-migration.md) · [Verification issue #182](https://github.com/anarchitects/anarchitecture-modeling/issues/182)
+
+**Graph and build order.** Nx assigned all 180 tracked files under the nine project roots to their deepest matching root. Frozen Cargo metadata resolved six product members and seven local edges. Each core adapter uses Rust core. Each metamodel adapter uses both semantic crates. Rust metamodel depends on Rust core. The two semantic crates are the default members, and all four adapters are private. The #110 conformance fixture accepted the allowed edge, detected an omitted reverse edge before invoking the rule, and reported exactly one violation for the represented reverse edge.
+
+| Product                    | Producer and order                                                                                                                                                    | Output location                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Native libraries and probe | Core precedes metamodel within each profile. The reference check executes the dev probe.                                                                              | Each semantic project owns `dist/native/{dev,release}` under its root.                       |
+| Node addons                | The compatibility target schedules the two private producers and the fixture fallback. CI collects Ubuntu and Alpine receipts before the macOS job builds its addons. | Each capability owns its directory under workspace `dist/node-bindings/`.                    |
+| WASM and TypeScript        | Each npm project's WASM target delegates to its private producer. Its TypeScript build runs under the npm project.                                                    | Workspace `dist/wasm-bindings/<capability>` and the npm project's own `dist/`, respectively. |
+| npm archives               | Each candidate waits for its TypeScript and WASM targets and consumes the prebuilt Node products. The hosted install jobs run after both archives are assembled.      | One writer per directory under workspace `dist/binding-candidates/`.                         |
+
+**Affected selection.** The 19 archive checks include the original eight binding cases. An npm package README or a private adapter source selects only its owner's archive. Semantic core selects both archives, semantic metamodel selects metamodel alone, and shared loader, portable core, product lock or assembly changes select both. The independent harness lock and root README select neither. Selection of projects is broader than selection of archives. The native probe edit selects six projects, including core Node because the Node receipts fingerprint both semantic source trees. [Executable case list](../../tools/binding-candidates/graph-check.mjs)
+
+**Cache and concurrency.** On Apple Silicon with Homebrew Rust/Cargo 1.100.1, the cold run executed all seven native and consumer tasks. The dev and release builds overlapped on separate workers. Both the warm run and a run after deleting all native outputs and Cargo scratch restored six tasks from local cache and ran the consumer check fresh. The six native artifacts matched their cold SHA-256 digests. The measured task spans were 5.887 s cold, 0.124 s warm and 0.129 s after deletion. These are single-run Nx trace spans.
+
+Changing the core source, workspace profile, product lock, toolchain pin file or tracked Cargo config rebuilt both semantic crates in each case. The metamodel manifest now also rebuilds both because they share the product manifest input. A probe-only edit rebuilt metamodel and reused core. Restoring the probe recovered both cache hits and the original executable.
+
+In a clean checkout the two Node and two WASM targets overlapped on four Nx workers for an 18.3 s run. Cargo serialized access to its shared scratch directories. All four producers completed, and all 29 binary and glue files matched the SHA-256 digests in their producer receipts. This run used the Rust 1.100.1 distribution with the Apple and wasm32 targets.
+
+The four private binding builds, archive assembly, installed-consumer check and publication targets run fresh. The last hosted binding proof passed Ubuntu and Alpine production, macOS assembly and both Linux installed-consumer jobs on PR #214, whose Git tree matches the merged revision. The local release and CI policy suite passed 20 tests. Remote cache restoration and distributed execution need separate measurements if proposed under #103. The explicit roots, seven edges, output owners and affected cases provide a comparison for any future Plugins inference work. Rebuilding and verifying the exact post-move archive pair belongs to #183. [Hosted binding run](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49526546437) · [Archive proof #183](https://github.com/anarchitects/anarchitecture-modeling/issues/183)
+
+To repeat the relocated checks, run the following from the repository root, followed by the pinned conformance fixture in [Reproduce](#reproduce). The binding build requires the wasm32 target and wasm-bindgen CLI 0.2.130.
+
+```sh
+node tools/proofs/nx-cargo/workspace.mjs 2eb8a484915f3ab396ed12ade4399fc2863201eb
+node tools/binding-candidates/graph-check.mjs
+yarn nx run-many -t node-build wasm-build \
+  -p modeling-core-node modeling-core-wasm modeling-metamodel-node modeling-metamodel-wasm --parallel=4
+CI=true NX_NO_CLOUD=true NX_DAEMON=false NX_ISOLATE_PLUGINS=false \
+  node --test tools/ci/*.test.mjs tools/publishing/nx-publish.test.mjs \
+  tools/release/check-commits.test.mjs tools/release/policy.test.mjs
+```

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkProjectGraph } from '../ci/check-project-graph.mjs';
@@ -17,7 +17,48 @@ const env = {
   NX_NO_CLOUD: 'true',
   NX_DAEMON: 'false',
   NX_ISOLATE_PLUGINS: 'false',
+  NX_CACHE_PROJECT_GRAPH: 'true',
+  NX_WORKSPACE_DATA_DIRECTORY: join(dir, 'workspace-data'),
 };
+function checkFileOwnership(graph) {
+  const roots = Object.entries(graph.nodes).map(([name, { data }]) => [
+    data.root,
+    name,
+  ]);
+  assert.equal(
+    new Set(roots.map(([root]) => root)).size,
+    roots.length,
+    'Unique project roots',
+  );
+  roots.sort(([a], [b]) => b.length - a.length);
+  const { fileMap } = JSON.parse(
+    readFileSync(join(env.NX_WORKSPACE_DATA_DIRECTORY, 'file-map.json')),
+  );
+  const owners = new Map();
+  for (const [name, files] of Object.entries(fileMap.projectFileMap)) {
+    for (const { file } of files) {
+      assert.ok(!owners.has(file), 'Duplicate Nx owner for ' + file);
+      owners.set(file, name);
+    }
+  }
+  const tracked = execFileSync(
+    'git',
+    ['ls-files', '-z', '--', ...roots.map(([root]) => root)],
+    { encoding: 'utf8' },
+  )
+    .split('\0')
+    .filter(Boolean);
+  for (const file of tracked) {
+    const [, expected] = roots.find(([root]) => file.startsWith(root + '/'));
+    assert.equal(owners.get(file), expected, file);
+  }
+  console.log(
+    tracked.length,
+    'tracked files matched their deepest project root across',
+    roots.length,
+    'projects',
+  );
+}
 function assertSingleWriter(graph, output, expected) {
   const writers = [];
   for (const [name, { data }] of Object.entries(graph.nodes)) {
@@ -35,7 +76,19 @@ try {
     env,
   });
   const addonGraph = JSON.parse(readFileSync(graphFile));
+  checkProjectGraph(addonGraph.graph);
+  checkFileOwnership(addonGraph.graph);
+  assert.equal(
+    addonGraph.graph.nodes[meta].data.targets['binding-install-check'].cache,
+    false,
+  );
   for (const capability of [core, meta]) {
+    const archive = 'binding-candidate';
+    const output = '{workspaceRoot}/dist/binding-candidates/' + capability;
+    const target = addonGraph.graph.nodes[capability].data.targets[archive];
+    assert.equal(target.cache, false);
+    assert.deepEqual(target.outputs, [output]);
+    assertSingleWriter(addonGraph.graph, output, capability + ':' + archive);
     for (const host of ['node', 'wasm']) {
       const owner = capability + '-' + host;
       const project = addonGraph.graph.nodes[owner].data;
@@ -61,6 +114,8 @@ try {
     );
   }
   for (const [file, expected] of [
+    ['packages/modeling-core/README.md', [core]],
+    ['packages/modeling-metamodel/README.md', [meta]],
     ['packages/modeling-core/rust/src/lib.rs', [core, meta]],
     ['packages/modeling-metamodel/rust/src/lib.rs', [meta]],
     ['packages/modeling-core/bindings/wasm/adapter.mjs', [core]],
@@ -70,11 +125,16 @@ try {
     ['packages/modeling-core/bindings/napi/src/lib.rs', [core]],
     ['packages/modeling-metamodel/bindings/napi/src/lib.rs', [meta]],
     ['bindings/portable/js/metamodel/entry.mjs', [meta]],
+    ['bindings/portable/core/validation.rs', [core, meta]],
+    ['bindings/node/loader.mjs', [core, meta]],
     ['bindings/wasm/loader.mjs', [core, meta]],
     ['bindings/cargo-workspace.mjs', [core, meta]],
     ['Cargo.lock', [core, meta]],
     ['tools/binding-candidates/assemble.mjs', [core, meta]],
+    ['tools/conformance/rust/Cargo.lock', []],
+    ['README.md', []],
   ]) {
+    assert.ok(existsSync(file), 'Missing affected fixture input ' + file);
     execFileSync(
       'yarn',
       [
@@ -89,7 +149,6 @@ try {
       { env },
     );
     const { graph, tasks } = JSON.parse(readFileSync(graphFile));
-    checkProjectGraph(graph);
     if (file === 'packages/modeling-core/rust/src/lib.rs') {
       assert.deepEqual(
         checkCrateEdges('.', env, graph, join(dir, 'cargo.json'), {
@@ -138,10 +197,6 @@ try {
           project + ':build',
           project + ':wasm-build',
         ]);
-        assert.deepEqual(
-          graph.nodes[project].data.targets['binding-candidate'].outputs,
-          ['{workspaceRoot}/dist/binding-candidates/' + project],
-        );
       }
     }
     console.log(file, '=>', expected.join(', '));

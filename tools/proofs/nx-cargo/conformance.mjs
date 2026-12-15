@@ -12,7 +12,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkCrateEdges } from './graph.mjs';
+import { compareWorkspaceEdges, readCargoMetadata } from './graph.mjs';
 
 const deps = realpathSync(process.argv[2] ?? 'node_modules');
 const version = '24.1.1';
@@ -106,15 +106,18 @@ function graph(label) {
   execFileSync(process.execPath, [nx, 'graph', '--file=' + file], options);
   return JSON.parse(readFileSync(join(cwd, file))).graph;
 }
+function fixtureEdges(label) {
+  const metadata = readCargoMetadata(
+    cwd,
+    env,
+    join(cwd, label + '-cargo.json'),
+  );
+  return compareWorkspaceEdges(metadata, graph(label));
+}
 function verify(expected, forbidden) {
   const label = forbidden ? 'forbidden' : 'allowed';
   execFileSync('cargo', ['generate-lockfile', '--offline'], options);
-  const edges = checkCrateEdges(
-    cwd,
-    env,
-    graph(label),
-    join(cwd, label + '-cargo.json'),
-  );
+  const edges = fixtureEdges(label);
   assert.deepEqual(edges, [expected]);
   const run = spawnSync(process.execPath, [nx, 'conformance:check'], options);
   const output = run.stdout + run.stderr;
@@ -151,13 +154,7 @@ declare('meta', null, []);
 declare('core', 'meta', []);
 execFileSync('cargo', ['generate-lockfile', '--offline'], options);
 assert.throws(
-  () =>
-    checkCrateEdges(
-      cwd,
-      env,
-      graph('missing'),
-      join(cwd, 'missing-cargo.json'),
-    ),
+  () => fixtureEdges('missing'),
   /Cargo\/Nx edge mismatch at rust-core/,
 );
 console.log('Missing reverse edge rejected before running the rule');
