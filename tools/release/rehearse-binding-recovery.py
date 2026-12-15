@@ -1,4 +1,4 @@
-"""Rehearse release and recovery in memory with the exact archives reviewed in #167."""
+"""Rehearse release and recovery in memory with a reviewed binding candidate."""
 import argparse
 from dataclasses import dataclass, replace
 from hashlib import sha256
@@ -9,8 +9,7 @@ import tarfile
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[2]
-LEDGER = ROOT / "docs/proofs/corrected-binding-parity-ledger.json"
-RUN = "https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49167298882"
+PROOFS = ROOT / "docs/proofs"
 CAPABILITIES = ("modeling-core", "modeling-metamodel")
 
 
@@ -53,7 +52,7 @@ def legal_files(archive, prefix, manifest):
         )
 
 
-def reviewed_archives(pair, registry, ledger):
+def reviewed_archives(pair, registry, ledger, producer):
     lanes = ledger["lanes"]
     source = ledger["source"]
     crates = {}
@@ -99,11 +98,17 @@ def reviewed_archives(pair, registry, ledger):
             next(p for p in lanes[lane]["packages"] if p["package"] == npm_name)
             for lane in ("darwin-arm64", "linux-x64-gnu", "linux-x64-musl", "safari")
         ]
-        receipt = json.loads((pair / name / "assembly.json").read_bytes())
+        receipt_bytes = (pair / name / "assembly.json").read_bytes()
+        if "producerRun" in ledger:
+            require(
+                digest(receipt_bytes) == ledger["receiptSha256"][name + "-assembly"],
+                "assembly receipt digest mismatch",
+            )
+        receipt = json.loads(receipt_bytes)
         identity = entries[0]
         require(
             receipt["source"] == source
-            and receipt["nativeRun"] == RUN
+            and receipt["nativeRun"] == producer
             and receipt["assembly"] == "ci"
             and receipt["artifact"]["sha256"] == identity["archive"],
             "unexpected npm producer",
@@ -265,9 +270,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("npm_pair", type=Path)
     parser.add_argument("cargo_registry", type=Path)
+    parser.add_argument(
+        "--post-move", action="store_true", help="select the #183 candidate (default: #167)"
+    )
     args = parser.parse_args()
-    ledger = json.loads(LEDGER.read_bytes())
-    artifacts = reviewed_archives(args.npm_pair, args.cargo_registry, ledger)
+    filename = (
+        "post-move-candidate-ledger.json" if args.post_move else "corrected-binding-parity-ledger.json"
+    )
+    ledger = json.loads((PROOFS / filename).read_bytes())
+    run = ledger["producerRun"] if args.post_move else 49167298882
+    producer = f"https://github.com/anarchitects/anarchitecture-modeling/actions/runs/{run}"
+    artifacts = reviewed_archives(args.npm_pair, args.cargo_registry, ledger, producer)
     order = rehearse(artifacts)
     # The published reference pair already occupies these npm coordinates.
     for a in artifacts[2:]:
@@ -279,7 +292,7 @@ if __name__ == "__main__":
         json.dumps(
             {
                 "source": ledger["source"],
-                "producer": RUN,
+                "producer": producer,
                 "simulatedOrder": order,
                 "verifiedArchives": {a.coordinate: a.checksum for a in artifacts},
                 "partialRecoveryAfter": [order[0], order[2]],

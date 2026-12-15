@@ -1,6 +1,48 @@
 # Binding release and recovery rehearsal
 
-On 13 December 2026, Nx 24.1.1 at Modeling revision `c97153ab7a18e8086442a419c3700abebf811826` proposed `0.0.5` for each npm package. An offline rehearsal recovered all four archives reviewed in #167 after simulated partial publication. The protected publisher for the combined npm tarballs still needs owner review. [#154](https://github.com/anarchitects/anarchitecture-modeling/issues/154) · [Release policy](../releases.md)
+On 13 December 2026, Nx 24.1.1 at Modeling revision `c97153ab7a18e8086442a419c3700abebf811826` proposed `0.0.5` for each npm package. An offline rehearsal recovered all four archives reviewed in #167 after simulated partial publication. The post-move rehearsal and Johan’s disposition follow. The original #154 evidence is retained below. [#154](https://github.com/anarchitects/anarchitecture-modeling/issues/154) · [Release policy](../releases.md)
+
+## Post-move rehearsal (#184)
+
+On 15 December 2026, Johan accepted the capability-first migration and this rehearsal for the exact #183 candidate. Source `4f1de8444a1dd88329972cdcecfa66cc70607fb1` identifies both reproducible Cargo archives and the single CI-produced npm pair from run `49529916156`. The rehearsal ran at the #216 merge, `70c54e0c2642e1d5380422473a06ba97a056d694`. [Four archive hashes and installed support matrix](capability-first-migration.md#post-move-candidate-verification-183) · [Payload and receipt ledger](post-move-candidate-ledger.json)
+
+**Version preview.** Nx 24.1.1 selected both npm packages from `0.0.4` to `0.0.5`. Both changelogs include the opt-in WASM and installed-binding features plus relocation history. Metamodel’s changelog lists its core update to `0.0.5`. The source requirement remains `workspace:*`, which must resolve to the exact final core version when packed. The preview excludes the semantic and private adapter projects. A private adapter’s non-bumping `init` can appear in the changelog once its parent is selected. The five release fixtures exercised independent versioning, dependent selection, a documentation-only change and an adapter-only change. The two retained Cargo candidates are `0.0.0`. #205 owns the production versioning integration.
+
+**Interrupted publication.** The offline simulator checked all four archives, embedded native/WASM digests, exact core requirements, notices and producer receipts against #183. It simulated Cargo core → Cargo metamodel → npm core → npm metamodel. After a lost acknowledgement for Cargo core it verified core and wrote the remaining three. After a lost acknowledgement for npm core it verified three and wrote only npm metamodel. A complete retry wrote zero. Stale selections, missing prerequisites, conflicting bytes and incorrect provenance all stopped before further writes. The published `0.0.4` TypeScript pair already occupies the candidate npm coordinates.
+
+Replay from the checked-out rehearsal revision, using the retained directories from [#183](capability-first-migration.md#replay-the-exact-comparison). Keep the four archives, both assembly receipts, Cargo registry/index and source-bound ledger together. The GitHub npm artifact expires on 15 March 2027. Verify a retained copy against the ledger before resuming.
+
+```sh
+NX_NO_CLOUD=true node tools/release/preview.mjs --changelogs tmp/184-preview.json next modeling-core modeling-metamodel
+node --test tools/release/nx-release.test.mjs
+python3 -B tools/release/rehearse-binding-recovery.py --post-move tmp/183/producer/npm-binding-candidates tmp/183/cargo/registry
+```
+
+**Repository fallback.** A disposable clone reversed all 26 first-parent migration commits in reverse order. Both its index and working tree matched baseline `031095013f49429ec883c0649de2c382ce01523d` (tree `cec3b5b3db482c0f84816b89197c9f95f9b74557`). The restored layout passed frozen native Cargo tests and doctests, an offline immutable Yarn install and the eight original affected-file checks. On Darwin arm64, a fresh external install and locked reinstall of the retained #174 npm pair passed all 112 observations, packed examples and both checkpoint orders from the restored checkout. Independently, the published 0.0.2 and 0.0.3 readers repeated all 30 #183 reads, reproducing the combined rollback receipt byte for byte. [Historical #174 identities](capability-first-migration.md#pre-move-artifact-inventory) · [Archimatrix rollback](archimatrix-consumer-transition.md)
+
+To repeat the layout rollback locally, run from a repository containing both revisions and with the locked Yarn and Cargo dependencies available. This range applies to the recorded rehearsal revision. A later rollback needs review of intervening work.
+
+```sh
+set -eu
+scratch=$(mktemp -d)
+baseline=031095013f49429ec883c0649de2c382ce01523d
+start=70c54e0c2642e1d5380422473a06ba97a056d694
+git clone --quiet --no-local . "$scratch/work"
+cd "$scratch/work"
+git remote remove origin
+git switch --detach "$start"
+git rev-list --first-parent "$baseline..$start" > "$scratch/commits"
+git revert --no-commit --stdin < "$scratch/commits"
+git diff --cached --exit-code "$baseline"
+git diff --exit-code
+YARN_ENABLE_NETWORK=0 yarn install --immutable
+cargo test --frozen
+NX_NO_CLOUD=true NX_DAEMON=false node tools/binding-candidates/graph-check.mjs
+```
+
+Restore consumers with the matching archived pair, lockfiles and complete native/WASM asset set. Recheck source identity and all hashes before using either historical set. A new revert commit, changed lockfile, toolchain, layout or documentation can change staged bytes and provenance. Rebuild both crates and the combined npm pair at the selected revision, regenerate receipts, and repeat the graph, installed native/Node/Safari, checkpoint and rollback-reader proofs before accepting new bytes.
+
+**Owner handoff.** #207 receives the accepted engineering evidence. #103 can compare optional inference against the nine explicit Nx roots, seven Cargo edges and 19 affected checks. The move consolidated three product locks into one. A metamodel manifest edit now invalidates both semantic builds through their shared manifest input. Remote cache restoration and distributed execution need separate measurements. It must prepare and verify its own versioned production artifacts after the release route and registry controls in #205 and #206. Johan retains separate authority over production versions and publication. Archimatrix stays on `0.0.3` while paused. Native VSIX adoption, default-entry cutover and TypeScript retirement require separate decisions. [Production candidate issue #207](https://github.com/anarchitects/anarchitecture-modeling/issues/207) · [Optional Nx plugin evaluation #103](https://github.com/anarchitects/anarchitecture-modeling/issues/103)
 
 ## First crates.io release decision
 

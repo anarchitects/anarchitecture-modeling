@@ -14,7 +14,7 @@ licensed specifications, credentials or customer data into contributions.
 
 ## Development prerequisites and verification
 
-Use Node 24, Yarn 4.18.1 from `packageManager`, and installed Nx 24.0.6 tooling.
+Use Node 24, Yarn 4.18.1 from `packageManager`, and installed Nx 24.1.1 tooling.
 Enable Corepack where necessary, then install without changing the lockfile:
 
 ```sh
@@ -23,14 +23,16 @@ yarn install --immutable
 yarn nx show projects --json
 ```
 
-The current graph contains `modeling-core` and `modeling-metamodel`, each with
+The two npm projects, `modeling-core` and `modeling-metamodel`, each have
 build, test, lint and typecheck targets. Verify both with:
 
 ```sh
 yarn nx run-many -t build test lint typecheck --projects=modeling-core,modeling-metamodel
 ```
 
-As projects arrive, inspect `yarn nx show project <exact-project-name> --json`
+The nine-project graph includes those two npm roots, two semantic crates, four private adapters and the reference fixture. Edit TypeScript in `packages/<cap>/src`, Rust in `packages/<cap>/rust` and adapters in `packages/<cap>/bindings/{napi,wasm}`. Shared projections and host drivers live under `bindings/`. With Rust 1.100.1, run `cargo test --frozen` at the root for both semantic crates. For a combined npm candidate, build each platform's Node addons before assembly. The [maintainer map](docs/proofs/binding-readiness.md#maintainer-map-for-160) links the build order, archive commands and host proofs.
+
+Inspect `yarn nx show project <exact-project-name> --json`
 and run actual targets with `yarn nx run <exact-project-name>:<target>`.
 Use the project graph rather than assuming target names or reading only partial
 project configuration. Prefix Nx commands with `yarn`; do not use a global Nx.

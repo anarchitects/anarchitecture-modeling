@@ -2,7 +2,7 @@
 
 Modeling Foundation provides host-neutral modeling semantics. Its two public TypeScript packages are `@anarchitects/modeling-core` and `@anarchitects/modeling-metamodel`. Metamodel depends on core. The published npm pair is `0.0.4`; Archimatrix remains pinned to `0.0.3`.
 
-The [binding candidate installation guide](docs/consumer/binding-candidates.md) covers the reviewed Rust archives, Node-API addons and Safari WASM entries. The [readiness record](docs/proofs/binding-readiness.md) identifies the external-reference recovery exclusion and the remaining publication and adoption decisions.
+The [binding candidate installation guide](docs/consumer/binding-candidates.md) covers the reviewed Rust archives, Node-API addons and Safari WASM entries. The [readiness record](docs/proofs/binding-readiness.md) records the historical exclusion and its resolution in #174. The [post-move proof](docs/proofs/capability-first-migration.md#post-move-candidate-verification-183) identifies the exact archives tested after relocation.
 
 Canonical placement and ownership are accepted in
 [Meta ADR-0023](https://github.com/anarchitects/anarchitecture-meta/blob/4e481d2ef8c522d3c1118e6de8bb7052b87100a7/adr/0023-independent-modeling-foundation.md).
@@ -38,7 +38,7 @@ applications, frameworks, persistence and method-specific semantics.
 
 ## Development
 
-Use Node 24 and the pinned Yarn 4.18.1. Nx and `@nx/js` are pinned to 24.0.6.
+Use Node 24 and the pinned Yarn 4.18.1. Nx and `@nx/js` are pinned to 24.1.1.
 
 ```sh
 corepack enable

@@ -215,8 +215,8 @@ authorized release. The local gate now aligns with accepted Meta ADR-0024 at
 `734488ba1bd960dcaa2f61fea899ab49d26c1bd3`; it grants no publication or visibility
 authority.
 
-## Proposed Rust distribution
+## Rust distribution and post-move rehearsal
 
-The [Rust distribution feasibility decision](proofs/rust-distribution-feasibility.md) records the proposed native, Node and browser matrix, the offline crate staging results, and the production release blocker for #102.
+The [Rust distribution feasibility decision](proofs/rust-distribution-feasibility.md) records the original feasibility work. Use the [verified post-move matrix](proofs/capability-first-migration.md#post-move-candidate-verification-183) for the candidate inputs to production preparation.
 
-The [binding release and recovery rehearsal](proofs/binding-release-rehearsal.md) records the npm version preview, all four candidate identities, partial-publication recovery and the prerequisites for publishing the combined artifacts.
+The [binding release and recovery rehearsal](proofs/binding-release-rehearsal.md#post-move-rehearsal-184) records the npm version preview, all four candidate identities, partial-publication recovery and the prerequisites for publishing the combined artifacts.

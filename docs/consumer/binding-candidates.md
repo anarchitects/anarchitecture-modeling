@@ -1,15 +1,15 @@
 # Installing the reviewed Modeling Foundation candidates
 
-The verified set comes from source `3b2482280f0a7bb0caeb313f438b9a85c1e60fbd`. It includes two Rust source archives and two npm tarballs. Each npm tarball provides the existing TypeScript root, a Node-API entry and a browser WASM entry. For byte-exact offline recovery of external-reference checkpoints, use the TypeScript roots and retain the original input bytes. Both opt-ins failed that public example on Apple Silicon. [Per-example results](../proofs/binding-public-examples.json) · [Readiness and owner decisions](../proofs/binding-readiness.md)
+The post-move set comes from source `4f1de8444a1dd88329972cdcecfa66cc70607fb1`. It includes two Rust source archives and two combined npm tarballs. Each npm tarball provides the default TypeScript root, a Node-API entry and a browser WASM entry. All four opt-in hosts preserved the offline external-reference checkpoint and its swapped-order control. [Archive and host verification](../proofs/capability-first-migration.md#post-move-candidate-verification-183) · [Historical exclusion and correction](../proofs/binding-readiness.md)
 
 | Artifact                                   | Candidate version | SHA-256                                                            |
 | ------------------------------------------ | ----------------- | ------------------------------------------------------------------ |
-| `modeling-core` crate                      | `0.0.0`           | `75bd710bb5edfbd6af6a56c25724c20422d8ff7140994db00273a7e0ea0ae574` |
-| `modeling-metamodel` crate                 | `0.0.0`           | `52eb720d4e5f222a3aa6925757bd87e8933e0b3575e3cf8134cd73b63c204bd0` |
-| `@anarchitects/modeling-core` tarball      | `0.0.4`           | `c04129bab01c07f38ddb0fbc4cb72d003d168438c1945d798e8f668a5cc652e9` |
-| `@anarchitects/modeling-metamodel` tarball | `0.0.4`           | `48be29b7eed42c8d76044d29189522dabcfe32fe93d5dd4a7d38bf0809a909a5` |
+| `modeling-core` crate                      | `0.0.0`           | `569cf81a6207caf634dba48a106cec66dd55a436dc441decaeda0b180a38d3c0` |
+| `modeling-metamodel` crate                 | `0.0.0`           | `583f53ee57a547fd058804a7779a0de9cc4ecb62846103a5fb4bca53815c18c8` |
+| `@anarchitects/modeling-core` tarball      | `0.0.4`           | `79aff0f0720cb6c29c119ae57d89d8f2a953f91d1de4e73de1fcdd15166c2faa` |
+| `@anarchitects/modeling-metamodel` tarball | `0.0.4`           | `a18f406193d6d2d54b2f606afc518c2a8a56dc732a1031b85d6aea442e943e4b` |
 
-The public npm pair also carries version `0.0.4` and contains different bytes. To try the bindings, use the CI tarballs and verify both hashes above. Keep the candidate archives with their lockfile and receipts. [Get the npm pair and stage the corresponding local Cargo registry](../proofs/corrected-binding-parity.md#reproduce-the-comparison) · [Published and candidate identities](../proofs/binding-release-rehearsal.md)
+The public npm pair also carries version `0.0.4` and contains different bytes. To try the bindings, use the CI tarballs and verify both hashes above. Keep the candidate archives with their lockfile and receipts. [Get the npm pair and stage the corresponding local Cargo registry](../proofs/capability-first-migration.md#replay-the-exact-comparison) · [Published and candidate identities](../proofs/binding-release-rehearsal.md)
 
 ## Node.js
 
@@ -49,7 +49,7 @@ console.log(
 );
 ```
 
-The exact pair passed compiler-free, install-script-disabled Node 24.24.0 / Node-API 10 installation and locked reinstall on macOS 27.2.1 arm64, Ubuntu 24.04 x64 glibc 2.39 and Alpine 3.24.4 x64 musl 1.2.6. An unsupported target rejects the native import. Select the root explicitly when that is the supported route for the application. An Electron native VSIX still needs its own packaging and installed-addon proof. [Node and browser case ledger](../proofs/corrected-binding-parity-ledger.json) · [Archimatrix result](../proofs/archimatrix-consumer-transition.md)
+The exact pair passed compiler-free, install-script-disabled Node 24.24.0 / Node-API 10 installation and locked reinstall on macOS 27.2.1 arm64, Ubuntu 24.04 x64 glibc 2.39 and Alpine 3.24.4 x64 musl 1.2.6. An unsupported target rejects the native import. Select the root explicitly when that is the supported route for the application. An Electron native VSIX still needs its own packaging and installed-addon proof. [Node and browser case ledger](../proofs/post-move-candidate-ledger.json) · [Archimatrix result](../proofs/archimatrix-consumer-transition.md)
 
 ## Browser WASM
 
@@ -77,7 +77,7 @@ console.log(
 );
 ```
 
-Safari 27.2 on macOS 27.2.1 arm64 loaded both installed entries over HTTP. Await each entry you call. Concurrent initializers share the pending load. If fetching or compiling fails, surface the error, restore the matching assets and call `init()` again. The verified calls are synchronous after initialization. For rollback, restore the previous complete asset set and reload the app. [Safari initialization, failure and retry checks](../proofs/browser-wasm-bindings.md) · [Exact pair and platform records](../proofs/corrected-binding-parity.md)
+Safari 27.2 on macOS 27.2.1 arm64 loaded both installed entries over HTTP. Await each entry you call. Concurrent initializers share the pending load. If fetching or compiling fails, surface the error, restore the matching assets and call `init()` again. The verified calls are synchronous after initialization. For rollback, restore the previous complete asset set and reload the app. [Safari initialization, failure and retry checks](../proofs/browser-wasm-bindings.md) · [Exact pair and platform records](../proofs/capability-first-migration.md#post-move-candidate-verification-183)
 
 ## Native Rust
 
@@ -105,4 +105,4 @@ fn main() {
 }
 ```
 
-Run `cargo generate-lockfile --offline` once and `cargo run --frozen` from the external project. Core can be installed alone. Metamodel requires the exact core archive in its lock. Keep the source archives, registry and consumer lock together to reproduce or restore that installation. Native consumers build with Cargo without Node, npm or Nx. Ordered-data encoders have byte-parity evidence for the recorded strict and authoring fixtures. The public typed encoders guarantee deterministic bytes and equivalent recovery for those fixtures. The host owns validation, receipt handling and durable writes. [Native install and locked reinstall](../proofs/corrected-binding-parity.md) · [Public API and recovery contracts](../proofs/native-parity-handoff.md)
+Run `cargo generate-lockfile --offline` once and `cargo run --frozen` from the external project. Core can be installed alone. Metamodel requires the exact core archive in its lock. Keep the source archives, registry and consumer lock together to reproduce or restore that installation. Native consumers build with Cargo without Node, npm or Nx. Ordered-data encoders have byte-parity evidence for the recorded strict and authoring fixtures. The public typed encoders guarantee deterministic bytes and equivalent recovery for those fixtures. The host owns validation, receipt handling and durable writes. [Native install and locked reinstall](../proofs/capability-first-migration.md#post-move-candidate-verification-183) · [Public API and recovery contracts](../proofs/native-parity-handoff.md)
