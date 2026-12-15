@@ -42,6 +42,7 @@ const assets = new Map(),
   imports = {},
   examples = [];
 const archives = {};
+const versions = [];
 for (const name of [
   '@anarchitects/modeling-core',
   '@anarchitects/modeling-metamodel',
@@ -56,15 +57,18 @@ for (const name of [
   assert.equal(realpathSync(dir), dir);
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json')));
   const archive = pin ? pin.packages[short].npm : historical.archive;
-  if (historical) assert.equal(pkg.version, historical.version);
+  const locked = lock.packages['node_modules/' + name];
+  // Older pins identify the archive by digest and predate the npmVersion field.
+  const expectedVersion =
+    pin?.packages[short].npmVersion ?? historical?.version ?? locked.version;
+  assert.equal(locked.version, expectedVersion);
+  assert.equal(pkg.version, expectedVersion);
+  versions.push(expectedVersion);
   const bytes = readFileSync(
     join(pair, short, 'anarchitects-' + short + '-' + pkg.version + '.tgz'),
   );
   assert.equal(hash(bytes, 'sha256', 'hex'), archive);
-  assert.equal(
-    lock.packages['node_modules/' + name].integrity,
-    'sha512-' + hash(bytes, 'sha512', 'base64'),
-  );
+  assert.equal(locked.integrity, 'sha512-' + hash(bytes, 'sha512', 'base64'));
   archives[name] = archive;
   const readme = quickStart(readFileSync(join(dir, 'README.md'), 'utf8'));
   examples.push({
@@ -164,7 +168,7 @@ for (const lane of ['root', 'native']) {
   results[lane] = {};
   const snippet =
     lane === 'root'
-      ? guideExample(snippets[0], '0.0.4 0.0.4 001\ncatalog')
+      ? guideExample(snippets[0], versions.join(' ') + ' 001\ncatalog')
       : guideExample(snippets[1], '001\ncatalog');
   for (const { name, source, expected } of [...examples, snippet]) {
     const file = join(scratch, name + '.mjs');
