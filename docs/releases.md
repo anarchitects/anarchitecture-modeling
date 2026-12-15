@@ -107,7 +107,14 @@ The reconciliation to `0.0.1` is metadata alignment, not another release.
    recalculate versions after those new tags exist. No permission is granted by
    applying versions, committing source or obtaining passing CI.
 
-CI separately checks **non-publishable packaging snapshots** at the current source
+For the Rust-backed npm packages, the manual preview runs the binding producer on
+Ubuntu, Alpine and Apple Silicon. It adopts the two resulting tarballs byte for
+byte after checking the source revision, versions, package entries and payload
+digests. The independent consumer installs those archives, and the Nx publication
+check verifies exact repacking. For the first Rust-backed release, #207 owns
+verification of the versioned pair and #208 owns publication authorization.
+
+CI separately checks **private, host-only packaging snapshots** at the current source
 versions, so ordinary feature PRs do not need release-version commits. The
 publisher explicitly refuses snapshot reports. Unchanged companion archives can
 be included in `supportArtifacts` solely for installed-consumer verification;

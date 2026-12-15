@@ -40,6 +40,8 @@ jobs:
           node-version: 24
           cache: 'yarn'
 
+      - name: Install the pinned Rust compiler for workspace Node builds
+        run: rustup toolchain install 1.100.1 --profile minimal
       - run: yarn install --immutable
 
       # A lookup failure must widen verification, never fall back to HEAD~1.
@@ -88,7 +90,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: independent-consumer-evidence
-          path: tmp/independent-consumer/
+          path: tmp/independent-consumer/**/*.json
           if-no-files-found: error
           retention-days: 7
 

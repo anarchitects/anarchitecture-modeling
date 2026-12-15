@@ -1,6 +1,8 @@
 # Modeling Foundation
 
-Modeling Foundation provides host-neutral modeling semantics. Its two public TypeScript packages are `@anarchitects/modeling-core` and `@anarchitects/modeling-metamodel`. Metamodel depends on core. The published npm pair is `0.0.4`; Archimatrix remains pinned to `0.0.3`.
+Modeling Foundation provides host-neutral modeling semantics. Its two public npm packages are `@anarchitects/modeling-core` and `@anarchitects/modeling-metamodel`. Metamodel depends on core. The published npm pair is `0.0.4`; Archimatrix remains pinned to `0.0.3`.
+
+The workspace builds both packages from Rust and retains their TypeScript declarations. The first Rust-backed release will keep the existing root imports. Node loads a prebuilt addon and browsers use WASM after `await init()`. [Upgrade and rollback](docs/consumer/migration.md#upgrading-from-the-typescript-roots)
 
 The [binding candidate installation guide](docs/consumer/binding-candidates.md) covers the reviewed Rust archives, Node-API addons and Safari WASM entries. The [readiness record](docs/proofs/binding-readiness.md) records the historical exclusion and its resolution in #174. The [post-move proof](docs/proofs/capability-first-migration.md#post-move-candidate-verification-183) identifies the exact archives tested after relocation.
 

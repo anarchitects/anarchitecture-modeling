@@ -29,6 +29,7 @@ import {
   filesWithoutLinks,
   inspectLayer,
 } from '../boundaries/policy.mjs';
+import { checkWorkspaceRuntime } from '../packaging/workspace-runtime.mjs';
 import { config, prepare } from '../publishing/prepare.mjs';
 import { verifyLegalFiles } from '../publishing/legal.mjs';
 import {
@@ -259,6 +260,7 @@ try {
     );
     checkManifest(manifest, name, {
       packed: true,
+      binding: candidate.mode !== 'snapshot',
       coreVersion: consumerArtifacts['modeling-core'].artifactVersion,
     });
     const files = filesWithoutLinks(directory);
@@ -268,11 +270,11 @@ try {
     );
     for (const file of files) {
       const path = relative(directory, file);
-      const packed = execFileSync('tar', [
-        '-xOf',
-        join(candidateDirectory, artifact.file),
-        `package/${path}`,
-      ]);
+      const packed = execFileSync(
+        'tar',
+        ['-xOf', join(candidateDirectory, artifact.file), `package/${path}`],
+        { maxBuffer: 64 * 1024 * 1024 },
+      );
       assert.deepEqual(
         readFileSync(file),
         packed,
@@ -285,12 +287,19 @@ try {
           /sourceMappingURL|sourceURL|@archimatrix\/source/,
         );
     }
-    for (const layer of ['javascript', 'declaration'])
-      inspectLayer(
-        join(directory, 'dist'),
-        name,
-        layer,
-        baseline.packages[name][layer],
+    inspectLayer(
+      join(directory, 'dist'),
+      name,
+      'declaration',
+      baseline.packages[name].declaration,
+    );
+    if (candidate.mode === 'snapshot')
+      checkWorkspaceRuntime(join(directory, 'dist'), name);
+    else
+      assert.ok(
+        files
+          .filter((f) => relative(directory, f).startsWith('dist/'))
+          .every((f) => f.endsWith('.d.ts')),
       );
     for (const path of [
       manifest.main,
@@ -372,7 +381,7 @@ try {
       [
         '--input-type=module',
         '-e',
-        "import assert from 'node:assert/strict'; await assert.rejects(import('@anarchitects/modeling-metamodel'), {code:'ERR_MODULE_NOT_FOUND'});",
+        "import assert from 'node:assert/strict'; import {createRequire} from 'node:module'; const resolveFromMeta=createRequire(import.meta.resolve('@anarchitects/modeling-metamodel')); assert.throws(()=>resolveFromMeta.resolve('@anarchitects/modeling-core/package.json'),{code:'MODULE_NOT_FOUND'});",
       ],
       { cwd: consumer, env, encoding: 'utf8' },
     );

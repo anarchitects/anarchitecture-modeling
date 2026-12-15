@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   cpSync,
+  existsSync,
+  readdirSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -14,8 +16,84 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hostTarget } from '../../bindings/node/loader.mjs';
+import { digest } from '../boundaries/policy.mjs';
+import { stageBindingPackage } from '../binding-candidates/stage.mjs';
+import { packStage } from './prepare.mjs';
 
 const source = fileURLToPath(new URL('../../', import.meta.url));
+
+// The synthetic repository exercises release policy. Only the current host
+// binary executes here. Other payloads are markers for archive identity checks.
+function createBindingFixture(workspace, temporary, revision) {
+  const pair = join(workspace, 'dist/binding-candidates');
+  const pin = { source: revision, run: 1, packages: {} };
+  const manifest = (name) =>
+    JSON.parse(readFileSync(join(workspace, 'packages', name, 'package.json')));
+  for (const name of ['modeling-core', 'modeling-metamodel']) {
+    const stage = join(temporary, name);
+    const destination = join(pair, name);
+    mkdirSync(destination, { recursive: true });
+    const native = join(workspace, 'packages', name, 'dist/native');
+    const files = Object.fromEntries(
+      readdirSync(native).map((file) => [
+        'native/' + file,
+        readFileSync(join(native, file)),
+      ]),
+    );
+    const payloads = {};
+    for (const host of [
+      'darwin-arm64',
+      'linux-x64-gnu',
+      'linux-x64-musl',
+      'wasm',
+    ]) {
+      const file =
+        host === 'wasm'
+          ? 'wasm/backend_bg.wasm'
+          : 'native/' + name + '-' + host + '.node';
+      if (host !== hostTarget())
+        files[file] = Buffer.from('release-policy fixture ' + host);
+      payloads[host] = digest(files[file]);
+    }
+    files['wasm/index.mjs'] = Buffer.from('export {};');
+    files['wasm/index.d.ts'] = Buffer.from('export {};');
+    const prepared = stageBindingPackage(
+      stage,
+      name,
+      manifest(name),
+      manifest('modeling-core').version,
+      revision,
+      Object.keys(files),
+    );
+    for (const [file, bytes] of Object.entries(files)) {
+      mkdirSync(dirname(join(stage, file)), { recursive: true });
+      writeFileSync(join(stage, file), bytes);
+    }
+    writeFileSync(
+      join(stage, 'THIRD-PARTY-NOTICES.txt'),
+      'Release-policy fixture',
+    );
+    const artifact = packStage(stage, destination, prepared);
+    pin.packages[name] = {
+      npm: artifact.sha256,
+      npmVersion: prepared.version,
+      payloads,
+    };
+    writeFileSync(
+      join(destination, 'assembly.json'),
+      JSON.stringify({
+        source: revision,
+        assembly: 'ci',
+        nativeRun:
+          'https://github.com/anarchitects/anarchitecture-modeling/actions/runs/1',
+        artifact,
+      }),
+    );
+  }
+  writeFileSync(join(pair, 'pin.json'), JSON.stringify(pin));
+  return pair;
+}
 
 test(
   'versioned source is required for release archives; unchanged core stays a non-published companion',
@@ -67,11 +145,12 @@ test(
         { cwd: source, encoding: 'utf8' },
       )
         .split('\0')
-        .filter(Boolean);
+        .filter((file) => file && existsSync(join(source, file)));
       for (const file of files.filter(
         (file) =>
-          /^(tools\/|packages\/|docs\/|\.github\/workflows\/)/.test(file) ||
-          !file.includes('/'),
+          /^(bindings\/|tools\/|packages\/|docs\/|\.github\/workflows\/)/.test(
+            file,
+          ) || !file.includes('/'),
       )) {
         const destination = join(workspace, file);
         mkdirSync(dirname(destination), { recursive: true });
@@ -84,6 +163,13 @@ test(
           join(workspace, 'packages', name, 'dist'),
           { recursive: true },
         );
+        const receipt = join(
+          'dist/node-bindings',
+          name,
+          'build-' + hostTarget() + '.json',
+        );
+        mkdirSync(dirname(join(workspace, receipt)), { recursive: true });
+        cpSync(join(source, receipt), join(workspace, receipt));
         const path = join(workspace, 'packages', name, 'package.json');
         writeFileSync(
           path,
@@ -131,6 +217,12 @@ test(
         json(join(temporary, 'snapshot/candidate.json')).mode,
         'snapshot',
       );
+      if (process.env.RELEASE_TEST_CONSUMER === 'true')
+        run(process.execPath, [
+          'tools/consumer/check.mjs',
+          join(temporary, 'snapshot-consumer'),
+          join(temporary, 'snapshot'),
+        ]);
       run(process.execPath, ['tools/release/version.mjs', 'next']);
       assert.equal(
         json(join(workspace, 'packages/modeling-metamodel/package.json'))
@@ -149,6 +241,23 @@ test(
       );
       git('add', '.');
       git('commit', '--quiet', '-m', 'chore: prepare package release');
+      const revision = git('rev-parse', 'HEAD');
+      const pair = createBindingFixture(workspace, temporary, revision);
+      const pinPath = join(pair, 'pin.json');
+      const correct = json(pinPath);
+      const mismatch = structuredClone(correct);
+      mismatch.packages['modeling-metamodel'].npm = '0'.repeat(64);
+      writeFileSync(pinPath, JSON.stringify(mismatch));
+      assert.throws(
+        () =>
+          run(process.execPath, [
+            'tools/publishing/prepare.mjs',
+            join(temporary, 'mismatch'),
+            'next',
+          ]),
+        /archive digest/,
+      );
+      writeFileSync(pinPath, JSON.stringify(correct));
       const candidateDirectory = join(temporary, 'candidate');
       run(process.execPath, [
         'tools/publishing/prepare.mjs',
@@ -177,6 +286,15 @@ test(
         candidate.supportArtifacts['modeling-core'].manifest.version,
         '0.0.1',
       );
+      for (const [name, artifact] of Object.entries({
+        ...candidate.artifacts,
+        ...candidate.supportArtifacts,
+      })) {
+        assert.deepEqual(
+          readFileSync(join(candidateDirectory, artifact.file)),
+          readFileSync(join(pair, name, artifact.file)),
+        );
+      }
       if (process.env.RELEASE_TEST_CONSUMER === 'true')
         run(process.execPath, [
           'tools/consumer/check.mjs',

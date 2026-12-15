@@ -28,7 +28,7 @@ try {
       });
     assert.deepEqual(JSON.parse(read('package.json')), a.manifest);
     assert.equal(first.licenseStatus, 'accepted');
-    assert.equal(a.manifest.private, false);
+    assert.equal(a.manifest.private, true);
     assert.equal(a.manifest.license, 'Apache-2.0');
     assert.equal(
       a.manifestVersion,

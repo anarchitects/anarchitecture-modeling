@@ -24,6 +24,14 @@ The Rust-root proof generates its calls from an independent installation of the 
 
 The standalone Node and Safari checks also use the published pair by default. They use the prefetched reader and support tarballs when all three are present, or install the exact versions from the public npm registry in a temporary directory. They verify the package identities and lockfile integrity before using the reference. The installed CI rehearsal uses only the supplied tarballs. Historical opt-in archive replays continue to use their packaged TypeScript roots, and the explicit source comparison selects the checkout pinned in the conformance manifest.
 
-The hosted jobs in [PR #225's binding run](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49582272448) passed the restored-lockfile check on Ubuntu glibc and Alpine musl. The legacy release preview and its independent-consumer check still build TypeScript-only archives. Their replacement belongs with source retirement in the next #222 change.
+The hosted jobs in [PR #225's binding run](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49582272448) passed the restored-lockfile check on Ubuntu glibc and Alpine musl.
 
 For the local #222 review, the same #225 tarballs passed 112 observations each on Apple Silicon Node 24.24.0 and Safari 27.2. The check ran in a directory containing the package declarations and no workspace semantic JavaScript or TypeScript implementation. Both hosts produced the same strict and authoring bytes as the hosted #225 receipts. All nine public examples passed on the Node root, explicit native and Safari paths.
+
+## Source retirement
+
+The capability packages now retain declarations and regression specs in `src/`. Their private workspace builds run the specs against the Rust Node addon. The manual release preview takes its exact npm archives from the multi-platform binding producer, and its independent consumer installs those same bytes. The published `0.0.4` pair remains the reference and rollback reader. [Release procedure](../releases.md)
+
+The local retirement check rebuilt both packages from empty output directories. All 24 core and 1,297 metamodel tests passed, including the 1,183 portable cases replayed through the built entries. All 50 declarations matched their recorded hashes. The independent consumer exercised both private snapshots and the combined archive format, including runtime imports, strict declaration checking and an offline reinstall.
+
+For an archive comparison, the local packer used [the #225 producer's payloads and source metadata](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49582272448). Every unpacked file matched. The locally packed pair passed the nine public examples on the Node root, explicit native entry and Safari. On Linux x64 under emulation, Node 24.24.0 and npm 11.19.1 reproduced both original producer tarballs byte for byte. Fresh native Linux installation evidence for the source removal comes from its PR workflow.

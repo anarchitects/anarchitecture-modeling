@@ -14,7 +14,16 @@ const installed = (name) =>
 for (const name of ['modeling-core', 'modeling-metamodel']) {
   const specifier = `@anarchitects/${name}`;
   const entry = realpathSync(fileURLToPath(import.meta.resolve(specifier)));
-  assert.equal(entry, join(root, 'node_modules', specifier, 'dist/index.js'));
+  const manifest = installed(specifier);
+  assert.equal(
+    entry,
+    join(
+      root,
+      'node_modules',
+      specifier,
+      manifest.exports['.'].node ? 'native/index.mjs' : 'dist/index.js',
+    ),
+  );
   assert.equal(
     (await import(`${specifier}/package.json`, { with: { type: 'json' } }))
       .default.name,
@@ -30,9 +39,13 @@ const fromMetamodel = createRequire(
   import.meta.resolve('@anarchitects/modeling-metamodel'),
 );
 assert.equal(
-  realpathSync(fromMetamodel.resolve('@anarchitects/modeling-core')),
   realpathSync(
-    fileURLToPath(import.meta.resolve('@anarchitects/modeling-core')),
+    fromMetamodel.resolve('@anarchitects/modeling-core/package.json'),
+  ),
+  realpathSync(
+    fileURLToPath(
+      import.meta.resolve('@anarchitects/modeling-core/package.json'),
+    ),
   ),
 );
 assert.equal(
@@ -68,6 +81,7 @@ const refused = decodeDocument(future, {
   validationRules: [],
   defaultRules: [],
   notations: [],
+  theme: { id: 'consumer', tokens: {} },
 });
 assert.equal(refused.status, 'not-decoded');
 assert.equal(refused.reason, 'unsupported-format');

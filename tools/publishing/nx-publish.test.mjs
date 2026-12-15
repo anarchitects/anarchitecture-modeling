@@ -316,7 +316,7 @@ test('publisher job cannot install dependencies or run candidate builds with OID
   const { parse } = await import('yaml');
   const workflow = parse(readFileSync('.github/workflows/publish.yml', 'utf8'));
   for (const [name, job] of Object.entries(workflow.jobs)) {
-    const scripts = job.steps.map((s) => s.run ?? '').join('\n');
+    const scripts = (job.steps ?? []).map((s) => s.run ?? '').join('\n');
     if (job.permissions?.['id-token'] === 'write') {
       assert.equal(name, 'publish');
       assert.equal(job.environment, 'npm-release');

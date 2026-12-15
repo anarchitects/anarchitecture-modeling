@@ -2,15 +2,16 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": "src",
-    "outDir": "dist",
-    "tsBuildInfoFile": "dist/tsconfig.lib.tsbuildinfo",
-    "emitDeclarationOnly": false,
+    "outDir": "out-tsc/declarations",
+    "tsBuildInfoFile": "out-tsc/declarations/tsconfig.lib.tsbuildinfo",
+    "emitDeclarationOnly": true,
+    "skipLibCheck": false,
     "forceConsistentCasingInFileNames": true,
     "types": [],
     "declarationMap": false,
     "sourceMap": false
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.d.ts"],
   "references": [],
   "exclude": [
     "vite.config.ts",

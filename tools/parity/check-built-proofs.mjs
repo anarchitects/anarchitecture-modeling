@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkWorkspaceRuntime } from '../packaging/workspace-runtime.mjs';
 import ts from 'typescript';
 
 const root = realpathSync(fileURLToPath(new URL('../../', import.meta.url)));
@@ -50,24 +51,26 @@ try {
     const directory = realpathSync(packageRoot(name));
     // The optional historical comparison accepts only the pinned runtime bytes,
     // not an arbitrary sibling checkout or a branch with a familiar name.
-    for (const [file, expected] of Object.entries(
-      baseline.packages[name].source,
-    )) {
-      assert.equal(
-        hash(readFileSync(join(directory, 'src', file))),
-        expected,
-        `${name}/${file}: source revision mismatch`,
-      );
-    }
-    for (const [file, expected] of Object.entries(
-      baseline.packages[name].javascript,
-    )) {
-      assert.equal(
-        hash(readFileSync(join(directory, 'dist', file))),
-        expected,
-        `${name}/${file}: built runtime mismatch`,
-      );
-    }
+    if (sourceRoot) {
+      for (const [file, expected] of Object.entries(
+        baseline.packages[name].source,
+      )) {
+        assert.equal(
+          hash(readFileSync(join(directory, 'src', file))),
+          expected,
+          `${name}/${file}: source revision mismatch`,
+        );
+      }
+      for (const [file, expected] of Object.entries(
+        baseline.packages[name].javascript,
+      )) {
+        assert.equal(
+          hash(readFileSync(join(directory, 'dist', file))),
+          expected,
+          `${name}/${file}: built runtime mismatch`,
+        );
+      }
+    } else checkWorkspaceRuntime(join(directory, 'dist'), name);
     symlinkSync(
       directory,
       join(temporary, 'node_modules/@anarchitects', name),

@@ -4,7 +4,15 @@
   "tags": ["scope:foundation", "type:core", "lifecycle:released"],
   "targets": {
     "test": {
-      "dependsOn": ["build"]
+      "dependsOn": ["build"],
+      "inputs": [
+        "default",
+        "^default",
+        {
+          "dependentTasksOutputFiles": "**/*",
+          "transitive": false
+        }
+      ]
     },
     "wasm-build": {
       "cache": false
@@ -16,10 +24,41 @@
       "inputs": [
         "bindingAssembly",
         "{workspaceRoot}/packages/modeling-core/bindings/wasm/**/*",
-        { "input": "nodeAdapterFiles", "projects": ["modeling-core-node"] },
+        {
+          "input": "nodeAdapterFiles",
+          "projects": ["modeling-core-node"]
+        },
         "{workspaceRoot}/bindings/portable/js/core/**/*"
       ],
       "outputs": ["{workspaceRoot}/dist/binding-candidates/modeling-core"]
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/packaging/build-workspace-package.mjs modeling-core",
+        "cwd": "."
+      },
+      "dependsOn": [
+        "^build",
+        {
+          "projects": ["modeling-core-node"],
+          "target": "node-build"
+        }
+      ],
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/tools/boundaries/policy.mjs",
+        {
+          "dependentTasksOutputFiles": "**/*",
+          "transitive": false
+        }
+      ],
+      "outputs": ["{projectRoot}/dist"],
+      "cache": true
+    },
+    "typecheck": {
+      "dependsOn": ["build", "^typecheck"]
     }
   },
   "implicitDependencies": ["modeling-core-rust"]

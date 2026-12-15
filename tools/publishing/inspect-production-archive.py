@@ -86,6 +86,15 @@ def inspect(path, entry, core):
                 (entry["name"], version, "Apache-2.0", False), "npm identity mismatch")
         require("scripts" not in manifest and manifest["publishConfig"] ==
                 {"registry": REGISTRY, "access": "public", "provenance": True}, "unexpected publish configuration")
+        native = {"types": "./dist/index.d.ts", "import": "./native/index.mjs"}
+        wasm = {"types": "./wasm/index.d.ts", "import": "./wasm/index.mjs"}
+        require(manifest.get("exports") == {"./package.json": "./package.json", ".": {"node": native, "default": wasm},
+                                            "./native": native, "./wasm": wasm}
+                and manifest.get("main") == manifest.get("module") == native["import"]
+                and manifest.get("browser") == wasm["import"], "unexpected Rust-backed npm entries")
+        require(all(p.endswith(".d.ts") for p in files if p.startswith("dist/"))
+                and all(v[2:] in files for route in (native, wasm) for v in route.values()),
+                "expected declarations and Rust-backed entry files")
         deps = {"tslib": "^2.3.0"}
         if name == NAMES[1]:
             deps["@anarchitects/modeling-core"] = core["version"]

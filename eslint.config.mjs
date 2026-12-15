@@ -24,7 +24,10 @@ export default [
         'error',
         {
           enforceBuildableLibDependency: true,
-          allow: ['^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$'],
+          allow: [
+            '^\\.\\./\\.\\./tools/packaging/spec-entry\\.mjs$',
+            '^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$',
+          ],
           depConstraints: [
             {
               sourceTag: 'scope:foundation',
@@ -46,7 +49,7 @@ export default [
     files: [
       'packages/modeling-{core,metamodel}/src/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}',
     ],
-    ignores: ['**/*.spec.*', '**/*.test.*'],
+    ignores: ['**/*.spec.*', '**/*.test.*', '**/*.d.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -87,7 +90,7 @@ export default [
     files: [
       'packages/modeling-metamodel/src/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}',
     ],
-    ignores: ['**/*.spec.*', '**/*.test.*'],
+    ignores: ['**/*.spec.*', '**/*.test.*', '**/*.d.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

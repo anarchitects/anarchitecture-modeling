@@ -7,7 +7,13 @@ after PR #39 merged at `01e80165db4c17aa0797f639c57ddd2d1702a948`. Accepted
 [core parity](core-extraction.md), [metamodel parity](metamodel-extraction.md) and
 [proof parity](proofs/README.md) provide the behavior baseline.
 
-## Consumption contract
+## Current workspace and release entries
+
+Both npm names and root imports are preserved. In the Rust-backed candidate, Node resolves the root to `native/index.mjs`, and browsers resolve it to `wasm/index.mjs` with explicit asynchronous initialization. The `/native` and `/wasm` entries are also available. Each capability owns its Rust semantics and its public TypeScript declarations. The private workspace build stages the declarations, host glue and a single Node addon so local tests exercise the Rust implementation. Release previews consume the combined archives with all three native binaries and the WASM payload. [Consumer migration guide](consumer/migration.md#upgrading-from-the-typescript-roots)
+
+The sections below record the earlier TypeScript distribution and its acceptance under #16.
+
+## Historical consumption contract
 
 Both `@anarchitects/modeling-core` and `@anarchitects/modeling-metamodel` now resolve
 ordinary package imports to built files. No `@archimatrix/source` export condition,
