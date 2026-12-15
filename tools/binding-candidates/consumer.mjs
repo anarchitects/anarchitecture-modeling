@@ -16,6 +16,7 @@ import {
 import { basename, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { parseArgs } from 'node:util';
+import { savePublishedReader } from './root-rollback.mjs';
 
 const {
   values: {
@@ -28,6 +29,7 @@ const {
     record,
     examples,
     'rust-roots': rustRoots,
+    'rollback-readers': rollbackReaders,
   },
 } = parseArgs({
   options: {
@@ -38,10 +40,16 @@ const {
     parity: { type: 'string' },
     record: { type: 'boolean' },
     'rust-roots': { type: 'boolean' },
+    'rollback-readers': { type: 'string' },
     examples: { type: 'boolean' },
     report: { type: 'string' },
   },
 });
+if (rollbackReaders)
+  assert.ok(
+    rustRoots && parity && !record,
+    'Rollback needs a verified Rust root pair',
+  );
 if (record) assert.ok(parity, 'Recording differences requires a parity oracle');
 assert.ok(
   ['darwin-arm64', 'linux-x64-gnu', 'linux-x64-musl'].includes(lane),
@@ -165,6 +173,17 @@ try {
     new URL('./installed.mjs', import.meta.url),
     join(app, 'proof.mjs'),
   );
+  const restoreReader =
+    rollbackReaders &&
+    savePublishedReader({
+      app,
+      scratch,
+      directory: rollbackReaders,
+      tslib: inputs.tslib,
+      install,
+      node,
+      npm,
+    });
   install(app, inputs.tslib, inputs['modeling-core']);
   assert.ok(
     !existsSync(join(app, 'node_modules/@anarchitects/modeling-metamodel')),
@@ -303,6 +322,7 @@ try {
     assert.equal(result.publicExamples.source, result.source);
     assert.deepEqual(result.publicExamples.archives, result.archives);
   }
+  if (restoreReader) result.rootRollback = restoreReader(result);
   write(output, result);
   if (matrix) matrix.checkReport(result, parity, record);
   else console.log(JSON.stringify(result, null, 2));

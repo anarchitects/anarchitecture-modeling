@@ -65,6 +65,35 @@ references. Check host-specific packaging and lifecycle behavior separately; the
 portable example cannot prove that a native extension, server or browser host
 works. Avoid shipping two competing Foundation implementations during transition.
 
+## Upgrading from the TypeScript roots
+
+`@anarchitects/modeling-core@0.0.4` and `@anarchitects/modeling-metamodel@0.0.4`
+are the last published pair with TypeScript runtime implementations. Before
+upgrading, save the working application, its exact manifest and lockfile, a
+representative document, and the inputs needed to retry its last command.
+
+With the first Rust-backed pair, keep the same package names and named imports.
+Node 24 loads the bundled addon synchronously on Apple Silicon macOS, Ubuntu
+x64 with glibc, and Alpine x64 with musl. Check the target when installing and
+when distributing the application. An unsupported target or missing addon fails
+at import. Browser consumers must serve the bundled WASM assets and await
+initialization before the first modeling call. For example, an application that
+uses both package roots directly can initialize them together:
+
+```js
+import { init as initCore } from '@anarchitects/modeling-core';
+import { init as initMetamodel } from '@anarchitects/modeling-metamodel';
+
+await Promise.all([initCore(), initMetamodel()]);
+```
+
+If you roll back, restore the previous application build, manifest and lockfile.
+For npm consumers, run `npm ci` against the restored lockfile and restart the
+host. On a copy of the candidate-written checkpoint, confirm that the previous
+reader recovers the revision and replays the retained command receipt. Use the
+authoring reader and original policy context for an authoring document. Keep
+the original bytes if the reader reports an unsupported format.
+
 ## Compatibility and rollback
 
 Keep the previous accepted application artifact and dependency lockfile available.
