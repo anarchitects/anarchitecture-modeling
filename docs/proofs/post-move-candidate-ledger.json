@@ -1,0 +1,1116 @@
+{
+  "source": "4f1de8444a1dd88329972cdcecfa66cc70607fb1",
+  "fixtureTree": "921f6c9b50afcd964613d02732144865b528b8e5",
+  "references": {
+    "source": "e14145ff2dcf7401e88d723ecc30573dcd223e64",
+    "registry": {
+      "@anarchitects/modeling-core": "cff6cef5d61d7b13722e690a367d466f5f0e0cad860989190867242d0b1ed132",
+      "@anarchitects/modeling-metamodel": "9ce94599858bc67bb4e4a58caa865a22d78a519cfb1a893520986271b3fb0ead"
+    }
+  },
+  "oracleSha256": "6458177e8227fa0ccb0e78ab37ef324542744c170125b179f3d75e433498b9af",
+  "lanes": {
+    "rust": {
+      "packages": [
+        {
+          "package": "modeling-core",
+          "entry": "crate",
+          "target": "aarch64-apple-darwin",
+          "source": "4f1de8444a1dd88329972cdcecfa66cc70607fb1",
+          "version": "0.0.0",
+          "archive": "569cf81a6207caf634dba48a106cec66dd55a436dc441decaeda0b180a38d3c0",
+          "payload": "569cf81a6207caf634dba48a106cec66dd55a436dc441decaeda0b180a38d3c0"
+        },
+        {
+          "package": "modeling-metamodel",
+          "entry": "crate",
+          "target": "aarch64-apple-darwin",
+          "source": "4f1de8444a1dd88329972cdcecfa66cc70607fb1",
+          "version": "0.0.0",
+          "archive": "583f53ee57a547fd058804a7779a0de9cc4ecb62846103a5fb4bca53815c18c8",
+          "payload": "583f53ee57a547fd058804a7779a0de9cc4ecb62846103a5fb4bca53815c18c8"
+        }
+      ],
+      "runtime": {
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+        "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+        "macOS": "27.2.1",
+        "sdk": "27.2"
+      },
+      "probe": "ef085c9d6d91daef116b914cde2c3a8f1609c55ba9b62d3beae7bf9aaeee0b34",
+      "lockedReinstallMatched": true,
+      "cases": [
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "exact-id",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "blank-id",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "opaque-revision",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "typed-pack",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "wrong-pack-version",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "registered",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "unregistered",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "compose-additive",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "bound-property",
+          "status": "passed"
+        },
+        {
+          "suite": "identity-and-extensions.json",
+          "id": "wrong-type-pin",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "open",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "atomic-rejection",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "apply",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "stale",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "id-conflict",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "undo",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "encode",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "decode",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "reopen",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "retry-after-reopen",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "strict-missing-field",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "admit-valid",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "admit-incomplete",
+          "status": "passed"
+        },
+        {
+          "suite": "sessions-and-admission.json",
+          "id": "policy-unavailable",
+          "status": "passed"
+        },
+        {
+          "suite": "document-codec.json",
+          "id": "known-envelope",
+          "status": "passed"
+        },
+        {
+          "suite": "document-codec.json",
+          "id": "future-envelope",
+          "status": "passed"
+        },
+        {
+          "suite": "document-codec.json",
+          "id": "unsafe-envelope",
+          "status": "passed"
+        },
+        {
+          "suite": "document-codec.json",
+          "id": "future-model",
+          "status": "passed"
+        },
+        {
+          "suite": "document-codec.json",
+          "id": "invalid-utf8",
+          "status": "passed"
+        },
+        {
+          "suite": "document-codec.json",
+          "id": "byte-limit",
+          "status": "passed"
+        },
+        {
+          "suite": "document-codec.json",
+          "id": "negative-zero",
+          "status": "passed"
+        },
+        {
+          "suite": "document-codec.json",
+          "id": "rounded-decimal",
+          "status": "passed"
+        },
+        {
+          "suite": "comparison.json",
+          "id": "stable-ids",
+          "status": "passed"
+        },
+        {
+          "suite": "comparison.json",
+          "id": "ordered-values",
+          "status": "passed"
+        },
+        {
+          "suite": "comparison.json",
+          "id": "identically-invalid",
+          "status": "passed"
+        },
+        {
+          "suite": "comparison.json",
+          "id": "opaque-extension",
+          "status": "passed"
+        },
+        {
+          "suite": "comparison.json",
+          "id": "unknown-contract",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "inclusive-age",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "age-exceeded",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "future",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "safe-max",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "unsafe-instant",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "fractional-instant",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "zero-instant",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "negative-instant",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "wrong-revision",
+          "status": "passed"
+        },
+        {
+          "suite": "external-evidence.json",
+          "id": "malformed-id",
+          "status": "passed"
+        }
+      ],
+      "negativeControl": [
+        {
+          "suite": "wrong-expectation.json",
+          "id": "deliberately-wrong-identity",
+          "status": "mismatched",
+          "reason": "at \"\": actual \"001\", expected \"1\""
+        }
+      ],
+      "envelopes": {
+        "strict": {
+          "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "referenceSha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "length": 1616,
+          "status": "passed",
+          "firstDifferentOffset": null,
+          "decodedJSONMatches": true
+        },
+        "authoring": {
+          "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+          "referenceSha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+          "length": 3278,
+          "status": "passed",
+          "firstDifferentOffset": null,
+          "decodedJSONMatches": true
+        }
+      }
+    },
+    "rust-typed": {
+      "packages": [
+        {
+          "package": "modeling-core",
+          "entry": "crate",
+          "target": "aarch64-apple-darwin",
+          "source": "4f1de8444a1dd88329972cdcecfa66cc70607fb1",
+          "version": "0.0.0",
+          "archive": "569cf81a6207caf634dba48a106cec66dd55a436dc441decaeda0b180a38d3c0",
+          "payload": "569cf81a6207caf634dba48a106cec66dd55a436dc441decaeda0b180a38d3c0"
+        },
+        {
+          "package": "modeling-metamodel",
+          "entry": "crate",
+          "target": "aarch64-apple-darwin",
+          "source": "4f1de8444a1dd88329972cdcecfa66cc70607fb1",
+          "version": "0.0.0",
+          "archive": "583f53ee57a547fd058804a7779a0de9cc4ecb62846103a5fb4bca53815c18c8",
+          "payload": "583f53ee57a547fd058804a7779a0de9cc4ecb62846103a5fb4bca53815c18c8"
+        }
+      ],
+      "runtime": {
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)",
+        "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+        "macOS": "27.2.1",
+        "sdk": "27.2"
+      },
+      "probe": "b395fa387506146ddf3e711c86a6f60de32c2c22d39479bc9fa0153ad947a88b",
+      "deterministicReencodeAndRecovery": true,
+      "envelopes": {
+        "strict": {
+          "sha256": "edd11096fa238309efb226fa9c89797e0d7c05b2bcfdd1af58ed70c441e1ff83",
+          "referenceSha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "length": 1616,
+          "status": "byte-mismatch",
+          "firstDifferentOffset": 718,
+          "decodedJSONMatches": true
+        },
+        "authoring": {
+          "sha256": "c042da35743277c61e086ed7db211ef7327bd71f42704773a519c913bfdd5aea",
+          "referenceSha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+          "length": 3278,
+          "status": "byte-mismatch",
+          "firstDifferentOffset": 593,
+          "decodedJSONMatches": true
+        }
+      }
+    },
+    "darwin-arm64": {
+      "packages": [
+        {
+          "package": "@anarchitects/modeling-core",
+          "entry": "./native",
+          "target": "darwin-arm64",
+          "source": "4f1de8444a1dd88329972cdcecfa66cc70607fb1",
+          "version": "0.0.4",
+          "archive": "79aff0f0720cb6c29c119ae57d89d8f2a953f91d1de4e73de1fcdd15166c2faa",
+          "payload": "1a9cb2c5ce9f11e0d7e0f8c67430707041f5648e3d414ae2b968c1827fe823b0"
+        },
+        {
+          "package": "@anarchitects/modeling-metamodel",
+          "entry": "./native",
+          "target": "darwin-arm64",
+          "source": "4f1de8444a1dd88329972cdcecfa66cc70607fb1",
+          "version": "0.0.4",
+          "archive": "a18f406193d6d2d54b2f606afc518c2a8a56dc732a1031b85d6aea442e943e4b",
+          "payload": "2dcfe4f606ca4be8809cf2517514373e0764b3c67099cb7a489538bf82d555af"
+        }
+      ],
+      "runtime": {
+        "system": "Darwin 27.2.0 arm64",
+        "node": "v24.24.0",
+        "npm": "11.21.3"
+      },
+      "harness": {
+        "tools/conformance/typescript.mjs": "841572307fdd4d2434adb5f008c9f7293d0c12b9915ae9919d320838784f4108",
+        "tools/binding-candidates/consumer.mjs": "bd57b5160c001c28891f18548e8c6297e4448c1e06148b4012df389ce265f1f6",
+        "tools/binding-candidates/installed.mjs": "2aec43391c35b3ca26b04eb7a93d7d2d40657d29588b88761ada43aad1659bcd",
+        "tools/binding-parity/installed.mjs": "b6dc648da02862927351d313938f996f29bb4ebc062f31d60ba597737b89eaad",
+        "tools/binding-parity/check.mjs": "8eb3eab8466e30e5cc080a937ec4fd65bce51aab017237fee30b180c7539d55f",
+        "tools/binding-parity/pin.mjs": "12183d171727596f2d9cb9517d0f4bd7052f679b89069a10e64ad9f97d600e83",
+        "tools/binding-parity/replay.mjs": "c15cab20961c90fe9ff2f113dda156bd1477d57b09e57308332105883dfa3648",
+        "bindings/wasm/browser-suite.mjs": "60e054fe90b782a7f7b1c7f088bf15b41ce3406bbfb99f6f48b37b752f070bf5",
+        "bindings/wasm/browser-check.mjs": "a6248880625951cc70f1b65cd3b28bfe6317cd45e9581385068094a54d19178b"
+      },
+      "negativeControl": {
+        "id": "deliberately-wrong-identity",
+        "actual": "001",
+        "expected": "1",
+        "detected": true
+      },
+      "caseCount": 112,
+      "passed": 112,
+      "differences": [],
+      "extraPlanRetry": true,
+      "hostOnly": {
+        "nativeLoader": "darwin-arm64"
+      },
+      "envelopes": {
+        "strict": {
+          "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "referenceSha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "length": 1616,
+          "status": "passed",
+          "firstDifferentOffset": null,
+          "decodedJSONMatches": true
+        },
+        "authoring": {
+          "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+          "referenceSha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+          "length": 3278,
+          "status": "passed",
+          "firstDifferentOffset": null,
+          "decodedJSONMatches": true
+        }
+      }
+    },
+    "safari": {
+      "packages": [
+        {
+          "package": "@anarchitects/modeling-core",
+          "entry": "./wasm",
+          "target": "safari",
+          "source": "4f1de8444a1dd88329972cdcecfa66cc70607fb1",
+          "version": "0.0.4",
+          "archive": "79aff0f0720cb6c29c119ae57d89d8f2a953f91d1de4e73de1fcdd15166c2faa",
+          "payload": "2edaa292006b68d6631319dd0f257e6cd108f6a25201d8b1c0ae6fcf794b6367"
+        },
+        {
+          "package": "@anarchitects/modeling-metamodel",
+          "entry": "./wasm",
+          "target": "safari",
+          "source": "4f1de8444a1dd88329972cdcecfa66cc70607fb1",
+          "version": "0.0.4",
+          "archive": "a18f406193d6d2d54b2f606afc518c2a8a56dc732a1031b85d6aea442e943e4b",
+          "payload": "d2acd93fb0e3eb2e00d465d47baffbe2a971cce73f62b971c76f5c51f1439725"
+        }
+      ],
+      "runtime": {
+        "os": "27.2.1",
+        "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
+      },
+      "harness": {
+        "tools/conformance/typescript.mjs": "841572307fdd4d2434adb5f008c9f7293d0c12b9915ae9919d320838784f4108",
+        "tools/binding-candidates/consumer.mjs": "bd57b5160c001c28891f18548e8c6297e4448c1e06148b4012df389ce265f1f6",
+        "tools/binding-candidates/installed.mjs": "2aec43391c35b3ca26b04eb7a93d7d2d40657d29588b88761ada43aad1659bcd",
+        "tools/binding-parity/installed.mjs": "b6dc648da02862927351d313938f996f29bb4ebc062f31d60ba597737b89eaad",
+        "tools/binding-parity/check.mjs": "8eb3eab8466e30e5cc080a937ec4fd65bce51aab017237fee30b180c7539d55f",
+        "tools/binding-parity/pin.mjs": "12183d171727596f2d9cb9517d0f4bd7052f679b89069a10e64ad9f97d600e83",
+        "tools/binding-parity/replay.mjs": "c15cab20961c90fe9ff2f113dda156bd1477d57b09e57308332105883dfa3648",
+        "bindings/wasm/browser-suite.mjs": "60e054fe90b782a7f7b1c7f088bf15b41ce3406bbfb99f6f48b37b752f070bf5",
+        "bindings/wasm/browser-check.mjs": "a6248880625951cc70f1b65cd3b28bfe6317cd45e9581385068094a54d19178b"
+      },
+      "negativeControl": {
+        "id": "deliberately-wrong-identity",
+        "actual": "001",
+        "expected": "1",
+        "detected": true
+      },
+      "caseCount": 112,
+      "passed": 112,
+      "differences": [],
+      "extraPlanRetry": true,
+      "hostOnly": {
+        "initAndRetryRequests": {
+          "/modeling-metamodel/wasm/backend_bg.wasm": 3,
+          "/modeling-core/wasm/backend_bg.wasm": 1
+        },
+        "referenceDifferences": []
+      },
+      "envelopes": {
+        "strict": {
+          "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "referenceSha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "length": 1616,
+          "status": "passed",
+          "firstDifferentOffset": null,
+          "decodedJSONMatches": true
+        },
+        "authoring": {
+          "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+          "referenceSha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+          "length": 3278,
+          "status": "passed",
+          "firstDifferentOffset": null,
+          "decodedJSONMatches": true
+        }
+      }
+    },
+    "linux-x64-gnu": {
+      "packages": [
+        {
+          "package": "@anarchitects/modeling-core",
+          "entry": "./native",
+          "target": "linux-x64-gnu",
+          "source": "4f1de8444a1dd88329972cdcecfa66cc70607fb1",
+          "version": "0.0.4",
+          "archive": "79aff0f0720cb6c29c119ae57d89d8f2a953f91d1de4e73de1fcdd15166c2faa",
+          "payload": "90e9f111e2dba1c8aff0fd2d395d6325a76f5c4e58301fd1a281ee55b57f9e80"
+        },
+        {
+          "package": "@anarchitects/modeling-metamodel",
+          "entry": "./native",
+          "target": "linux-x64-gnu",
+          "source": "4f1de8444a1dd88329972cdcecfa66cc70607fb1",
+          "version": "0.0.4",
+          "archive": "a18f406193d6d2d54b2f606afc518c2a8a56dc732a1031b85d6aea442e943e4b",
+          "payload": "cf8b13ed398a58381f15613472e1d231b32f5b44ebb79b8a05417bcb83f3a606"
+        }
+      ],
+      "runtime": {
+        "system": "Linux 7.0.0-1020-azure x86_64",
+        "node": "v24.24.0",
+        "npm": "11.21.3"
+      },
+      "harness": {
+        "tools/conformance/typescript.mjs": "841572307fdd4d2434adb5f008c9f7293d0c12b9915ae9919d320838784f4108",
+        "tools/binding-candidates/consumer.mjs": "bd57b5160c001c28891f18548e8c6297e4448c1e06148b4012df389ce265f1f6",
+        "tools/binding-candidates/installed.mjs": "2aec43391c35b3ca26b04eb7a93d7d2d40657d29588b88761ada43aad1659bcd",
+        "tools/binding-parity/installed.mjs": "b6dc648da02862927351d313938f996f29bb4ebc062f31d60ba597737b89eaad",
+        "tools/binding-parity/check.mjs": "8eb3eab8466e30e5cc080a937ec4fd65bce51aab017237fee30b180c7539d55f",
+        "tools/binding-parity/pin.mjs": "12183d171727596f2d9cb9517d0f4bd7052f679b89069a10e64ad9f97d600e83",
+        "tools/binding-parity/replay.mjs": "c15cab20961c90fe9ff2f113dda156bd1477d57b09e57308332105883dfa3648"
+      },
+      "negativeControl": {
+        "id": "deliberately-wrong-identity",
+        "actual": "001",
+        "expected": "1",
+        "detected": true
+      },
+      "caseCount": 112,
+      "passed": 112,
+      "differences": [],
+      "extraPlanRetry": true,
+      "hostOnly": {
+        "nativeLoader": "linux-x64-gnu"
+      },
+      "envelopes": {
+        "strict": {
+          "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "referenceSha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "length": 1616,
+          "status": "passed",
+          "firstDifferentOffset": null,
+          "decodedJSONMatches": true
+        },
+        "authoring": {
+          "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+          "referenceSha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+          "length": 3278,
+          "status": "passed",
+          "firstDifferentOffset": null,
+          "decodedJSONMatches": true
+        }
+      }
+    },
+    "linux-x64-musl": {
+      "packages": [
+        {
+          "package": "@anarchitects/modeling-core",
+          "entry": "./native",
+          "target": "linux-x64-musl",
+          "source": "4f1de8444a1dd88329972cdcecfa66cc70607fb1",
+          "version": "0.0.4",
+          "archive": "79aff0f0720cb6c29c119ae57d89d8f2a953f91d1de4e73de1fcdd15166c2faa",
+          "payload": "c615d69d832a045ec6de29eaf1ffc3a0fa886ceab8194c4bc660465e39a997a6"
+        },
+        {
+          "package": "@anarchitects/modeling-metamodel",
+          "entry": "./native",
+          "target": "linux-x64-musl",
+          "source": "4f1de8444a1dd88329972cdcecfa66cc70607fb1",
+          "version": "0.0.4",
+          "archive": "a18f406193d6d2d54b2f606afc518c2a8a56dc732a1031b85d6aea442e943e4b",
+          "payload": "05a7c8a9ab65a26dd8ffcd5f61926ac4708e6e7dc346e68e15afa19dd56dac6c"
+        }
+      ],
+      "runtime": {
+        "system": "Linux 7.0.0-1018-aws x86_64",
+        "node": "v24.24.0",
+        "npm": "11.21.3"
+      },
+      "harness": {
+        "tools/conformance/typescript.mjs": "841572307fdd4d2434adb5f008c9f7293d0c12b9915ae9919d320838784f4108",
+        "tools/binding-candidates/consumer.mjs": "bd57b5160c001c28891f18548e8c6297e4448c1e06148b4012df389ce265f1f6",
+        "tools/binding-candidates/installed.mjs": "2aec43391c35b3ca26b04eb7a93d7d2d40657d29588b88761ada43aad1659bcd",
+        "tools/binding-parity/installed.mjs": "b6dc648da02862927351d313938f996f29bb4ebc062f31d60ba597737b89eaad",
+        "tools/binding-parity/check.mjs": "8eb3eab8466e30e5cc080a937ec4fd65bce51aab017237fee30b180c7539d55f",
+        "tools/binding-parity/pin.mjs": "12183d171727596f2d9cb9517d0f4bd7052f679b89069a10e64ad9f97d600e83",
+        "tools/binding-parity/replay.mjs": "c15cab20961c90fe9ff2f113dda156bd1477d57b09e57308332105883dfa3648"
+      },
+      "negativeControl": {
+        "id": "deliberately-wrong-identity",
+        "actual": "001",
+        "expected": "1",
+        "detected": true
+      },
+      "caseCount": 112,
+      "passed": 112,
+      "differences": [],
+      "extraPlanRetry": true,
+      "hostOnly": {
+        "nativeLoader": "linux-x64-musl"
+      },
+      "envelopes": {
+        "strict": {
+          "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "referenceSha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+          "length": 1616,
+          "status": "passed",
+          "firstDifferentOffset": null,
+          "decodedJSONMatches": true
+        },
+        "authoring": {
+          "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+          "referenceSha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+          "length": 3278,
+          "status": "passed",
+          "firstDifferentOffset": null,
+          "decodedJSONMatches": true
+        }
+      }
+    }
+  },
+  "rollback": {
+    "source": "4f1de8444a1dd88329972cdcecfa66cc70607fb1",
+    "readers": {
+      "0.0.2": {
+        "@anarchitects/modeling-core": "sha512-5aUihMV/XZwcQREDF+HFJJKh1P2qtm+LdCs1lek9VeydKSQxQ5AgSooyLTFmw6HcTfx/NIVsak4Y1VtV85B0sw==",
+        "@anarchitects/modeling-metamodel": "sha512-tWElAWQK9695GuypVc8TGQw2P6ENsVaFe/6n3jgXY5ealIlwMSxLHpiF2KCtAK/+6Q2J2KEb8zj0vD2XSVbRGA=="
+      },
+      "0.0.3": {
+        "@anarchitects/modeling-core": "sha512-29vx+GgezsLtia1JSj+LX7UqY56ByJ/OTfzLJyXjkyz3Bh72BNnzqkCjB4UKSit2AAnXE9aLvDdOWU4zkMjmaw==",
+        "@anarchitects/modeling-metamodel": "sha512-Xp5n1qjy8NZ9NG3dxVXa7BSBEDJMSSqNuL4246/WWKe92mF/CXyGmdRUoGZTUaCWn9lAcgM+vMBpPnztaaSjDw=="
+      }
+    },
+    "results": [
+      {
+        "producer": "rust",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "rust",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "rust-typed",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "edd11096fa238309efb226fa9c89797e0d7c05b2bcfdd1af58ed70c441e1ff83",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "rust-typed",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "c042da35743277c61e086ed7db211ef7327bd71f42704773a519c913bfdd5aea",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "darwin-arm64",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "darwin-arm64",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "safari",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "safari",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "linux-x64-gnu",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "linux-x64-gnu",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "linux-x64-musl",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "linux-x64-musl",
+        "reader": "0.0.2",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "rust",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "rust",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "rust",
+        "reader": "0.0.3",
+        "entry": "decodeAuthoringDocument",
+        "envelope": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true,
+        "diagnostics": [
+          {
+            "code": "authoring.policy",
+            "path": ["checkpoint", "binding", "policy"],
+            "message": "Unsupported policy definition; preserve original bytes."
+          }
+        ],
+        "referenceStatus": "not-decoded"
+      },
+      {
+        "producer": "rust-typed",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "edd11096fa238309efb226fa9c89797e0d7c05b2bcfdd1af58ed70c441e1ff83",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "rust-typed",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "c042da35743277c61e086ed7db211ef7327bd71f42704773a519c913bfdd5aea",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "rust-typed",
+        "reader": "0.0.3",
+        "entry": "decodeAuthoringDocument",
+        "envelope": "authoring",
+        "sha256": "c042da35743277c61e086ed7db211ef7327bd71f42704773a519c913bfdd5aea",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true,
+        "diagnostics": [
+          {
+            "code": "authoring.policy",
+            "path": ["checkpoint", "binding", "policy"],
+            "message": "Unsupported policy definition; preserve original bytes."
+          }
+        ],
+        "referenceStatus": "not-decoded"
+      },
+      {
+        "producer": "darwin-arm64",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "darwin-arm64",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "darwin-arm64",
+        "reader": "0.0.3",
+        "entry": "decodeAuthoringDocument",
+        "envelope": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true,
+        "diagnostics": [
+          {
+            "code": "authoring.policy",
+            "path": ["checkpoint", "binding", "policy"],
+            "message": "Unsupported policy definition; preserve original bytes."
+          }
+        ],
+        "referenceStatus": "not-decoded"
+      },
+      {
+        "producer": "safari",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "safari",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "safari",
+        "reader": "0.0.3",
+        "entry": "decodeAuthoringDocument",
+        "envelope": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true,
+        "diagnostics": [
+          {
+            "code": "authoring.policy",
+            "path": ["checkpoint", "binding", "policy"],
+            "message": "Unsupported policy definition; preserve original bytes."
+          }
+        ],
+        "referenceStatus": "not-decoded"
+      },
+      {
+        "producer": "linux-x64-gnu",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "linux-x64-gnu",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "linux-x64-gnu",
+        "reader": "0.0.3",
+        "entry": "decodeAuthoringDocument",
+        "envelope": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true,
+        "diagnostics": [
+          {
+            "code": "authoring.policy",
+            "path": ["checkpoint", "binding", "policy"],
+            "message": "Unsupported policy definition; preserve original bytes."
+          }
+        ],
+        "referenceStatus": "not-decoded"
+      },
+      {
+        "producer": "linux-x64-musl",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "byteOffset": 3,
+        "status": "decoded",
+        "sourceRetained": true
+      },
+      {
+        "producer": "linux-x64-musl",
+        "reader": "0.0.3",
+        "entry": "decodeDocument",
+        "envelope": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true
+      },
+      {
+        "producer": "linux-x64-musl",
+        "reader": "0.0.3",
+        "entry": "decodeAuthoringDocument",
+        "envelope": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "byteOffset": 3,
+        "status": "not-decoded",
+        "reason": "unsupported-format",
+        "sourceRetained": true,
+        "diagnostics": [
+          {
+            "code": "authoring.policy",
+            "path": ["checkpoint", "binding", "policy"],
+            "message": "Unsupported policy definition; preserve original bytes."
+          }
+        ],
+        "referenceStatus": "not-decoded"
+      }
+    ]
+  },
+  "pending": [],
+  "producerRun": 49529916156,
+  "receiptSha256": {
+    "native": "ee0b469dbe5b9ef97fbe80d69da73a8cc48acb40b1c64598c0e1546e8981cc3b",
+    "cargo-staging": "06d3ed8f55c60ed60fa536b406ba4ef2cc7ca4fcb1cd8e20c5edf72bac3c2665",
+    "darwin-arm64": "5fc7841277c539c83a98baf4dd03af12b101ee37f39e4e73c0cdbc284ebb5af1",
+    "linux-x64-gnu-rollback": "ba7a571031e243b423ace4c62947a1d95b700fe6a48444cf35300497d4afb18b",
+    "linux-x64-gnu": "97adab35724dc407cc08fbf1a315b4690cf157afd26d09e3e70e09ddca33275d",
+    "linux-x64-musl-rollback": "de9a5d6d47108a90a2b647c0e416681063830b4aa5e5288c063a47672d5580d4",
+    "linux-x64-musl": "c4e30537ecb3235376716b712ebaed0b4fae71d4fb588b697fc6cce593bcfe22",
+    "modeling-core-assembly": "27270321191eb10d13be976b92821b4bec9f5a65ad0e077581a95a445d1df017",
+    "modeling-metamodel-assembly": "83c4f57909b81a45acfd27c006ae848dffd04cd19b034090cb8331dec1c271dd"
+  },
+  "publicExamples": {
+    "referenceSource": "1b9f73e8457433f59de07d1ff7fb335388105341",
+    "entries": {
+      "darwin-arm64": ["root", "native", "safari"],
+      "linux-x64-gnu": ["root", "native"],
+      "linux-x64-musl": ["root", "native"]
+    },
+    "referenceResults": {
+      "root": {
+        "modeling-core-readme": {
+          "ok": true,
+          "output": "Customer model valid: true\nDuplicate identity accepted: false"
+        },
+        "modeling-metamodel-readme": {
+          "ok": true,
+          "output": "Before: invalid\nvalidation.required-property\nAfter: valid"
+        },
+        "additive-profiles": {
+          "ok": true,
+          "output": "Additive profile: exact bindings, guarded defaults, constraint coverage, comparison and codec checks passed."
+        },
+        "external-references": {
+          "ok": true,
+          "output": "External references: verified, offline reopen, guarded editing and packed declarations passed."
+        },
+        "incremental-authoring": {
+          "ok": true,
+          "output": "Authoring public contract: strict rejection → incomplete create → complete enrichment → incomplete undo → durable replay/recovery passed."
+        },
+        "lifecycle": {
+          "ok": true,
+          "output": "Consumer lifecycle example passed: exact pins, coverage, views, defaults, guarded edits/retries, undo/redo and codec recovery."
+        },
+        "semantic-comparison": {
+          "ok": true,
+          "output": "Semantic comparison: equivalent, renamed, incomplete and incompatible packed public-entry proofs passed."
+        },
+        "offline-field-order": {
+          "ok": true,
+          "sha256": [
+            "2b1b00801680eb7bad4966ed9ee92091254156c89bc5ec827fd13314ddc97ed0",
+            "5240ff42863ef648b49d7be8bf2696ed06dc95981c32c1eec958b9dbcc6fa552"
+          ]
+        },
+        "installation-guide": {
+          "ok": true,
+          "output": "0.0.4 0.0.4 001\ncatalog"
+        }
+      },
+      "native": {
+        "modeling-core-readme": {
+          "ok": true,
+          "output": "Customer model valid: true\nDuplicate identity accepted: false"
+        },
+        "modeling-metamodel-readme": {
+          "ok": true,
+          "output": "Before: invalid\nvalidation.required-property\nAfter: valid"
+        },
+        "additive-profiles": {
+          "ok": true,
+          "output": "Additive profile: exact bindings, guarded defaults, constraint coverage, comparison and codec checks passed."
+        },
+        "external-references": {
+          "ok": true,
+          "output": "External references: verified, offline reopen, guarded editing and packed declarations passed."
+        },
+        "incremental-authoring": {
+          "ok": true,
+          "output": "Authoring public contract: strict rejection → incomplete create → complete enrichment → incomplete undo → durable replay/recovery passed."
+        },
+        "lifecycle": {
+          "ok": true,
+          "output": "Consumer lifecycle example passed: exact pins, coverage, views, defaults, guarded edits/retries, undo/redo and codec recovery."
+        },
+        "semantic-comparison": {
+          "ok": true,
+          "output": "Semantic comparison: equivalent, renamed, incomplete and incompatible packed public-entry proofs passed."
+        },
+        "offline-field-order": {
+          "ok": true,
+          "sha256": [
+            "2b1b00801680eb7bad4966ed9ee92091254156c89bc5ec827fd13314ddc97ed0",
+            "5240ff42863ef648b49d7be8bf2696ed06dc95981c32c1eec958b9dbcc6fa552"
+          ]
+        },
+        "installation-guide": {
+          "ok": true,
+          "output": "001\ncatalog"
+        }
+      }
+    }
+  }
+}

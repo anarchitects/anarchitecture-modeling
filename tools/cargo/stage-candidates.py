@@ -200,6 +200,8 @@ def build(work, revision, epoch, rust_bin, evidence):
         "CARGO_REGISTRIES_CANDIDATE_INDEX": INDEX,
         "SOURCE_DATE_EPOCH": epoch,
     }
+    if platform.system() == "Darwin" and "DEVELOPER_DIR" in os.environ:
+        env["DEVELOPER_DIR"] = os.environ["DEVELOPER_DIR"]
     # Frozen resolution needs the crates.io index for the product lock. Keep
     # Cargo's temporary candidate registry and all staged writes inside this run.
     registry = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")) / "registry"

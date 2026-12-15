@@ -54,3 +54,59 @@ The accepted npm tarballs are `0.0.4` candidates under the existing identities. 
 | Cargo metamodel | `f299cbe5560b1823a066a15bf6f05fa15ba33e0da6a980cce898b0a5d0b7d4bf` |
 
 The accepted comparison covers 47 native cases on install and locked reinstall, 112 differential observations per JavaScript host, the shipped examples and 30 rollback reads. It includes the 1,199-byte external-reference checkpoint and swapped-order control on Apple Silicon Node 24.24.0, Ubuntu glibc and Alpine musl x64 Node, and Safari 27.2 on Apple Silicon. Retain the historical ledgers and record new evidence beside them. [Owner decision](https://github.com/anarchitects/anarchitecture-modeling/issues/174)
+
+## Post-move candidate verification (#183)
+
+The combined npm pair came from PR #215 head `4f1de8444a1dd88329972cdcecfa66cc70607fb1`. Its Git tree matches merge `cd50e6b264bbc345b3f6454c80cd6e7f8090f301`. Two independent Cargo builds used that same PR head. The producer's Linux install jobs, the Darwin install and real Safari all used the same two downloaded tarballs. GitHub lists 15 March 2027 as the expiry date of artifact `16873238344`. Retain the downloaded pair and receipts together for the #184 rehearsal. [CI producer and Linux consumers](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49529916156) · [Verification ledger with archive, payload and receipt hashes](post-move-candidate-ledger.json)
+
+| Capability         | npm 0.0.4 tarball SHA-256                                          | Cargo 0.0.0 archive SHA-256                                        |
+| ------------------ | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| modeling-core      | `79aff0f0720cb6c29c119ae57d89d8f2a953f91d1de4e73de1fcdd15166c2faa` | `569cf81a6207caf634dba48a106cec66dd55a436dc441decaeda0b180a38d3c0` |
+| modeling-metamodel | `a18f406193d6d2d54b2f606afc518c2a8a56dc732a1031b85d6aea442e943e4b` | `583f53ee57a547fd058804a7779a0de9cc4ecb62846103a5fb4bca53815c18c8` |
+
+**What changed inside the archives.** A member-by-member comparison with the accepted #174 archives found the same 56 and 135 npm file paths and the same 13 and 49 Cargo paths. Each npm package changed seven files. The three native addons and the WASM binary were rebuilt. The README links and package homepage identify the new source commit. The third-party notices reflect the unified product lock, with nine superseded dependency-version headings removed. The root JS, declarations, host glue, examples, LICENSE, NOTICE and Rust standard-library copyright file matched byte for byte. The full inventories matched the accepted allowlists, including their exclusions for private adapter sources and intermediate build products.
+
+The core crate changed only its source-pinned README. Metamodel also changed its original manifest to inherit the workspace dependency and its packed lock to identify the new core checksum. Both normalized manifests and every shipped Rust source file matched #174. The exact metamodel dependencies are `=0.0.0` on Cargo core and `0.0.4` on npm core. Each npm archive exports the TypeScript root, package metadata, synchronous Node entry and explicitly initialized WASM entry. Declaration resolution passed under Node16, NodeNext and Bundler.
+
+**Installed results on 15 December 2026.**
+
+| Consumer                                                                                   | Observed result                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Native Apple Silicon, macOS 27.2.1, SDK 27.2, Homebrew Rust/Cargo 1.100.1                  | Both the independent offline install and fresh locked reinstall ran without Node or Nx, passed 47 cases and detected the deliberate identity mismatch. Ordered Rust matched both reference envelopes byte for byte. Typed Rust recovered equivalent checkpoints, retried the retained commands and deterministically re-encoded the same bytes as #174.                                                                                             |
+| Node 24.24.0 on Darwin arm64, Ubuntu 24.04 x64 glibc 2.39 and Alpine 3.24.4 x64 musl 1.2.6 | Each compiler-free offline install and locked reinstall passed. All 112 observations matched the regenerated source and published 0.0.4 references on each host.                                                                                                                                                                                                                                                                                    |
+| Safari 27.2 on Apple Silicon                                                               | The installed WASM assets loaded in real Safari. All 112 observations, initialization retry and comparison with the TypeScript reference passed.                                                                                                                                                                                                                                                                                                    |
+| Packed public examples                                                                     | Both README quick starts, five examples and the installation snippet matched the accepted outputs on each entry. All four opt-in hosts preserved the caller's bytes and assessment for both orders of the 1,199-byte external-reference checkpoint. SHA-256 was `2b1b00801680eb7bad4966ed9ee92091254156c89bc5ec827fd13314ddc97ed0` for the original and `5240ff42863ef648b49d7be8bf2696ed06dc95981c32c1eec958b9dbcc6fa552` for the swapped control. |
+| Published rollback readers                                                                 | All 30 reads passed on the six producers with the pinned 0.0.2 and 0.0.3 readers. The five rows for each Linux lane matched its independently produced hosted receipt, including source retention and byte offset.                                                                                                                                                                                                                                  |
+
+CI assembled the npm pair with Node 24.24.0, npm 11.21.3, Yarn 4.18.1 and Nx 24.1.1. The WASM builder used wasm-bindgen 0.2.130. The hosted Darwin addon build used SDK 26.5. The per-package `assembly.json` receipts record each compiler, linker, libc, source fingerprint and shipped file. The Cargo staging receipt records both normalized version requirements, member digests and the local toolchain. Engineering acceptance and release rehearsal belong to [#184](https://github.com/anarchitects/anarchitecture-modeling/issues/184).
+
+### Replay the exact comparison
+
+Use the [reference checkout and independent registry install](typescript-conformance-reference.md#reproduce-the-observations) as `source_checkout` and `registry_install`. Prepare the [pinned support and rollback-reader archives](installed-binding-parity.md#repeat-the-proof-and-retain-the-evidence) before starting offline consumers. Run from the repository root on the accepted Apple Silicon lane with Safari remote automation enabled. On this Mac the Command Line Tools installation supplies SDK 27.2.
+
+```sh
+set -eu
+out=tmp/183
+previous=1b9f73e8457433f59de07d1ff7fb335388105341
+revision=4f1de8444a1dd88329972cdcecfa66cc70607fb1
+export DEVELOPER_DIR=/Library/Developer/CommandLineTools
+export NX_NO_CLOUD=true
+export MODELING_PARITY_PIN="$out/candidate.json"
+gh run download 49529916156 --pattern 'npm-binding-*' --dir "$out/producer"
+gh run download 49227965738 --pattern npm-binding-candidates --pattern npm-binding-receipt-linux-x64-gnu --dir "$out/baseline"
+pair="$out/producer/npm-binding-candidates"
+gnu="$out/producer/npm-binding-receipt-linux-x64-gnu/linux-x64-gnu.json"
+musl="$out/producer/npm-binding-receipt-linux-x64-musl/linux-x64-musl.json"
+node tools/binding-parity/references.mjs "$source_checkout" "$registry_install" "$out"
+cmp "$out/oracle.json" tools/binding-parity/oracle.json
+yarn nx run rust-modeling-metamodel:cargo-package-candidates --revision="$revision" --rust-bin=/opt/homebrew/opt/rust/bin --output="$out/cargo"
+yarn nx run rust-modeling-metamodel:cargo-package-candidates --revision="$previous" --rust-bin=/opt/homebrew/opt/rust/bin --output="$out/base-cargo"
+node tools/binding-parity/pin-candidate.mjs "$revision" "$pair" "$MODELING_PARITY_PIN" "$out/cargo/evidence.json"
+python3 -B tools/proofs/native-consumer/archives.py --candidate "$out/cargo" --binding-pair "$pair" --pin "$MODELING_PARITY_PIN" --report "$out/native.json"
+node tools/binding-candidates/consumer.mjs --pair "$pair" --lane darwin-arm64 --safari --examples --parity "$out/oracle.json" --report "$out/darwin-arm64.json"
+node tools/binding-parity/rollback.mjs dist/binding-parity/readers "$out/rollback.json" "$out/native.json" "$out/darwin-arm64.json" "$gnu" "$musl"
+node tools/binding-parity/ledger.mjs "$out/ledger.json" "$out/native.json" "$out/rollback.json" "$out/darwin-arm64.json" "$gnu" "$musl"
+python3 -B tools/proofs/compare-post-move-candidates.py "$out" "$out/baseline/npm-binding-candidates" "$out/base-cargo/registry" "$out/baseline/npm-binding-receipt-linux-x64-gnu/linux-x64-gnu.json"
+```
+
+The final command checks archive membership and byte differences, compares all packed examples with the pinned #174 host receipt, and compares each hosted rollback result with the combined run. It writes the source-bound review record to `$out/verification.json`.
