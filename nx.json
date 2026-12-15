@@ -74,6 +74,7 @@
       "{workspaceRoot}/bindings/node/*/Cargo.toml",
       "{workspaceRoot}/packages/*/bindings/wasm/Cargo.toml"
     ],
+    "nodeAdapterFiles": ["{projectRoot}/**/*"],
     "semanticRustSources": ["{projectRoot}/src/**/*"],
     "nodeSemanticRustFiles": ["{workspaceRoot}/packages/*/rust/**/*.rs"],
     "cargoSources": [
