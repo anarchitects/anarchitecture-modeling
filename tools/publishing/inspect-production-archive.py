@@ -1,0 +1,107 @@
+"""Read the approved distribution archive as data and derive registry metadata."""
+import base64
+import hashlib
+import json
+from pathlib import Path
+import sys
+import tarfile
+import tomllib
+
+ROOT = Path(__file__).resolve().parents[2]
+NAMES = ("modeling-core", "modeling-metamodel")
+REGISTRY = "https://registry.npmjs.org"
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def inspect(path, entry, core):
+    cargo = entry["registry"] == "https://crates.io"
+    name = entry["name"].removeprefix("@anarchitects/")
+    version = entry["version"]
+    require(name in NAMES, "unexpected capability")
+    prefix = f"{name}-{version}/" if cargo else "package/"
+    with tarfile.open(path, "r:gz") as archive:
+        files = {}
+        for member in archive:
+            require(member.isfile() and member.name.startswith(prefix), "unexpected archive member")
+            relative = member.name[len(prefix):]
+            require(not set(relative.split("/")) & {"", ".", ".."} and "\\" not in relative,
+                    "invalid archive path")
+            require(not any(part.startswith(".") for part in relative.split("/"))
+                    or (cargo and relative == ".cargo_vcs_info.json"), "unexpected hidden archive member")
+            require(relative not in files, "duplicate archive member")
+            files[relative] = member
+
+        def read(relative):
+            return archive.extractfile(files[relative]).read()
+
+        for legal in ("LICENSE", "NOTICE"):
+            require(read(legal) == (ROOT / legal).read_bytes(), f"{legal} differs from source")
+
+        if cargo:
+            source = tomllib.loads((ROOT / "packages" / name / "rust/Cargo.toml").read_text())
+            require(source["package"]["version"] == version, "version differs from committed Cargo source")
+            manifest = tomllib.loads(read("Cargo.toml").decode())
+            allowed = {"Cargo.toml", "Cargo.toml.orig", "Cargo.lock", "LICENSE", "NOTICE", "README.md", ".cargo_vcs_info.json"}
+            require(all(p in allowed or (p.startswith("src/") and p.endswith(".rs")) for p in files),
+                    "unexpected semantic crate file")
+            package = manifest["package"]
+            require((package["name"], package["version"], package["license"]) ==
+                    (name, version, "Apache-2.0"), "crate identity mismatch")
+            require(package.get("publish", ["crates-io"]) == ["crates-io"], "nonproduction Cargo registry")
+            expected = {} if name == NAMES[0] else {NAMES[0]: {"version": "=" + core["version"]}}
+            require(manifest.get("dependencies", {}) == expected, "nonproduction core dependency")
+            require(not any(manifest.get(k) for k in ("dev-dependencies", "build-dependencies", "target", "features")),
+                    "unexpected Cargo dependency or feature")
+            repo = "https://github.com/anarchitects/anarchitecture-modeling"
+            require(package["repository"] == repo and package["readme"] == "README.md", "crate metadata mismatch")
+            lock = tomllib.loads(read("Cargo.lock").decode())["package"]
+            require(sorted(p["name"] for p in lock) == sorted([name, *expected]), "Cargo.lock package mismatch")
+            require(next(p for p in lock if p["name"] == name)["version"] == version, "Cargo.lock version mismatch")
+            deps = []
+            if expected:
+                pin = next(p for p in lock if p["name"] == NAMES[0])
+                require((pin["version"], pin["checksum"], pin["source"]) ==
+                        (core["version"], core["sha256"], "registry+https://github.com/rust-lang/crates.io-index"),
+                        "Cargo.lock core resolution mismatch")
+                deps.append(dict(name=NAMES[0], version_req="=" + core["version"], features=[],
+                                 optional=False, default_features=True, target=None, kind="normal", registry=None))
+            return dict(name=name, vers=version, license="Apache-2.0", description=package["description"],
+                        repository=repo, deps=deps, features={}, authors=package.get("authors", []),
+                        keywords=package.get("keywords", []), categories=package.get("categories", []),
+                        readme_file="README.md", readme=read("README.md").decode(),
+                        rust_version=package.get("rust-version"), links=package.get("links"),
+                        homepage=package.get("homepage"), documentation=package.get("documentation"),
+                        badges={})
+
+        require(json.loads((ROOT / "packages" / name / "package.json").read_bytes())["version"] == version,
+                "version differs from committed npm source")
+        require(all(p in {"LICENSE", "NOTICE", "README.md", "package.json", "THIRD-PARTY-NOTICES.txt"}
+                    or p.startswith(("native/", "wasm/", "dist/", "docs/")) for p in files), "unexpected npm root file")
+        manifest = json.loads(read("package.json"))
+        require((manifest["name"], manifest["version"], manifest["license"], manifest["private"]) ==
+                (entry["name"], version, "Apache-2.0", False), "npm identity mismatch")
+        require("scripts" not in manifest and manifest["publishConfig"] ==
+                {"registry": REGISTRY, "access": "public", "provenance": True}, "unexpected publish configuration")
+        deps = {"tslib": "^2.3.0"}
+        if name == NAMES[1]:
+            deps["@anarchitects/modeling-core"] = core["version"]
+        require(manifest["dependencies"] == deps, "unexpected npm dependency")
+        paths = {f"native/{name}-{platform}.node" for platform in ("darwin-arm64", "linux-x64-gnu", "linux-x64-musl")}
+        paths.add("wasm/backend_bg.wasm")
+        require(set(entry["payloads"]) == paths == {p for p in files if p.endswith((".node", ".wasm"))},
+                "unexpected binding payload set")
+        for p in paths:
+            require(hashlib.sha256(read(p)).hexdigest() == entry["payloads"][p], "binding payload digest mismatch")
+        require(read("THIRD-PARTY-NOTICES.txt").strip(), "missing binding notices")
+        integrity = "sha512-" + base64.b64encode(hashlib.sha512(path.read_bytes()).digest()).decode()
+        require(integrity == entry["integrity"], "npm integrity mismatch")
+        return manifest
+
+
+if __name__ == "__main__":
+    entry, core = json.load(sys.stdin)
+    print(json.dumps(inspect(Path(sys.argv[1]), entry, core)))

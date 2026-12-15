@@ -1,0 +1,99 @@
+# First Rust-backed release: registry and publisher controls
+
+On 15 December 2026 Johan authorized applying the dedicated `cargo-release` environment protections. Modeling owns the release decision. This is the #206 preparation record for the #205 adapter merged at `2ddc2a1a69c04c472b01e8b3d8526a19c9b38741`. Credential provisioning and publication each require separate authorization. [Release epic](https://github.com/anarchitects/anarchitecture-modeling/issues/204)
+
+## Registry readback on 15 December 2026
+
+| Destination                                                                                | Observed state                                                                                                                                                       | Verification and follow-up                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| crates.io `modeling-core` and `modeling-metamodel`                                         | Both spellings of each name (hyphen and underscore) returned 404 from both the crates.io API and the sparse index. Names are allocated at first publication.         | Recheck both names immediately before first publication.                                                                                                                                                       |
+| npm `@anarchitects/modeling-core` and `@anarchitects/modeling-metamodel`, channel `latest` | Both publicly list maintainer `vrxj81`, Apache-2.0, versions `0.0.0-stage` and `0.0.1` through `0.0.4`, and `latest` at `0.0.4`.                                     | Johan checked both package settings and confirmed GitHub Actions, repository `anarchitects/anarchitecture-modeling`, workflow `publish.yml` and environment `npm-release`. Local CLI inspection returned E401. |
+| GitHub `npm-release`                                                                       | Main branch only, required reviewer Johan (ID 5003361), self-review allowed, administrator bypass off, zero environment secrets.                                     | Recheck the effective rules for the exact release.                                                                                                                                                             |
+| GitHub `cargo-release`                                                                     | Created with Johan’s authorization. At 13:57 UTC, GitHub readback verified the same reviewer, self-review, branch, bypass and zero-secret settings as `npm-release`. | Recheck immediately before separately authorized credential provisioning.                                                                                                                                      |
+
+Repeat the readback from a checkout with Node 24 and authenticated read-only GitHub access. The receipt contains public package metadata and environment protection facts. It reports environment secret counts. An authorization error or incomplete listing stops the check.
+
+```sh
+mkdir -p tmp/206
+node tools/publishing/registry-readiness.mjs > tmp/206/registry-readback.json
+npm trust list @anarchitects/modeling-core --registry=https://registry.npmjs.org
+npm trust list @anarchitects/modeling-metamodel --registry=https://registry.npmjs.org
+```
+
+Johan confirmed that he created the crates.io account through GitHub sign-in and granted access to the `anarchitects` organization. The crates.io profile confirms the publisher handle is `vrxj81`. Johan verified his email in Account Settings and confirmed that Anarchitects has the right to publish both Rust crates, `modeling-core` and `modeling-metamodel`, under Apache-2.0 and that neither crate has had a prior official distribution. [Cargo account and name requirements](https://doc.rust-lang.org/cargo/reference/publishing.html#before-your-first-publish)
+
+## Protected release environments
+
+The live `cargo-release` environment uses the checked-in reviewer and branch-policy payloads. Only `main` may deploy. Johan must approve, can review his own dispatch, and administrators must follow the same rules. The readback command checks both environments against the same rules used by the existing npm controller. [Environment settings](../.github/governance/npm-release-environment.json) · [Branch policy](../.github/governance/npm-release-main-policy.json)
+
+| Phase                | Identity, permissions and evidence                                                                                                                                                                                                                                                                                                                                                                    |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prepare and inspect  | Unprivileged jobs build, install and check the exact production archives. Pin source commit, producer run/artifact IDs, versions, registry destinations, SHA-256 for all four archives, npm integrity, embedded crate versions and native/WASM payload digests. Preserve LICENSE, NOTICE and third-party evidence for the actual bytes.                                                               |
+| Approve              | Johan accepts the exact production candidate in #207. A separate #208 execution record identifies that acceptance, source, versions, digests, destinations, authentication mode and ordered operations. Re-read GitHub’s owner identity, approval records, protected source, workflow and effective environment before the privileged job can write.                                                  |
+| Cargo bootstrap      | For each first crate publication, use the protected `cargo-release` job and a short-lived first-publication token limited to the approved names and operation to the extent supported by the account. Verify scope and expiry before use. Remove the environment secret and revoke the credential after the attempt. The public registry currently requires an API token for the initial publication. |
+| Cargo routine        | After each crate exists, its owner configures trusted publishing for `anarchitects/anarchitecture-modeling`, the reviewed release workflow and `cargo-release`. Give only that protected publisher job OIDC write permission. Verify each binding and restrict traditional publishing once the route is established.                                                                                  |
+| npm routine          | Use the established identities, `publish.yml`, `npm-release`, the npm registry and `latest`. Confirm both packages allow the intended GitHub trusted publisher. Use the protected Nx publisher for the retained combined tarballs.                                                                                                                                                                    |
+| Retain and reconcile | Keep the exact four archives, producer evidence, approval records and per-coordinate registry receipts through verification and recovery. The existing npm candidate transfer has a seven-day retention window. Record the actual artifact expiry. If bytes or evidence expire, produce and review a new candidate before publishing. Retain the final receipt with the release record.               |
+
+The `production` operation in `publish.yml` checks the candidate in a job with read-only permissions. Each dispatch selects one coordinate. The Cargo job has access to the separately provisioned first-publish credential and submits the reviewed archive bytes once through Cargo’s registry API. The npm job uses OIDC and the existing isolated Nx publisher. Only trusted controller code runs in either job. The current staging archives target the local `candidate` registry, including metamodel’s core dependency. The production reader rejects these archives. [Controller](../.github/workflows/publish.yml) · [Cargo registry protocol](https://doc.rust-lang.org/cargo/reference/registry-web-api.html#publish) · [crates.io trusted publishing](https://crates.io/docs/trusted-publishing) · [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)
+
+## Checking the first four archives locally
+
+The read-only review command fetches current main and the two owner comments from GitHub. Give it a retained ledger and a directory containing the four archives. It derives the filenames from the fixed package names and the reviewed versions. It reads and hashes each archive without installing it. A successful result identifies the four archives for review. The workflow additionally checks the producer run and artifact, committed versions, tags, legal files, payloads, current registry state and effective environment.
+
+```sh
+node tools/publishing/check-production-review.mjs "$LEDGER" "$ARCHIVE_DIR" "$READINESS_COMMENT_ID" "$AUTHORIZATION_COMMENT_ID"
+```
+
+The ledger includes `sourceSha` and an ordered `archives` array. Each entry supplies `registry`, `name`, `channel`, `version` and `sha256`. Use `https://crates.io` with a null channel for the two crates, followed by `https://registry.npmjs.org` with channel `latest` for the two scoped packages. Keep producer, dependency and host evidence in the same reviewed ledger or reference it by digest. Both owner records bind the SHA-256 of the entire ledger file, including this evidence.
+
+Use the existing publisher’s 24-hour owner record window. The #207 comment contains a fenced JSON record labeled `foundation-production-readiness` with `decision` set to `ready`, `sourceSha` and `ledgerSha256`. The #208 comment uses `foundation-production-authorization` with the same hashes, `readinessCommentId` and `operation` set to `publish-four-archives`. Both decisions must come from the configured owner, and authorization must be at least as recent as readiness. Recovery requires its own missing-set authorization and reconciliation.
+
+## Handoff from #207 to #208
+
+1. **Retain the production inputs.** The #207 producer contract is a successful `workflow_dispatch` from `main` in `.github/workflows/production-candidate.yml` in this repository. Upload one artifact named `foundation-production-candidate` containing `ledger.json` and the four archives at its root. Record its immutable run ID, artifact ID and expiry. #207 owns the producer and the exact host proofs. Use the same official Node 24.24.0 and npm 11.19.1 as the protected publisher when verifying the combined archive hashes.
+2. **Supply release evidence.** Include Nx `projectsVersionData` for the four projects. Each archive entry has its sorted prior registry version list in `history`. Both npm entries also contain `priorDistTags`, SHA-512 SRI in `integrity`, and `payloads` mapping each of the three `native/<name>-<platform>.node` paths and `wasm/backend_bg.wasm` to SHA-256. The four tags must resolve to the reviewed source through the separately authorized tag procedure. Each Cargo archive must resolve its dependencies on crates.io. The controller checks the embedded metamodel lock against the core archive digest.
+3. **Record the decisions.** Add `producerRun` and `artifactId` to both owner records. Readiness also records `otherChannelsReviewed` for all four Nx names and `impacts` for the npm version policy. The #208 record adds `authentication` of `{"cargo":"bootstrap","npm":"oidc"}`, the selected registry package name in `coordinate`, and the ordered, currently missing package names in `remaining`. When stabilization applies, include the existing package-specific stabilization decision. Keep the durable release record with the retained hashes, eligibility checks and #207 acceptance.
+4. **Dispatch and bind the run.** Choose `production` on `main` in `publish.yml`. Supply the producer run, artifact ID, coordinate and both comment IDs. The intake job checks the reviewed bytes, reproduces both tarballs, and verifies the registry state before requesting environment approval. Add the new Actions run ID as a JSON number in the #208 record’s `runId` before approving the deployment. The protected job checks those records again, requires the ledger digest from intake, and refuses a rerun of an earlier attempt.
+5. **Verify before advancing.** A dispatch writes at most the selected coordinate. Save its `production-publication-receipt` with #208, including a failed attempt’s last recorded status. The next dispatch must observe the exact prior bytes. Cargo checks the index, downloaded archive and core dependency. npm also verifies the Sigstore signature, GitHub workflow identity, source commit, tarball integrity and publishing run. Preserve prior execution records by using a fresh authorization comment for the next dispatch.
+
+The `cargo-release` environment currently contains zero secrets. For the separately authorized first publication, the operator supplies the short-lived credential as `CARGO_BOOTSTRAP_TOKEN`. Use a new, scoped credential if required after revocation. Trusted-publisher enrollment for each crate follows its initial publication. The hosted dispatch and its actual registry receipts belong to #208.
+
+## Interruptions and readback
+
+Execute Cargo core, Cargo metamodel, npm core, then npm metamodel. Verify each published coordinate before proceeding. After an interrupted or ambiguous write, stop, read back every affected coordinate and retain the original approved bytes. A missing read during registry propagation is inconclusive. A checksum, provenance, source, destination or dependency conflict stops the operation. Johan authorizes only the verified missing set on resumption. A complete matching set requires zero writes. [Recovery rehearsal](proofs/binding-release-rehearsal.md#post-move-rehearsal-184)
+
+A transfer receipt is stored separately from candidate input. The following redacted example shows the fields from the offline Cargo exercise. For npm, the receipt also records the payload digests and signed publishing run URL.
+
+```json
+{
+  "sourceSha": "<reviewed source>",
+  "ledgerSha256": "<approved ledger digest>",
+  "actor": "vrxj81",
+  "run": 100,
+  "authorization": "<#208 owner comment>",
+  "readiness": "<#207 owner comment>",
+  "producerRun": 20,
+  "artifactId": 21,
+  "name": "modeling-core",
+  "version": "0.0.1",
+  "registry": "https://crates.io",
+  "channel": null,
+  "sha256": "<crate digest>",
+  "status": "available-verified",
+  "at": "<UTC timestamp>"
+}
+```
+
+For Cargo, compare the public sparse index entry and the downloaded crate against the approved SHA-256. For metamodel, supply the independently approved core version. The command accepts only the two semantic crate identities and uses fixed HTTPS destinations. A successful response proves the bytes and index relationship. Match the retained producer evidence separately for provenance.
+
+```sh
+node tools/publishing/cargo-readback.mjs modeling-core "$CORE_VERSION" "$CORE_SHA256"
+node tools/publishing/cargo-readback.mjs modeling-metamodel "$META_VERSION" "$META_SHA256" "$CORE_VERSION"
+```
+
+For npm, the existing readback compares registry integrity and downloaded tarball bytes, and the controller verifies the signed provenance attestation against the expected repository, workflow and source. Test the local checks with `node --test tools/publishing/*.test.mjs`. Replaying the four retained #183 archives reproduced the two lost-acknowledgement cases and zero writes on a complete retry. Synthetic Cargo readback checks reject wrong bytes, a mismatched index checksum, a wrong dependency, a yanked version and an unavailable coordinate. [npm readback](../tools/publishing/registry.mjs) · [Cargo readback](../tools/publishing/cargo-readback.mjs)
+
+On 15 December, the read-only provenance verifier checked the signed public npm core `0.0.4` statement against source `8dbebfb6902b9a642215ccd424908687e9927e92` and publisher run `47541135759`. Local inspection of both retained #183 tarballs verified all eight payload hashes. Homebrew Node 24.24.0 produced identical uncompressed tar contents but different gzip bytes. With the checksum-verified official Darwin arm64 Node 24.24.0 binary and npm 11.19.1, the isolated Nx workspace reproduced both original archive digests. #207 must repeat this check on its production artifacts. [Historical publisher run](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/47541135759)
+
+An offline exercise ran all three production controller entry points with local GitHub and registry responses, a synthetic production Cargo pair and the retained #183 npm pair. Intake checked all four archives and the ordered registry state. The Cargo transfer submitted one framed archive to the test registry and recorded `available-verified` after reading its bytes back. A hosted production run requires the #207 producer and an exact #208 authorization.

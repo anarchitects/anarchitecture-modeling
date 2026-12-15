@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { ownerRecord } from './owner-record.mjs';
+export { ownerRecord };
+import { verifyReleaseEnvironment } from './release-environment.mjs';
 import { validateCandidate } from '../release/policy.mjs';
 import { config } from './prepare.mjs';
 import { recoverySource, checkPriorRun, checkPreviewRun } from './recovery.mjs';
@@ -21,38 +24,6 @@ export function verifyReadinessGates(issues) {
       `Readiness gate #${number} is not completed`,
     );
   }
-}
-
-export function ownerRecord(
-  comment,
-  issue,
-  marker,
-  now = Date.now(),
-  policy = config,
-) {
-  assert.equal(
-    comment.user?.id,
-    policy.ownerId,
-    'Review must be authored by the accountable owner',
-  );
-  assert.equal(comment.user?.login, policy.owner);
-  assert.equal(
-    comment.issue_url,
-    `https://api.github.com/repos/${policy.repository}/issues/${issue}`,
-  );
-  assert.ok(
-    Number.isFinite(Date.parse(comment.updated_at)),
-    'Review timestamp required',
-  );
-  const age = now - Date.parse(comment.updated_at);
-  assert.ok(
-    age >= 0 && age <= 86400000,
-    'Review must be current (at most 24 hours)',
-  );
-  const match = new RegExp('```' + marker + '\\s*\\n([\\s\\S]*?)\\n```', 'g');
-  const blocks = [...comment.body.matchAll(match)];
-  assert.equal(blocks.length, 1, 'Expected one exact review record');
-  return JSON.parse(blocks[0][1]);
 }
 
 export function authorize(
@@ -94,36 +65,7 @@ export function authorize(
   assert.equal(context.ref, 'refs/heads/main');
   assert.equal(context.actor, config.owner);
   assert.equal(workflow.path, `.github/workflows/${config.workflow}`);
-  const reviewerRule = environment.protection_rules?.find(
-    (r) => r.type === 'required_reviewers',
-  );
-  assert.deepEqual(
-    reviewerRule?.reviewers?.map((r) => ({
-      type: r.type,
-      id: r.reviewer?.id,
-    })),
-    [{ type: 'User', id: config.ownerId }],
-    'Exact owner environment reviewer required',
-  );
-  assert.equal(
-    reviewerRule.prevent_self_review,
-    false,
-    'Owner must be able to approve their own release',
-  );
-  assert.equal(
-    environment.can_admins_bypass,
-    false,
-    'Environment bypass must be disabled',
-  );
-  assert.equal(
-    environment.deployment_branch_policy?.custom_branch_policies,
-    true,
-  );
-  assert.equal(environment.deployment_branch_policy?.protected_branches, false);
-  assert.deepEqual(
-    branchPolicies.map((p) => ({ name: p.name, type: p.type })),
-    [{ name: 'main', type: 'branch' }],
-  );
+  verifyReleaseEnvironment(environment, branchPolicies, config.ownerId);
   const approval = ownerRecord(
     authorizationComment,
     23,
