@@ -211,7 +211,27 @@ function sameTarget(a, b) {
         a.subject.modelId === b.subject.modelId;
 }
 
-export function reversal(result) {
+// A reversal copies the latest receipt's inverse, including nested key order.
+function orderReversalExecution(execution, checkpoint, transactionId) {
+  const receipt = checkpoint.commands.findLast(
+    ({ command }) =>
+      (command.kind === 'undo' || command.kind === 'redo'
+        ? command.transactionId
+        : command.id) === transactionId,
+  );
+  execution.edits = orderLike(execution.edits, receipt.inverse);
+  const changes = receipt.execution?.baselines ?? [];
+  for (const [i, change] of execution.baselines.entries()) {
+    const source = changes[changes.length - 1 - i];
+    change.target = orderLike(change.target, source.target);
+    if (change.before) change.before = orderLike(change.before, source.after);
+    if (change.after) change.after = orderLike(change.after, source.before);
+  }
+}
+
+export function reversal(result, checkpoint) {
+  if (result.status === 'ready')
+    orderReversalExecution(result.execution, checkpoint, result.transactionId);
   dictionary(result.execution);
   return result;
 }
@@ -247,6 +267,12 @@ export function prepared(result, previous) {
       latest.execution.edits,
       latest.command.edits,
     );
+  if (latest.command.kind === 'undo' || latest.command.kind === 'redo')
+    orderReversalExecution(
+      latest.execution,
+      previous,
+      latest.command.transactionId,
+    );
   const forward = latest.execution?.edits ?? latest.command.edits ?? [];
   for (const [i, inverse] of (latest.inverse ?? []).entries()) {
     const edit = forward[forward.length - 1 - i];
@@ -279,6 +305,15 @@ export function prepared(result, previous) {
     snapshot.applied = [...previous.snapshot.applied, snapshot.applied.at(-1)];
   } else {
     dictionary(snapshot.views);
+    // Added constraint slots are appended in execution order. On undo their
+    // serialized layout comes from the guarded edit, not the previous snapshot.
+    const added = forward.filter((edit) => edit.kind === 'add-constraint');
+    const start = snapshot.constraints.length - added.length;
+    for (const [i, edit] of added.entries())
+      snapshot.constraints[start + i] = orderLike(
+        snapshot.constraints[start + i],
+        edit.value,
+      );
     dictionary(snapshot.constraints);
     dictionary(snapshot.notationBindings);
     for (const edit of latest.execution?.edits ?? latest.command.edits ?? []) {

@@ -60,6 +60,40 @@ function exercise(m) {
   ];
 }
 assert.deepEqual(exercise(meta), exercise(refMeta));
+// A reversal's preview and its durable receipt must preserve observable key
+// order, including when redo follows the inverse written by an earlier undo.
+function reversalBytes(m) {
+  const { checkpoint, command, context } = fixtureInputs();
+  let { candidate } = m.prepareSessionCommand(
+    m.openDocumentSession(checkpoint),
+    command,
+    context,
+  );
+  const bytes = [];
+  for (const kind of ['undo', 'redo']) {
+    const preview = m.inspectDocumentReversal(candidate, kind, command.id);
+    assert.equal(preview.status, 'ready');
+    bytes.push(JSON.stringify(preview.execution));
+    const reversal = {
+      kind,
+      id: kind,
+      transactionId: command.id,
+      actor: command.actor,
+      source: command.source,
+      modelId: command.modelId,
+      expectedRevision: candidate.checkpoint.snapshot.model.revision,
+      nextRevision: kind,
+    };
+    const result = m.prepareSessionCommand(candidate, reversal, context);
+    assert.equal(result.status, 'prepared');
+    candidate = result.candidate;
+    const encoded = m.encodeDocument(candidate.checkpoint, context);
+    assert.equal(encoded.status, 'encoded');
+    bytes.push(encoded.bytes);
+  }
+  return bytes;
+}
+assert.deepEqual(reversalBytes(meta), reversalBytes(refMeta));
 console.log(
   'Public exports, constants, prototypes, helper results and receipt/codec round trip match ' +
     root,
