@@ -50,7 +50,7 @@
       "{projectRoot}/package.json",
       "{projectRoot}/README.md",
       "{workspaceRoot}/packages/modeling-core/package.json",
-      "{workspaceRoot}/crates/modeling-core/src/**/*",
+      "{workspaceRoot}/packages/modeling-core/rust/src/**/*",
       "productManifests",
       "{workspaceRoot}/Cargo.toml",
       "{workspaceRoot}/Cargo.lock",

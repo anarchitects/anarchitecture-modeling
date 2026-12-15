@@ -14,7 +14,7 @@ const cargoTargets = ['cargo-build', 'cargo-build-release', 'cargo-test'];
 const projects = {
   ...packages,
   'rust-modeling-core': {
-    root: 'crates/modeling-core',
+    root: 'packages/modeling-core/rust',
     type: 'core',
     targets: cargoTargets,
   },

@@ -137,7 +137,8 @@ console.log(
   'Cargo/Nx projects and edges, seven native/consumer task prerequisites and fresh-state targets passed',
 );
 
-const coreFile = 'crates/modeling-core/src/lib.rs';
+const coreRoot = graph.nodes[core].data.root;
+const coreFile = coreRoot + '/src/lib.rs';
 const probeFile = 'crates/modeling-metamodel/examples/binding_probe.rs';
 const comparisons = [];
 const packaging =
@@ -185,7 +186,7 @@ const sha = (file) =>
     .update(readFileSync(join(cwd, file)))
     .digest('hex');
 const outputs = ['dev', 'release'].flatMap((profile) => [
-  'crates/modeling-core/dist/native/' + profile + '/libmodeling_core.rlib',
+  coreRoot + '/dist/native/' + profile + '/libmodeling_core.rlib',
   'crates/modeling-metamodel/dist/native/' +
     profile +
     '/libmodeling_metamodel.rlib',
@@ -258,7 +259,7 @@ for (const file of outputs.filter((file) => file.includes('/dev/'))) {
 save('outputs.json', JSON.stringify(baseline, null, 2));
 statuses(profile('warm', actions), [binding + ':binding-check']);
 for (const dir of [
-  'crates/modeling-core/dist',
+  coreRoot + '/dist',
   'crates/modeling-metamodel/dist',
   'tmp/cargo',
 ])

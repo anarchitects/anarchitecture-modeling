@@ -46,7 +46,11 @@ fi
 action=$1
 crate=$2
 profile=$3
-case "$crate" in modeling-core|modeling-metamodel) ;; *) exit 2 ;; esac
+case "$crate" in
+  modeling-core) crate_root="$root/packages/modeling-core/rust" ;;
+  modeling-metamodel) crate_root="$root/crates/modeling-metamodel" ;;
+  *) exit 2 ;;
+esac
 case "$action/$profile" in build/dev|build/release|test/test) ;; *) exit 2 ;; esac
 # A cache miss for a changed SDK or toolchain must not reuse Cargo fingerprints
 # or linked objects from the old environment.
@@ -61,7 +65,7 @@ if [ "$action" = build ]; then
   directory=debug
   if [ "$profile" = release ]; then directory=release; fi
   compiled="$work/$host/$directory"
-  output="$root/crates/$crate/dist/native/$profile"
+  output="$crate_root/dist/native/$profile"
   mkdir -p "$output"
   library=lib$(printf '%s' "$crate" | tr '-' '_').rlib
   cp "$compiled/$library" "$output/$library"
