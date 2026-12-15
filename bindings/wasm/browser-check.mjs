@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import {
   createReadStream,
   existsSync,
+  realpathSync,
   readFileSync,
   writeFileSync,
 } from 'node:fs';
@@ -14,10 +15,12 @@ import { randomUUID } from 'node:crypto';
 import {
   fixtureCalls,
   fixtureInputs,
+  referenceEntries,
 } from '../../tools/conformance/typescript.mjs';
 import { pathToFileURL } from 'node:url';
 
 import { parseArgs } from 'node:util';
+import { publishedReference } from '../../tools/conformance/published-reference.mjs';
 import { stageCandidates } from './stage.mjs';
 
 const {
@@ -25,7 +28,7 @@ const {
   positionals: captures,
 } = parseArgs({
   options: {
-    reference: { type: 'string', default: 'workspace' },
+    reference: { type: 'string' },
     root: { type: 'string' },
     installed: { type: 'string' },
     parity: { type: 'string' },
@@ -33,16 +36,24 @@ const {
   },
   allowPositionals: true,
 });
-if (installed)
-  assert.ok(
-    reference === 'workspace' && !root,
-    'Choose one reference for the installed proof',
-  );
+// Historical opt-in archives carry their own TypeScript roots. New candidates
+// and standalone adapters need the independent published pair by default.
+const entries = installed && installedEntries(installed);
+const external = reference && reference !== 'workspace';
+assert.ok(
+  external ? ['source', 'registry'].includes(reference) && root : !root,
+  'Supply the pinned source or registry reference and its root together',
+);
+using standalone =
+  !external && (!entries || entries.rustRoots) ? publishedReference() : null;
+const kind = standalone ? 'registry' : external && reference;
+const referenceRoot = standalone?.root ?? (root && realpathSync(root));
+const selected = kind && (await referenceEntries(kind, referenceRoot));
 const {
   imports,
   roots,
   rustRoots = false,
-} = installed ? installedEntries(installed) : stageCandidates();
+} = entries || stageCandidates(referenceRoot);
 function installedEntries(app) {
   const imports = {},
     roots = new Map();
@@ -57,10 +68,7 @@ function installedEntries(app) {
     imports[pkg.name + '/wasm'] =
       '/' + name + '/' + pkg.exports['./wasm'].import.slice(2);
     roots.set('/' + name + '/wasm/', resolve(dir, 'wasm'));
-    // Keep an independent TypeScript comparison outside the Rust-backed tarball.
-    if (rootEntry.node)
-      roots.set('/reference/' + name + '/', resolve('packages', name, 'dist'));
-    else roots.set('/' + name + '/dist/', resolve(dir, 'dist'));
+    if (!rootEntry.node) roots.set('/' + name + '/dist/', resolve(dir, 'dist'));
   }
   assert.equal(
     contracts.size,
@@ -69,30 +77,32 @@ function installedEntries(app) {
   );
   return { imports, roots, rustRoots: contracts.has(true) };
 }
+assert.ok(
+  !rustRoots || selected,
+  'Rust-backed Safari checks need an independent pinned reference',
+);
 const scopes = {};
+const referenceModules = [];
 for (const name of ['modeling-core', 'modeling-metamodel']) {
-  const prefix = rustRoots ? '/reference/' + name + '/' : '/' + name + '/dist/';
+  const prefix = selected ? '/reference/' + name + '/' : '/' + name + '/dist/';
+  if (selected)
+    roots.set(
+      prefix,
+      resolve(referenceRoot, 'node_modules/@anarchitects', name, 'dist'),
+    );
   imports['reference/' + name] = prefix + 'index.js';
-  if (rustRoots)
+  if (selected)
     scopes[prefix] = {
       '@anarchitects/modeling-core': '/reference/modeling-core/index.js',
     };
+  if (!selected)
+    referenceModules.push(
+      await import(pathToFileURL(resolve(roots.get(prefix), 'index.js'))),
+    );
 }
-const [core, meta] = await Promise.all(
-  ['modeling-core', 'modeling-metamodel'].map(
-    (name) =>
-      import(
-        pathToFileURL(
-          resolve(
-            roots.get(
-              rustRoots ? '/reference/' + name + '/' : '/' + name + '/dist/',
-            ),
-            'index.js',
-          ),
-        )
-      ),
-  ),
-);
+const [core, meta] = selected
+  ? [selected.core, selected.meta]
+  : referenceModules;
 const fixtures = JSON.stringify({
   calls: fixtureCalls(core, meta),
   data: fixtureInputs(),
@@ -106,25 +116,6 @@ const fixtures = JSON.stringify({
   }),
 });
 
-if (reference !== 'workspace' || root) {
-  assert.ok(
-    ['source', 'registry'].includes(reference) && root,
-    'Supply a pinned source or registry reference and its root.',
-  );
-  // The conformance runner validates the checkout SHA or registry integrity
-  // before this server exposes its TypeScript entry points to Safari.
-  execFileSync(
-    process.execPath,
-    ['tools/conformance/typescript.mjs', reference, root],
-    { stdio: 'inherit' },
-  );
-  for (const name of ['modeling-core', 'modeling-metamodel']) {
-    roots.set(
-      '/' + name + '/dist/',
-      resolve(root, 'node_modules/@anarchitects', name, 'dist'),
-    );
-  }
-}
 const requests = {};
 const nonce = randomUUID();
 const { promise, resolve: finish, reject: fail } = Promise.withResolvers();
@@ -226,14 +217,14 @@ try {
     '/modeling-metamodel/wasm/backend_bg.wasm': 3,
   });
   const report = {
-    reference: installed ? 'installed' : reference,
+    reference: kind || 'installed',
     os,
     arch: process.arch,
     ...result,
     requests,
   };
   writeFileSync(
-    reportFile ?? `dist/wasm-bindings/safari-proof-${reference}.json`,
+    reportFile ?? `dist/wasm-bindings/safari-proof-${kind || 'installed'}.json`,
     JSON.stringify(report, null, 2) + '\n',
   );
   if (parity) console.log('Safari parity receipt written');

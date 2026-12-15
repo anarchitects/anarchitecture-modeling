@@ -2,13 +2,18 @@
 // target directories separately once every native binary is available.
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  publishedReference,
+  stageReferenceDist,
+} from '../../tools/conformance/published-reference.mjs';
 
+using reference = publishedReference();
 for (const name of ['modeling-core', 'modeling-metamodel']) {
   const pkg = join('packages', name);
   const manifest = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8'));
   const dest = join('dist/node-bindings/consumer/node_modules', manifest.name);
   mkdirSync(dest, { recursive: true });
-  cpSync(join(pkg, 'dist'), join(dest, 'dist'), { recursive: true });
+  stageReferenceDist(reference.root, name, join(dest, 'dist'));
   cpSync(join('dist/node-bindings', name), join(dest, 'native'), {
     recursive: true,
   });

@@ -1,10 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { stageReferenceDist } from '../../tools/conformance/published-reference.mjs';
 import { join, resolve } from 'node:path';
 
 // Expose the candidate subpath through the existing npm identity. #152 owns
 // combined tarball assembly with the approved Node binaries.
-export function stageCandidates() {
+export function stageCandidates(referenceRoot) {
   const cwd = resolve('dist/wasm-bindings/consumer');
   const imports = {};
   const roots = new Map();
@@ -18,7 +19,7 @@ export function stageCandidates() {
       readFileSync(join(binding, 'build.json')),
     ).artifacts;
     mkdirSync(join(dir, 'wasm'), { recursive: true });
-    cpSync(join(pkg, 'dist'), join(dir, 'dist'), { recursive: true });
+    stageReferenceDist(referenceRoot, name, join(dir, 'dist'));
     for (const file of Object.keys(artifacts))
       cpSync(join(binding, file), join(dir, 'wasm', file));
     manifest.exports['./wasm'] = {

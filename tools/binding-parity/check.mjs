@@ -3,14 +3,26 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { fixtureCalls, fixtureInputs } from '../conformance/typescript.mjs';
+import {
+  fixtureCalls,
+  fixtureInputs,
+  referenceEntries,
+} from '../conformance/typescript.mjs';
 import { pin, corrected } from './pin.mjs';
 
 const read = (path) => JSON.parse(readFileSync(path));
 const write = (path, data) => writeFileSync(path, JSON.stringify(data));
 const sha = (path) =>
   createHash('sha256').update(readFileSync(path)).digest('hex');
-export async function collect({ result, app, receipts, parity, node, safari }) {
+export async function collect({
+  result,
+  app,
+  receipts,
+  parity,
+  node,
+  safari,
+  reference,
+}) {
   const { lane } = result;
   const packages = Object.keys(pin.packages);
   assert.equal(result.source, pin.source);
@@ -20,16 +32,22 @@ export async function collect({ result, app, receipts, parity, node, safari }) {
       result.nativeRun,
       `https://github.com/anarchitects/anarchitecture-modeling/actions/runs/${pin.run}`,
     );
-  const roots = [];
+  const published =
+    reference && (await referenceEntries('registry', reference));
+  const roots = published ? [published.core, published.meta] : [];
   const payloads = {};
   for (const name of packages) {
     const pkg = '@anarchitects/' + name;
     const r = receipts[pkg];
     assert.equal(r.artifact.sha256, pin.packages[name].npm);
     const dir = join(app, 'node_modules', pkg);
-    roots.push(
-      await import(pathToFileURL(join(dir, r.artifact.manifest.main))),
-    );
+    if (!published) {
+      // Only historical opt-in archives supply an independent TypeScript root.
+      assert.equal(r.artifact.manifest.main, './dist/index.js');
+      roots.push(
+        await import(pathToFileURL(join(dir, r.artifact.manifest.main))),
+      );
+    }
     payloads[pkg] = {};
     for (const target of [lane, ...(safari ? ['wasm'] : [])]) {
       const path =
@@ -44,6 +62,7 @@ export async function collect({ result, app, receipts, parity, node, safari }) {
     }
   }
   const manifest = read('fixtures/conformance/v1/manifest.json');
+  if (published) result.fixtureReference = manifest.references.registry;
   const [control] = read('fixtures/conformance/v1/' + manifest.negativeControl);
   write(join(app, 'cases.json'), {
     calls: fixtureCalls(...roots),
@@ -59,6 +78,12 @@ export async function collect({ result, app, receipts, parity, node, safari }) {
   result.harness = Object.fromEntries(
     [
       'tools/conformance/typescript.mjs',
+      ...(published
+        ? [
+            'tools/conformance/published-reference.mjs',
+            'tools/binding-candidates/root-rollback.mjs',
+          ]
+        : []),
       'tools/binding-candidates/consumer.mjs',
       'tools/binding-candidates/installed.mjs',
       'tools/binding-parity/installed.mjs',
