@@ -58,3 +58,5 @@ python3 tools/release/rehearse-binding-recovery.py --post-move tmp/183/producer/
 Cargo packaged core `0.0.1` with metamodel `0.0.2` twice, verifying identical bytes, exact dependency and the archived core checksum in metamodel’s lockfile. The fixture rejects a misplaced Nx project, a modified preview receipt and an unresolvable harness lock. After the lock input is corrected, retry applies the expected two patches. The separate four-archive recovery test verifies retained bytes after a lost acknowledgement and writes zero archives on a complete retry. [Recovery results](proofs/binding-release-rehearsal.md#post-move-rehearsal-184)
 
 The demonstrated packaging target is Cargo’s local candidate registry. Registry control and protected publisher setup belong to #206, verification of the exact production archives to #207, and authorization to publish them to #208. [Release epic](https://github.com/anarchitects/anarchitecture-modeling/issues/204)
+
+The [production registry controls](production-registry-controls.md) record the live identity checks, first-publish prerequisites and dedicated Cargo environment design for #206.
