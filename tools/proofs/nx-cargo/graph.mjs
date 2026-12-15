@@ -55,8 +55,8 @@ export function checkCrateEdges(
     if (owner) nxNames.set(id, owner[0]);
     else
       assert.ok(
-        Object.hasOwn(adapterEdges, pkg.name),
-        'Missing semantic Nx project for ' + root,
+        !requireBindings && Object.hasOwn(adapterEdges, pkg.name),
+        'Missing Nx project for ' + root,
       );
   }
   const projects = new Set(nxNames.values());
@@ -85,7 +85,7 @@ export function checkCrateEdges(
       );
     }
     const source = nxNames.get(node.id);
-    if (!source) continue; // Private Nx owners enter individually under #179.
+    if (!source) continue; // Earlier revisions had partially registered adapters.
     const cargo = dependencies
       .filter((id) => nxNames.has(id))
       .map((id) => nxNames.get(id))

@@ -79,16 +79,22 @@ const actions = [
 ];
 nx('run-many', '-t', ...actions, '--graph=' + graphFile);
 const { graph, tasks } = JSON.parse(readFileSync(graphFile));
-const coreNode = 'modeling-core-node';
-const metaNode = 'modeling-metamodel-node';
-const coreWasm = 'modeling-core-wasm';
-const coreWasmOwners = graph.nodes[coreWasm] ? [coreWasm] : [];
-const nodeOwners = [coreNode, metaNode].filter((name) => graph.nodes[name]);
+// The proof can also replay commits from before each adapter was registered.
+const nodeOwners = ['modeling-core-node', 'modeling-metamodel-node'].filter(
+  (name) => graph.nodes[name],
+);
+const wasmOwners = ['modeling-core-wasm', 'modeling-metamodel-wasm'].filter(
+  (name) => graph.nodes[name],
+);
+const adapters = [...nodeOwners, ...wasmOwners];
+const metamodelAdapters = adapters.filter((name) =>
+  name.startsWith('modeling-metamodel-'),
+);
 assert.deepEqual(
   checkCrateEdges(cwd, env, graph, join(evidence, 'cargo-metadata.json')),
   [
-    ...[...nodeOwners, ...coreWasmOwners].map((name) => name + ' -> ' + core),
-    ...(graph.nodes[metaNode] ? [metaNode + ' -> ' + meta] : []),
+    ...adapters.map((name) => name + ' -> ' + core),
+    ...metamodelAdapters.map((name) => name + ' -> ' + meta),
     meta + ' -> ' + core,
   ].sort(),
 );
@@ -139,11 +145,17 @@ const packaging =
 const coreConsumers = packaging ? ['modeling-core', 'modeling-metamodel'] : [];
 const metaConsumers = packaging ? ['modeling-metamodel'] : [];
 for (const [file, expected] of [
+  [coreFile, [core, meta, binding, ...coreConsumers, ...adapters]],
   [
-    coreFile,
-    [core, meta, binding, ...coreConsumers, ...nodeOwners, ...coreWasmOwners],
+    probeFile,
+    [
+      meta,
+      binding,
+      ...metaConsumers,
+      // Node receipts cover both crate trees. Only metamodel WASM depends on this crate.
+      ...adapters.filter((name) => name !== 'modeling-core-wasm'),
+    ],
   ],
-  [probeFile, [meta, binding, ...metaConsumers, ...nodeOwners]],
   ['README.md', []],
 ]) {
   git('checkout', '--quiet', '--detach', base);
