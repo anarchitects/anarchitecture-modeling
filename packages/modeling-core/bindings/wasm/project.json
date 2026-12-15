@@ -20,7 +20,7 @@
         "{workspaceRoot}/Cargo.lock",
         "{workspaceRoot}/.cargo/config.toml",
         "{workspaceRoot}/rust-toolchain.toml",
-        "{workspaceRoot}/crates/modeling-core/src/**/*",
+        "^semanticRustSources",
         "{workspaceRoot}/bindings/cargo-workspace.mjs",
         "{workspaceRoot}/bindings/portable/core/**/*",
         "{workspaceRoot}/bindings/portable/js/core/**/*",
