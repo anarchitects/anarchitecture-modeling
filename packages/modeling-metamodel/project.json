@@ -116,7 +116,10 @@
       "inputs": [
         "bindingAssembly",
         "{workspaceRoot}/packages/modeling-metamodel/bindings/wasm/**/*",
-        "{workspaceRoot}/bindings/node/metamodel/**/*",
+        {
+          "input": "nodeAdapterFiles",
+          "projects": ["modeling-metamodel-node"]
+        },
         "{workspaceRoot}/bindings/portable/js/metamodel/**/*",
         {
           "input": "semanticRustSources",
