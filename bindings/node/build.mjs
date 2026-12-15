@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path';
 import {
   bindingWorkspace,
   productManifestsByName,
-  semanticCrateRoots,
+  nodeSourceRoots,
 } from '../cargo-workspace.mjs';
 import { hostTarget } from './loader.mjs';
 
@@ -56,9 +56,7 @@ const inputs = [
   'rust-toolchain.toml',
   'bindings/cargo-workspace.mjs',
   ...Object.values(manifests),
-  ...semanticCrateRoots(manifests).flatMap(sourceFiles),
-  ...sourceFiles('bindings/node'),
-  ...sourceFiles('bindings/portable'),
+  ...nodeSourceRoots(manifests).flatMap(sourceFiles),
 ].sort();
 const sourceHash = createHash('sha256');
 for (const file of new Set(inputs))
@@ -105,7 +103,7 @@ const build = {
 };
 for (const name of capabilities) {
   const stem = `modeling-${name}`;
-  const memberManifest = `bindings/node/${name}/Cargo.toml`;
+  const memberManifest = manifests[stem + '-node'];
   const { lock } = bindingWorkspace(memberManifest);
   execFileSync(
     'cargo',

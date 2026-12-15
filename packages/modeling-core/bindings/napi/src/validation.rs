@@ -1,6 +1,6 @@
 use napi_derive::napi;
 use serde_json::Value;
-#[path = "../../../portable/core/validation.rs"]
+#[path = "../../../../../bindings/portable/core/validation.rs"]
 mod shared;
 #[napi]
 pub fn validate_model_structure(model: Value) -> napi::Result<Value> {

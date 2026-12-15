@@ -36,9 +36,14 @@ export function productManifestsByName() {
   );
 }
 
-// Both Node addons use one source fingerprint covering both semantic crates.
-export function semanticCrateRoots(manifests) {
-  return ['modeling-core', 'modeling-metamodel'].map((name) =>
-    dirname(manifests[name]),
-  );
+// Both Node receipts fingerprint the semantic crates, both addons and shared glue.
+export function nodeSourceRoots(manifests) {
+  return [
+    dirname(manifests['modeling-core']),
+    dirname(manifests['modeling-metamodel']),
+    dirname(manifests['modeling-core-node']),
+    dirname(manifests['modeling-metamodel-node']),
+    'bindings/node',
+    'bindings/portable',
+  ];
 }
