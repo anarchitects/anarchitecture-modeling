@@ -10,8 +10,11 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { bindingWorkspace, productManifests } from '../cargo-workspace.mjs';
+import { dirname, join, resolve } from 'node:path';
+import {
+  bindingWorkspace,
+  productManifestsByName,
+} from '../cargo-workspace.mjs';
 import { pathToFileURL } from 'node:url';
 
 const capability = process.argv[2];
@@ -110,17 +113,19 @@ try {
       return f.isDirectory() ? sources(path) : [path];
     });
   }
+  const manifests = productManifestsByName();
+  const semanticSources = (name) =>
+    sources(join(dirname(manifests[name]), 'src'));
   const inputs = [
     '.cargo/config.toml',
     'Cargo.toml',
     'Cargo.lock',
     'rust-toolchain.toml',
-    ...sources('crates/modeling-core/src'),
-    'crates/modeling-core/Cargo.toml',
+    ...semanticSources('modeling-core'),
     ...sources('bindings/portable/core'),
     ...sources(shared),
     ...sources(adapter),
-    ...productManifests(),
+    ...Object.values(manifests),
     workspace.manifest,
     workspace.lock,
     'bindings/cargo-workspace.mjs',
@@ -130,8 +135,7 @@ try {
     'bindings/wasm/transport.mjs',
     ...(capability === 'metamodel'
       ? [
-          'crates/modeling-metamodel/Cargo.toml',
-          ...sources('crates/modeling-metamodel/src'),
+          ...semanticSources('modeling-metamodel'),
           ...sources('bindings/portable/metamodel'),
           'bindings/portable/equality.rs',
         ]

@@ -71,9 +71,11 @@
     ],
     "productManifests": [
       "{workspaceRoot}/crates/*/Cargo.toml",
+      "{workspaceRoot}/packages/*/rust/Cargo.toml",
       "{workspaceRoot}/bindings/node/*/Cargo.toml",
       "{workspaceRoot}/packages/*/bindings/wasm/Cargo.toml"
     ],
+    "semanticRustSources": ["{projectRoot}/src/**/*"],
     "cargoSources": [
       "productManifests",
       "{projectRoot}/**/*",

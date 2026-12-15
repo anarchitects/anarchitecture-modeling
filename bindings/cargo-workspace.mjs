@@ -20,7 +20,7 @@ export function bindingWorkspace(memberManifest) {
 }
 
 // Cargo reads every member manifest when resolving the shared product lock.
-export function productManifests() {
+export function productManifestsByName() {
   const metadata = JSON.parse(
     execFileSync(
       'cargo',
@@ -28,7 +28,14 @@ export function productManifests() {
       { encoding: 'utf8' },
     ),
   );
-  return metadata.packages.map((pkg) =>
-    relative(metadata.workspace_root, pkg.manifest_path),
+  return Object.fromEntries(
+    metadata.packages.map((pkg) => [
+      pkg.name,
+      relative(metadata.workspace_root, pkg.manifest_path),
+    ]),
   );
+}
+
+export function productManifests() {
+  return Object.values(productManifestsByName());
 }
