@@ -123,7 +123,7 @@
         "{workspaceRoot}/bindings/portable/js/metamodel/**/*",
         {
           "input": "semanticRustSources",
-          "projects": ["rust-modeling-metamodel"]
+          "projects": ["modeling-metamodel-rust"]
         },
         "{workspaceRoot}/bindings/portable/metamodel/**/*",
         "{workspaceRoot}/bindings/portable/equality.rs"
@@ -141,5 +141,5 @@
       ]
     }
   },
-  "implicitDependencies": ["rust-modeling-metamodel"]
+  "implicitDependencies": ["modeling-metamodel-rust"]
 }

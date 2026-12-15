@@ -64,7 +64,7 @@ test('commit types, exact graph scopes and package lifecycle are enforced', () =
 
 test('nested semantic and adapter files have one exact lifecycle owner', () => {
   const parent = 'packages/' + core;
-  const rust = 'rust-modeling-core';
+  const rust = 'modeling-core-rust';
   const napi = 'modeling-core-node';
   const nodes = {
     ...graph.nodes,

@@ -14,6 +14,10 @@ A change to the metamodel can currently touch its npm project, a semantic crate 
 4. Keep cross-host projections under `bindings/portable/` and common host loaders, transport and build drivers under `bindings/node/` and `bindings/wasm/`. Node, WASM and the conformance harness compile or stage the same source. They must declare the files they actually consume as inputs. This avoids copying projections between adapters or importing them from a semantic crate. The migration map assigns ownership and lists the relevant cross-capability reads.
 5. Keep metamodel’s dependency on core. Semantic core has no library dependencies at this baseline. Semantic metamodel’s only library dependency is core. Host libraries may appear in the product workspace lock. Check the resolved dependency closure and independently packaged crate manifests to prove native consumer independence. A locked checkout build can require a populated Cargo registry cache even when only default members are selected. Preserve a clean offline consumer proof from the two staged archives.
 
+## Amendment accepted 15 December 2026
+
+Before the first Cargo release, Johan approved renaming the semantic Nx projects from `rust-modeling-core` and `rust-modeling-metamodel` to `modeling-core-rust` and `modeling-metamodel-rust`. This amends the name-retention part of decision 3. Each capability now groups its npm root and its `-rust`, `-node` and `-wasm` projects by name. Cargo package names remain `modeling-core` and `modeling-metamodel`. Future semantic release tags use the new Nx project names. Historical commit scopes and evidence use the names in effect at their recorded revisions.
+
 ## Alternatives considered
 
 | Alternative                                                        | Trade-off                                                                                                                                                                        |

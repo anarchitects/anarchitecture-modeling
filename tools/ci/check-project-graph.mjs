@@ -13,45 +13,45 @@ export const packages = {
 const cargoTargets = ['cargo-build', 'cargo-build-release', 'cargo-test'];
 const projects = {
   ...packages,
-  'rust-modeling-core': {
+  'modeling-core-rust': {
     root: 'packages/modeling-core/rust',
     type: 'core',
     targets: cargoTargets,
   },
-  'rust-modeling-metamodel': {
+  'modeling-metamodel-rust': {
     root: 'packages/modeling-metamodel/rust',
     type: 'metamodel',
-    dependencies: ['rust-modeling-core'],
+    dependencies: ['modeling-core-rust'],
     targets: cargoTargets,
   },
   'modeling-core-node': {
     root: 'packages/modeling-core/bindings/napi',
     type: 'node-binding',
-    dependencies: ['rust-modeling-core'],
+    dependencies: ['modeling-core-rust'],
     targets: ['node-build'],
   },
   'modeling-metamodel-node': {
     root: 'packages/modeling-metamodel/bindings/napi',
     type: 'node-binding',
-    dependencies: ['rust-modeling-core', 'rust-modeling-metamodel'],
+    dependencies: ['modeling-core-rust', 'modeling-metamodel-rust'],
     targets: ['node-build'],
   },
   'modeling-core-wasm': {
     root: 'packages/modeling-core/bindings/wasm',
     type: 'wasm-binding',
-    dependencies: ['rust-modeling-core'],
+    dependencies: ['modeling-core-rust'],
     targets: ['wasm-build'],
   },
   'modeling-metamodel-wasm': {
     root: 'packages/modeling-metamodel/bindings/wasm',
     type: 'wasm-binding',
-    dependencies: ['rust-modeling-core', 'rust-modeling-metamodel'],
+    dependencies: ['modeling-core-rust', 'modeling-metamodel-rust'],
     targets: ['wasm-build'],
   },
   'node-binding-reference': {
     root: 'fixtures/node-binding-reference',
     type: 'binding-fixture',
-    dependencies: ['rust-modeling-metamodel', 'modeling-metamodel'],
+    dependencies: ['modeling-metamodel-rust', 'modeling-metamodel'],
     targets: ['binding-check'],
   },
 };
@@ -109,7 +109,7 @@ export function checkProjectGraph(graph) {
     }
     const required = [...(expected.dependencies ?? [])];
     if (Object.hasOwn(packages, name) && data.targets?.['binding-candidate'])
-      required.push('rust-' + name);
+      required.push(name + '-rust');
     const actual = (graph.dependencies[name] ?? []).map((edge) => edge.target);
     for (const target of required) {
       if (!graph.nodes[target] || !actual.includes(target))

@@ -32,7 +32,7 @@ mkdir -p "$out"
 gh run download "$run" --name npm-binding-candidates --dir "$pair"
 gh run download "$run" --name npm-binding-receipt-linux-x64-gnu --dir "$out/linux"
 gh run download "$run" --name npm-binding-receipt-linux-x64-musl --dir "$out/linux"
-NX_NO_CLOUD=true yarn nx run rust-modeling-metamodel:cargo-package-candidates --revision="$revision" --rust-bin=/opt/homebrew/opt/rust/bin
+NX_NO_CLOUD=true yarn nx run modeling-metamodel-rust:cargo-package-candidates --revision="$revision" --rust-bin=/opt/homebrew/opt/rust/bin
 export MODELING_PARITY_PIN="$out/candidate.json"
 node tools/binding-parity/pin-candidate.mjs "$revision" "$pair" "$MODELING_PARITY_PIN" "dist/crate-candidates/$revision/evidence.json"
 python3 -B tools/proofs/native-consumer/archives.py --binding-pair "$pair" --pin "$MODELING_PARITY_PIN" --report "$out/native.json"

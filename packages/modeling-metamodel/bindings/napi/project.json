@@ -8,7 +8,7 @@
     "language:rust",
     "lifecycle:unreleased"
   ],
-  "implicitDependencies": ["rust-modeling-core", "rust-modeling-metamodel"],
+  "implicitDependencies": ["modeling-core-rust", "modeling-metamodel-rust"],
   "targets": {
     "node-build": {
       "command": "node bindings/node/build.mjs metamodel",

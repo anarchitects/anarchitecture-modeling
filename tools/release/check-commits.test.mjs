@@ -4,12 +4,13 @@ import { execFileSync } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { checkCommitRange } from './check-commits.mjs';
 
 test('commit and squash checks follow owners across nested project moves and deletions', (t) => {
@@ -90,5 +91,91 @@ test('commit and squash checks follow owners across nested project moves and del
   assert.throws(
     () => check(retire, wrongScope, init),
     /Scope must be an exact Nx project name/,
+  );
+});
+
+test('the atomic semantic rename permits only the approved project declaration substitutions', (t) => {
+  const checkout = process.cwd();
+  const cwd = mkdtempSync(join(tmpdir(), 'semantic-rename-'));
+  t.after(() => {
+    process.chdir(checkout);
+    rmSync(cwd, { recursive: true, force: true });
+  });
+  process.chdir(cwd);
+  const git = (...args) =>
+    execFileSync('git', args, { encoding: 'utf8' }).trim();
+  const title = 'chore: rename the semantic Nx projects';
+  const commit = (title) => {
+    git('add', '.');
+    git('commit', '--quiet', '-m', title);
+    return git('rev-parse', 'HEAD');
+  };
+  git('init', '--quiet');
+  git('config', 'user.name', 'Policy fixture');
+  git('config', 'user.email', 'fixture@example.invalid');
+  git('config', 'commit.gpgsign', 'false');
+  const declarations = [];
+  function project(root, name, dependency) {
+    mkdirSync(root, { recursive: true });
+    const file = root + '/project.json';
+    writeFileSync(
+      file,
+      JSON.stringify({ name, implicitDependencies: [dependency] }),
+    );
+    declarations.push(file);
+  }
+  for (const capability of ['modeling-core', 'modeling-metamodel']) {
+    const rust = 'rust-' + capability;
+    const root = 'packages/' + capability;
+    project(root, capability, rust);
+    project(root + '/rust', rust, 'rust-modeling-core');
+    for (const [host, suffix] of [
+      ['napi', 'node'],
+      ['wasm', 'wasm'],
+    ])
+      project(root + '/bindings/' + host, capability + '-' + suffix, rust);
+  }
+  project(
+    'fixtures/node-binding-reference',
+    'node-binding-reference',
+    'rust-modeling-metamodel',
+  );
+  const base = commit('chore: fixture baseline');
+  const nodes = {};
+  for (const file of declarations) {
+    const text = readFileSync(file, 'utf8').replace(
+      /rust-(modeling-core|modeling-metamodel)/g,
+      '$1-rust',
+    );
+    writeFileSync(file, text);
+    nodes[JSON.parse(text).name] = { data: { root: dirname(file) } };
+  }
+  const rename = commit(title);
+  const verify = (head, squash = title) =>
+    checkCommitRange({
+      graph: { nodes },
+      types: { chore: {}, init: {}, fix: {} },
+      base,
+      head,
+      pullRequest: { title: squash },
+    });
+  assert.equal(verify(rename), 1);
+  assert.throws(
+    () => verify(rename, 'fix: rename projects'),
+    /Unreleased package changes/,
+  );
+  const file = 'packages/modeling-core/rust/project.json';
+  writeFileSync(file, readFileSync(file, 'utf8') + '\n');
+  const altered = commit('init(modeling-core-rust): change declaration');
+  assert.throws(
+    () => verify(altered),
+    /Proposed squash message: Unreleased package changes/,
+  );
+  git('checkout', '--quiet', '--detach', rename);
+  writeFileSync('packages/modeling-core/rust/lib.rs', 'extra');
+  const mixed = commit('init(modeling-core-rust): edit runtime');
+  assert.throws(
+    () => verify(mixed),
+    /Proposed squash message: Unreleased package changes/,
   );
 });
