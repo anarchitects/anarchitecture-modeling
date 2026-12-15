@@ -50,7 +50,25 @@ for (const name of ['modeling-core', 'modeling-metamodel']) {
     assert.match(payloads[lane], /^[0-9a-f]{64}$/);
   }
   packages[name] = { npm, payloads };
+  if (receipt.semanticCrates) {
+    packages[name].npmVersion = receipt.artifact.manifest.version;
+    packages[name].semanticCrates = receipt.semanticCrates;
+  }
   if (cargo) {
+    // Historical 0.0.0 rehearsal receipts predate embedded-version records.
+    const crates = name === 'modeling-core' ? [name] : ['modeling-core', name];
+    const expected = Object.fromEntries(
+      crates.map((crate) => [crate, cargo.packages[crate].version]),
+    );
+    if (
+      receipt.semanticCrates !== undefined ||
+      Object.values(expected).some((v) => v !== '0.0.0')
+    )
+      assert.deepEqual(
+        receipt.semanticCrates,
+        expected,
+        'Embedded semantic crate versions for ' + name,
+      );
     packages[name].cargoVersion = cargo.packages[name].version;
     packages[name].cargo = cargo.packages[name].sha256;
   }

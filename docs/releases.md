@@ -224,3 +224,5 @@ authority.
 The [Rust distribution feasibility decision](proofs/rust-distribution-feasibility.md) records the original feasibility work. Use the [verified post-move matrix](proofs/capability-first-migration.md#post-move-candidate-verification-183) for the candidate inputs to production preparation.
 
 The [binding release and recovery rehearsal](proofs/binding-release-rehearsal.md#post-move-rehearsal-184) records the npm version preview, all four candidate identities, partial-publication recovery and the prerequisites for publishing the combined artifacts.
+
+Use the [Cargo release operator guide](cargo-release.md) for the two semantic crates, their independent Nx version histories and the verified preview/apply procedure.

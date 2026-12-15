@@ -86,6 +86,9 @@ def stage_manifests(source, revision, versions, roots):
         staged = original.replace(old, new)
         if directory == pin_root:
             old = f'{CORE} = {{ path = "{core_path}" }}'
+            if "version" in dependency:
+                same("source core requirement", dependency["version"], "=" + versions[CORE])
+                old = f'{CORE} = {{ path = "{core_path}", version = "={versions[CORE]}" }}'
             same("local core requirement count", staged.count(old), 1)
             staged = staged.replace(
                 old,

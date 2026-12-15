@@ -292,7 +292,22 @@ try {
       'tools/boundaries/runtime-baseline.json',
       'yarn.lock',
     ];
+    const { packages } = JSON.parse(
+      execFileSync('cargo', [
+        'metadata',
+        '--no-deps',
+        '--frozen',
+        '--format-version',
+        '1',
+      ]),
+    );
+    const semanticCrates = Object.fromEntries(
+      (name === 'modeling-core' ? [name] : ['modeling-core', name]).map(
+        (crate) => [crate, packages.find((pkg) => pkg.name === crate).version],
+      ),
+    );
     const receipt = {
+      semanticCrates,
       source: sourceRevision,
       assemblyInputs: Object.fromEntries(
         assemblyInputs.map((path) => [path, digest(readFileSync(path))]),
