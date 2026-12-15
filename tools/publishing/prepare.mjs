@@ -18,6 +18,8 @@ import {
   checkManifest,
   inspectLayer,
 } from '../boundaries/policy.mjs';
+import { copyBindingPreview } from './binding-preview.mjs';
+import { checkWorkspaceRuntime } from '../packaging/workspace-runtime.mjs';
 import { documentationFiles } from './documentation.mjs';
 import { assertSourceVersions } from '../release/versioning.mjs';
 
@@ -49,29 +51,15 @@ export function stagePackage(
   const source = join(root, 'packages', name);
   mkdirSync(stage);
   checkManifest(manifest, name);
-  // Copy only the exact accepted runtime inventory; fail on extra outputs.
-  for (const [layer, suffix] of [
-    ['javascript', '.js'],
-    ['declaration', '.d.ts'],
-  ]) {
-    if (declarationsOnly && layer === 'javascript') continue;
-    inspectLayer(
-      join(source, 'dist'),
-      name,
-      layer,
-      baseline.packages[name][layer],
-    );
-    for (const file of filesWithoutLinks(join(source, 'dist')).filter((f) =>
-      f.endsWith(suffix),
-    )) {
-      const destination = join(
-        stage,
-        'dist',
-        relative(join(source, 'dist'), file),
-      );
-      mkdirSync(dirname(destination), { recursive: true });
-      cpSync(file, destination);
-    }
+  const dist = join(source, 'dist');
+  const declarations = baseline.packages[name].declaration;
+  inspectLayer(dist, name, 'declaration', declarations);
+  const files = Object.keys(declarations);
+  if (!declarationsOnly) files.push(...checkWorkspaceRuntime(dist, name));
+  for (const file of files) {
+    const destination = join(stage, 'dist', file);
+    mkdirSync(dirname(destination), { recursive: true });
+    cpSync(join(dist, file), destination);
   }
   const documentation = documentationFiles(
     name,
@@ -88,7 +76,7 @@ export function stagePackage(
   cpSync(join(root, config.license.noticeFile), join(stage, 'NOTICE'));
   const prepared = {
     ...manifest,
-    private: config.license.status !== 'accepted',
+    private: !declarationsOnly || config.license.status !== 'accepted',
     description,
     license: config.license.spdx,
     repository: {
@@ -99,7 +87,9 @@ export function stagePackage(
     homepage: documentation.homepage,
     bugs: { url: `https://github.com/${config.repository}/issues` },
     files: [
-      'dist/**/*.js',
+      ...(declarationsOnly
+        ? []
+        : ['dist/index.js', 'dist/native/*.mjs', 'dist/native/*.node']),
       'dist/**/*.d.ts',
       'README.md',
       'docs/**',
@@ -166,7 +156,11 @@ export function packStage(stage, output, prepared) {
   };
 }
 
-export function prepare(output, mode = 'next') {
+export function prepare(
+  output,
+  mode = 'next',
+  pair = 'dist/binding-candidates',
+) {
   output = resolve(output);
   assert.ok(
     !existsSync(output),
@@ -237,28 +231,39 @@ export function prepare(output, mode = 'next') {
       artifacts: {},
       supportArtifacts: {},
     };
+    assert.ok(
+      Object.values(projectsVersionData).some(
+        (data) => data.newVersion != null,
+      ),
+      'Nx proposed no release artifacts',
+    );
     for (const name of Object.keys(config.packages)) {
       const data = projectsVersionData[name];
       const version = data.newVersion ?? data.currentVersion;
-      const stage = join(temporary, name);
-      const prepared = stagePackage(
-        stage,
-        name,
-        manifests[name],
-        version,
-        coreVersion,
-        sourceSha,
-      );
-      // Unchanged companions are exercised by the independent consumer, but are
-      // never included in the publisher's release set or republished.
       const artifacts =
         data.newVersion === null ? report.supportArtifacts : report.artifacts;
-      artifacts[name] = packStage(stage, output, prepared);
+      if (mode === 'snapshot') {
+        const stage = join(temporary, name);
+        const prepared = stagePackage(
+          stage,
+          name,
+          manifests[name],
+          version,
+          coreVersion,
+          sourceSha,
+        );
+        artifacts[name] = packStage(stage, output, prepared);
+      } else {
+        artifacts[name] = copyBindingPreview(
+          pair,
+          output,
+          name,
+          version,
+          coreVersion,
+          sourceSha,
+        );
+      }
     }
-    assert.ok(
-      Object.keys(report.artifacts).length,
-      'Nx proposed no release artifacts',
-    );
     writeFileSync(
       join(output, 'candidate.json'),
       JSON.stringify(report, null, 2) + '\n',
@@ -273,7 +278,7 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  const result = prepare(process.argv[2], process.argv[3]);
+  const result = prepare(process.argv[2], process.argv[3], process.argv[4]);
   console.log(
     JSON.stringify(
       {

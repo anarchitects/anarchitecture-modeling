@@ -25,7 +25,11 @@
         "{workspaceRoot}/tools/packaging/**/*",
         "{workspaceRoot}/tools/boundaries/**/*",
         "{workspaceRoot}/tools/parity/**/*",
-        "{workspaceRoot}/docs/consumer/**/*"
+        "{workspaceRoot}/docs/consumer/**/*",
+        {
+          "dependentTasksOutputFiles": "**/*",
+          "transitive": false
+        }
       ]
     },
     "foundation-smoke": {
@@ -35,7 +39,15 @@
       },
       "dependsOn": ["build"],
       "cache": true,
-      "inputs": ["default", "^default", "{workspaceRoot}/tools/proofs/**/*"],
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/tools/proofs/**/*",
+        {
+          "dependentTasksOutputFiles": "**/*",
+          "transitive": false
+        }
+      ],
       "outputs": []
     },
     "package-check": {
@@ -139,6 +151,34 @@
           "target": "binding-candidate"
         }
       ]
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node tools/packaging/build-workspace-package.mjs modeling-metamodel",
+        "cwd": "."
+      },
+      "dependsOn": [
+        "^build",
+        {
+          "projects": ["modeling-metamodel-node"],
+          "target": "node-build"
+        }
+      ],
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/tools/boundaries/policy.mjs",
+        {
+          "dependentTasksOutputFiles": "**/*",
+          "transitive": false
+        }
+      ],
+      "outputs": ["{projectRoot}/dist"],
+      "cache": true
+    },
+    "typecheck": {
+      "dependsOn": ["build", "^typecheck"]
     }
   },
   "implicitDependencies": ["modeling-metamodel-rust"]

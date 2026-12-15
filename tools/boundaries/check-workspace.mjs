@@ -4,6 +4,7 @@ import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkWorkspaceRuntime } from '../packaging/workspace-runtime.mjs';
 import ts from 'typescript';
 import {
   packageNames,
@@ -13,6 +14,7 @@ import {
   checkHelper,
   checkManifest,
   inspectLayer,
+  filesWithoutLinks,
 } from './policy.mjs';
 
 const root = realpathSync(fileURLToPath(new URL('../../', import.meta.url)));
@@ -61,17 +63,19 @@ for (const name of packageNames) {
       'Core must resolve to this workspace, not a sibling checkout',
     );
   }
-  for (const layer of ['source', 'javascript', 'declaration']) {
-    const count = inspectLayer(
-      join(directory, layer === 'source' ? 'src' : 'dist'),
+  for (const file of filesWithoutLinks(join(directory, 'src')))
+    assert.ok(
+      file.endsWith('.d.ts') || file.endsWith('.spec.ts'),
+      'Unexpected implementation in declarations: ' + file,
+    );
+  for (const layer of ['src', 'dist'])
+    inspectLayer(
+      join(directory, layer),
       name,
-      layer,
-      baseline.packages[name][layer],
+      'declaration',
+      baseline.packages[name].declaration,
     );
-    console.log(
-      `${name}: ${count} ${layer} modules match approved provenance and import boundaries`,
-    );
-  }
+  checkWorkspaceRuntime(join(directory, 'dist'), name);
   const config = ts.getParsedCommandLineOfConfigFile(
     join(directory, 'tsconfig.lib.json'),
     {},
@@ -97,8 +101,8 @@ for (const name of packageNames) {
   );
   assert.equal(
     config.options.outDir,
-    join(directory, 'dist'),
-    'Runtime output must be local',
+    join(directory, 'out-tsc/declarations'),
+    'Typecheck output must be separate from the staged package',
   );
   assert.deepEqual(
     (config.projectReferences ?? []).map((reference) => reference.path),

@@ -110,7 +110,7 @@ export function checkImports(text, file, packageRoot, name, layer) {
 export function checkManifest(
   manifest,
   name,
-  { packed = false, coreVersion = '0.0.0' } = {},
+  { packed = false, coreVersion = '0.0.0', binding = false } = {},
 ) {
   assert.equal(manifest.name, `@anarchitects/${name}`);
   const expected = { tslib: '^2.3.0' };
@@ -132,16 +132,25 @@ export function checkManifest(
   ]) {
     assert.equal(manifest[key], undefined, `${name}: unreviewed ${key}`);
   }
+  const node = { types: './dist/index.d.ts', import: './native/index.mjs' };
+  const wasm = { types: './wasm/index.d.ts', import: './wasm/index.mjs' };
   assert.deepEqual(
     manifest.exports,
-    {
-      './package.json': './package.json',
-      '.': {
-        types: './dist/index.d.ts',
-        import: './dist/index.js',
-        default: './dist/index.js',
-      },
-    },
+    binding
+      ? {
+          './package.json': './package.json',
+          '.': { node, default: wasm },
+          './native': node,
+          './wasm': wasm,
+        }
+      : {
+          './package.json': './package.json',
+          '.': {
+            types: './dist/index.d.ts',
+            import: './dist/index.js',
+            default: './dist/index.js',
+          },
+        },
     `${name}: built public exports only`,
   );
 }

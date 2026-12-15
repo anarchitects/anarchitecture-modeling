@@ -6,7 +6,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  readdirSync,
   realpathSync,
   rmSync,
   writeFileSync,
@@ -14,6 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkWorkspaceRuntime } from './workspace-runtime.mjs';
 import ts from 'typescript';
 import {
   checkHelper,
@@ -39,16 +39,6 @@ const run = (command, args, cwd = root) =>
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
   });
-const runtimeSources = (directory) =>
-  readdirSync(directory, { recursive: true })
-    .filter(
-      (file) =>
-        file.endsWith('.ts') &&
-        !file.endsWith('.spec.ts') &&
-        !file.endsWith('.test.ts'),
-    )
-    .map((file) => file.replaceAll('\\', '/'))
-    .sort();
 
 try {
   const versions = Object.fromEntries(
@@ -74,16 +64,16 @@ try {
       .sort();
     // Exact allowlist: compiled runtime only; neither broad dist globs nor stale
     // compiler outputs may smuggle tests, maps, source or tooling into a package.
-    const sources = runtimeSources(join(packageRoot, 'src'));
+    const declarations = Object.keys(
+      boundaryBaseline.packages[name].declaration,
+    );
+    const runtime = checkWorkspaceRuntime(join(packageRoot, 'dist'), name);
     const changelog = join(packageRoot, 'CHANGELOG.md');
     const expected = [
       'package/README.md',
       'package/package.json',
       ...(existsSync(changelog) ? ['package/CHANGELOG.md'] : []),
-      ...sources.flatMap((file) => [
-        `package/dist/${file.replace(/\.ts$/, '.js')}`,
-        `package/dist/${file.replace(/\.ts$/, '.d.ts')}`,
-      ]),
+      ...[...declarations, ...runtime].map((file) => 'package/dist/' + file),
     ].sort();
     assert.deepEqual(entries, expected, `${name}: packed file inventory`);
     const destination = join(temporary, 'node_modules', '@anarchitects', name);
@@ -100,13 +90,13 @@ try {
       packed: true,
       coreVersion: versions['modeling-core'],
     });
-    for (const layer of ['javascript', 'declaration'])
-      inspectLayer(
-        join(destination, 'dist'),
-        name,
-        layer,
-        boundaryBaseline.packages[name][layer],
-      );
+    inspectLayer(
+      join(destination, 'dist'),
+      name,
+      'declaration',
+      boundaryBaseline.packages[name].declaration,
+    );
+    checkWorkspaceRuntime(join(destination, 'dist'), name);
     assert.equal(manifest.name, `@anarchitects/${name}`);
     assert.equal(manifest.version, versions[name]);
     assert.equal(
@@ -140,8 +130,8 @@ try {
             tslib: '^2.3.0',
           },
     );
-    for (const file of entries.filter((file) =>
-      file.startsWith('package/dist/'),
+    for (const file of entries.filter(
+      (file) => file.startsWith('package/dist/') && !file.endsWith('.node'),
     )) {
       const text = readFileSync(
         join(destination, file.slice('package/'.length)),
@@ -153,7 +143,7 @@ try {
       );
     }
     console.log(
-      `${name}: ${entries.length} packed files; ${sources.length} JS + ${sources.length} declarations; metadata/allowlist passed`,
+      `${name}: ${entries.length} packed files; ${runtime.length} runtime files + ${declarations.length} declarations; metadata/allowlist passed`,
     );
   }
 

@@ -19,6 +19,8 @@
   },
   "files": [
     "dist/**/*.js",
+    "dist/native/*.mjs",
+    "dist/native/*.node",
     "dist/**/*.d.ts",
     "README.md"
   ],

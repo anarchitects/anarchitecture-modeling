@@ -15,7 +15,7 @@ licensed specifications, credentials or customer data into contributions.
 ## Development prerequisites and verification
 
 Use Node 24, Yarn 4.18.1 from `packageManager`, and installed Nx 24.1.1 tooling.
-Enable Corepack where necessary, then install without changing the lockfile:
+Workspace builds and tests also require Rust 1.100.1 and a native linker on a supported Node host (Apple Silicon macOS or Linux x64 glibc/musl). Enable Corepack where necessary, then install without changing the lockfile:
 
 ```sh
 corepack enable
@@ -30,7 +30,7 @@ build, test, lint and typecheck targets. Verify both with:
 yarn nx run-many -t build test lint typecheck --projects=modeling-core,modeling-metamodel
 ```
 
-The nine-project graph includes those two npm roots, two semantic crates, four private adapters and the reference fixture. Edit TypeScript in `packages/<cap>/src`, Rust in `packages/<cap>/rust` and adapters in `packages/<cap>/bindings/{napi,wasm}`. Shared projections and host drivers live under `bindings/`. With Rust 1.100.1, run `cargo test --frozen` at the root for both semantic crates. For a combined npm candidate, build each platform's Node addons before assembly. The [maintainer map](docs/proofs/binding-readiness.md#maintainer-map-for-160) links the build order, archive commands and host proofs.
+The nine-project graph includes those two npm roots, two semantic crates, four private adapters and the reference fixture. Maintain public declarations and regression specs in `packages/<cap>/src`, semantic behavior in `packages/<cap>/rust` and adapters in `packages/<cap>/bindings/{napi,wasm}`. Shared projections and host drivers live under `bindings/`. With Rust 1.100.1, run `cargo test --frozen` at the root for both semantic crates. For a combined npm candidate, build each platform's Node addons before assembly. The [maintainer map](docs/proofs/binding-readiness.md#maintainer-map-for-160) links the build order, archive commands and host proofs.
 
 Inspect `yarn nx show project <exact-project-name> --json`
 and run actual targets with `yarn nx run <exact-project-name>:<target>`.

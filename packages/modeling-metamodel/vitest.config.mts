@@ -1,6 +1,9 @@
 import { defineConfig } from 'vitest/config';
 
+import { builtSpecEntry } from '../../tools/packaging/spec-entry.mjs';
+
 export default defineConfig(() => ({
+  plugins: [builtSpecEntry(import.meta.dirname)],
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/packages/modeling-metamodel',
   test: {

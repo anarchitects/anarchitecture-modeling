@@ -91,8 +91,17 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  binding-preview:
+    if: inputs.operation == 'preview'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/node-bindings.yml
+
   prepare:
-    if: inputs.operation != 'production'
+    needs: binding-preview
+    if: >-
+      ${{ !cancelled() && inputs.operation != 'production' &&
+      (inputs.operation != 'preview' || needs.binding-preview.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -112,9 +121,12 @@ jobs:
       - run: corepack enable
       - uses: actions/setup-node@v6
         with:
-          node-version: 24
+          node-version: 24.24.0
           cache: yarn
       - run: npm install --global npm@11.19.1 --ignore-scripts
+      - name: Install the pinned Rust compiler for workspace Node builds
+        if: inputs.operation == 'preview'
+        run: rustup toolchain install 1.100.1 --profile minimal
       - run: yarn install --immutable
       - name: Read activation policy
         id: policy
@@ -124,6 +136,11 @@ jobs:
         run: |
           echo 'Publication is disabled pending issue 23 activation.' >&2
           exit 1
+      - uses: actions/download-artifact@v8
+        if: inputs.operation == 'preview'
+        with:
+          name: npm-binding-candidates
+          path: dist/binding-candidates
       - name: Validate candidate sources and built outputs
         if: inputs.operation == 'preview'
         run: |

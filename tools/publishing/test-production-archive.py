@@ -87,6 +87,14 @@ source="registry+https://github.com/rust-lang/crates.io-index"
         manifest = {"name": "@anarchitects/" + self.name, "version": "0.0.5", "private": False,
                     "license": "Apache-2.0", "dependencies": {"@anarchitects/modeling-core": "0.0.5", "tslib": "^2.3.0"},
                     "publishConfig": {"registry": reader.REGISTRY, "access": "public", "provenance": True}}
+        native = {"types": "./dist/index.d.ts", "import": "./native/index.mjs"}
+        wasm = {"types": "./wasm/index.d.ts", "import": "./wasm/index.mjs"}
+        manifest.update(main=native["import"], module=native["import"], browser=wasm["import"],
+                        exports={"./package.json": "./package.json", ".": {"node": native, "default": wasm},
+                                 "./native": native, "./wasm": wasm})
+        for route in (native, wasm):
+            for entrypoint in route.values():
+                self.members[entrypoint[2:]] = "fixture"
         paths = ["wasm/backend_bg.wasm"] + [
             f"native/{self.name}-{p}.node" for p in ("darwin-arm64", "linux-x64-gnu", "linux-x64-musl")
         ]
@@ -102,6 +110,10 @@ source="registry+https://github.com/rust-lang/crates.io-index"
         self.assertEqual(reader.inspect(path, entry, core), manifest)
         entry["payloads"][paths[0]] = "a" * 64
         with self.assertRaisesRegex(ValueError, "binding payload digest"):
+            reader.inspect(path, entry, core)
+        self.members["dist/index.js"] = "retired runtime"
+        pack(path, "package", self.members)
+        with self.assertRaisesRegex(ValueError, "expected declarations"):
             reader.inspect(path, entry, core)
         self.members[".npmrc"] = "fixture"
         pack(path, "package", self.members)
