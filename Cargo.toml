@@ -4,7 +4,7 @@ members = [
   "packages/modeling-core/rust",
   "packages/modeling-metamodel/rust",
   "packages/modeling-core/bindings/napi",
-  "bindings/node/metamodel",
+  "packages/modeling-metamodel/bindings/napi",
   "packages/modeling-core/bindings/wasm",
   "packages/modeling-metamodel/bindings/wasm",
 ]

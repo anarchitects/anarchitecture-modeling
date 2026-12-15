@@ -1,7 +1,7 @@
 use napi::{Result, bindgen_prelude::Utf16String};
 use napi_derive::napi;
 use serde_json::Value;
-#[path = "../../../portable/metamodel/helpers.rs"]
+#[path = "../../../../../bindings/portable/metamodel/helpers.rs"]
 pub(super) mod shared;
 #[napi]
 pub fn generated_member_identity(
