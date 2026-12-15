@@ -6,4 +6,4 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-modeling-core = { path = "../modeling-core" }
+modeling-core.workspace = true
