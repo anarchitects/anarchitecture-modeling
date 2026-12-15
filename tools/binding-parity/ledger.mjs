@@ -121,6 +121,12 @@ for (const file of files) {
   assert.ok(r.offline && r.ignoreScripts && r.lockedReinstall);
   const expectedHarness = [
     'tools/conformance/typescript.mjs',
+    ...(r.fixtureReference
+      ? [
+          'tools/conformance/published-reference.mjs',
+          'tools/binding-candidates/root-rollback.mjs',
+        ]
+      : []),
     'tools/binding-candidates/consumer.mjs',
     'tools/binding-candidates/installed.mjs',
     'tools/binding-parity/installed.mjs',

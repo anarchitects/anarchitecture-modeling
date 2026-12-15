@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { verifyPublishedLock } from '../conformance/published-reference.mjs';
 import manifest from '../../fixtures/conformance/v1/manifest.json' with { type: 'json' };
 
 // Establish the published installation before upgrading the same consumer.
@@ -36,12 +37,13 @@ export function savePublishedReader({
   const lock = join(app, 'package-lock.json');
   const savedManifest = readFileSync(pkg);
   const savedLock = readFileSync(lock);
-  const { packages } = JSON.parse(savedLock);
-  for (const [name, { version, integrity }] of Object.entries(readers)) {
-    const entry = packages['node_modules/' + name];
-    assert.equal(entry.version, version);
-    assert.equal(entry.integrity, integrity);
-  }
+  verifyPublishedLock(savedLock);
+  // Keep the accepted reader installed while the consumer upgrades in place.
+  const reference = join(scratch, 'reference');
+  mkdirSync(reference);
+  writeFileSync(join(reference, 'package.json'), savedManifest);
+  writeFileSync(join(reference, 'package-lock.json'), savedLock);
+  node([npm, 'ci', '--offline', '--ignore-scripts'], reference);
   node([
     npm,
     'uninstall',
@@ -50,7 +52,7 @@ export function savePublishedReader({
     ...Object.keys(readers),
   ]);
 
-  return (result) => {
+  function restore(result) {
     const producers = { [result.lane]: result.parity.envelopes };
     if (result.browser) producers.safari = result.browser.parity.envelopes;
     for (const [producer, envelopes] of Object.entries(producers))
@@ -74,5 +76,6 @@ export function savePublishedReader({
         node(['restored-reader.mjs', ...Object.keys(producers)]),
       ),
     };
-  };
+  }
+  return { reference, restore };
 }

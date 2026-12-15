@@ -173,12 +173,15 @@ try {
     new URL('./installed.mjs', import.meta.url),
     join(app, 'proof.mjs'),
   );
-  const restoreReader =
-    rollbackReaders &&
+  const hardCut = Object.values(receipts).every(
+    (r) => r.artifact.manifest.exports['.'].node,
+  );
+  const baseline =
+    (rollbackReaders || (hardCut && (parity || safari))) &&
     savePublishedReader({
       app,
       scratch,
-      directory: rollbackReaders,
+      directory: rollbackReaders ?? 'dist/binding-parity/readers',
       tslib: inputs.tslib,
       install,
       node,
@@ -223,9 +226,6 @@ try {
       `const init${i}:Promise<void> = wasm${i}.init();`,
     ];
   });
-  const hardCut = Object.values(receipts).every(
-    (r) => r.artifact.manifest.exports['.'].node,
-  );
 
   for (const [module, resolution] of [
     ['Node16', 'Node16'],
@@ -281,7 +281,15 @@ try {
   };
   const matrix = parity && (await import('../binding-parity/check.mjs'));
   if (matrix)
-    await matrix.collect({ result, app, receipts, parity, node, safari });
+    await matrix.collect({
+      result,
+      app,
+      receipts,
+      parity,
+      node,
+      safari,
+      reference: baseline?.reference,
+    });
   if (safari) {
     assert.equal(lane, 'darwin-arm64');
     const browserReport = join(scratch, 'safari.json');
@@ -291,6 +299,9 @@ try {
         'bindings/wasm/browser-check.mjs',
         '--installed',
         app,
+        ...(baseline
+          ? ['--reference', 'registry', '--root', baseline.reference]
+          : []),
         '--report',
         browserReport,
         ...(parity ? ['--parity', join(app, 'oracle.json')] : []),
@@ -322,7 +333,7 @@ try {
     assert.equal(result.publicExamples.source, result.source);
     assert.deepEqual(result.publicExamples.archives, result.archives);
   }
-  if (restoreReader) result.rootRollback = restoreReader(result);
+  if (rollbackReaders) result.rootRollback = baseline.restore(result);
   write(output, result);
   if (matrix) matrix.checkReport(result, parity, record);
   else console.log(JSON.stringify(result, null, 2));

@@ -1,19 +1,29 @@
 // Run the same consumer calls against the addon and a selected ESM package pair.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
-import { resolve } from 'node:path';
-import { fixtureInputs } from '../../tools/conformance/typescript.mjs';
+import { readFileSync, realpathSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+import { publishedReference } from '../../tools/conformance/published-reference.mjs';
+import {
+  fixtureInputs,
+  referenceEntries,
+} from '../../tools/conformance/typescript.mjs';
 import * as core from '../../dist/node-bindings/modeling-core/index.mjs';
 import * as meta from '../../dist/node-bindings/modeling-metamodel/index.mjs';
 
-const root = process.argv[2] ?? 'packages';
-const entry = (name) =>
-  import(pathToFileURL(resolve(root, 'modeling-' + name, 'dist/index.js')));
-const [refCore, refMeta] = await Promise.all([
-  entry('core'),
-  entry('metamodel'),
-]);
+using published = process.argv[2] ? null : publishedReference();
+const directory = process.argv[2] && realpathSync(process.argv[2]);
+const kind =
+  directory && basename(directory) === 'packages' ? 'source' : 'registry';
+const root =
+  published?.root ?? resolve(directory, kind === 'source' ? '..' : '../..');
+if (directory)
+  assert.equal(
+    directory,
+    kind === 'source'
+      ? join(root, 'packages')
+      : join(root, 'node_modules/@anarchitects'),
+  );
+const { core: refCore, meta: refMeta } = await referenceEntries(kind, root);
 for (const [actual, reference] of [
   [core, refCore],
   [meta, refMeta],
