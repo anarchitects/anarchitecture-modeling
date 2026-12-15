@@ -1,9 +1,17 @@
-## 0.0.5 (2026-12-15)
+## 0.1.0 (2026-12-15)
+
+### Breaking changes
+
+The existing package root now uses Rust. On Node 24, it loads the prebuilt Node-API addon synchronously on Apple Silicon macOS and Linux x64 (glibc or musl). In browsers, serve the WASM assets and await `init()` before calling modeling operations. Unsupported Node hosts and missing addons fail at import. The package name, named modeling exports and TypeScript declarations are preserved. [Migration and rollback](https://github.com/anarchitects/anarchitecture-modeling/blob/5b59037ee0e00fe98e6f144dda63f7b49859053a/docs/consumer/migration.md#upgrading-from-the-typescript-roots) · [Root-entry change](https://github.com/anarchitects/anarchitecture-modeling/pull/224)
 
 ### 🚀 Features
 
 - package and verify installed npm binding candidates ([#166](https://github.com/anarchitects/anarchitecture-modeling/pull/166))
 - add opt-in browser WASM bindings for core and metamodel ([#165](https://github.com/anarchitects/anarchitecture-modeling/pull/165))
+
+### 💅 Refactors
+
+- retire the duplicate TypeScript modeling runtime ([#227](https://github.com/anarchitects/anarchitecture-modeling/pull/227))
 
 ### 📦 Build
 
