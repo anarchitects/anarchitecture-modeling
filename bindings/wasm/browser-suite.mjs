@@ -1,7 +1,9 @@
 import * as core from '@anarchitects/modeling-core/wasm';
 import * as meta from '@anarchitects/modeling-metamodel/wasm';
-import * as refCore from '@anarchitects/modeling-core';
-import * as refMeta from '@anarchitects/modeling-metamodel';
+import * as rootCore from '@anarchitects/modeling-core';
+import * as refCore from 'reference/modeling-core';
+import * as rootMeta from '@anarchitects/modeling-metamodel';
+import * as refMeta from 'reference/modeling-metamodel';
 
 function check(value, label) {
   if (!value) throw new Error(label);
@@ -54,6 +56,13 @@ function compare({ id, name, args }) {
   equal(actual, reference, id + ' ' + name);
 }
 export async function run() {
+  const fixtures = await json('/fixtures');
+  if (fixtures.rustRoots) {
+    check(
+      rootCore === core && rootMeta === meta,
+      'package roots must resolve to their WASM entries',
+    );
+  }
   for (const [actual, reference] of [
     [core, refCore],
     [meta, refMeta],
@@ -94,7 +103,6 @@ export async function run() {
   );
   await core.init();
 
-  const fixtures = await json('/fixtures');
   const { calls, data, captures } = fixtures;
   for (const test of calls) compare(structuredClone(test));
   let captured = 0;

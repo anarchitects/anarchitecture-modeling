@@ -18,7 +18,17 @@ import { tmpdir } from 'node:os';
 import { parseArgs } from 'node:util';
 
 const {
-  values: { pair, support, lane, safari, report, parity, record, examples },
+  values: {
+    pair,
+    support,
+    lane,
+    safari,
+    report,
+    parity,
+    record,
+    examples,
+    'rust-roots': rustRoots,
+  },
 } = parseArgs({
   options: {
     pair: { type: 'string', default: 'dist/binding-candidates' },
@@ -27,6 +37,7 @@ const {
     safari: { type: 'boolean' },
     parity: { type: 'string' },
     record: { type: 'boolean' },
+    'rust-roots': { type: 'boolean' },
     examples: { type: 'boolean' },
     report: { type: 'string' },
   },
@@ -120,6 +131,12 @@ try {
       a = receipt.artifact;
     assert.equal(basename(a.file), a.file);
     assert.equal(a.manifest.name, '@anarchitects/' + name);
+    if (rustRoots) {
+      assert.deepEqual(a.manifest.exports['.'], {
+        node: { types: './dist/index.d.ts', import: './native/index.mjs' },
+        default: { types: './wasm/index.d.ts', import: './wasm/index.mjs' },
+      });
+    }
     const bytes = readFileSync(join(pair, name, a.file));
     assert.equal(
       createHash('sha256').update(bytes).digest('hex'),
@@ -172,6 +189,7 @@ try {
   ]);
   node(['proof.mjs', lane, 'pair']);
   node(['proof.mjs', lane, 'unsupported']);
+  node(['proof.mjs', lane, 'missing']);
   node([npm, 'ci', '--offline', '--ignore-scripts']);
   node(['proof.mjs', lane, 'pair']);
   install(tooling, inputs.typescript);
@@ -181,17 +199,34 @@ try {
       `import * as root${i} from '${pkg}';`,
       `import * as native${i} from '${pkg}/native';`,
       `import * as wasm${i} from '${pkg}/wasm';`,
-      `const nativeAPI${i}:typeof root${i} = native${i};`,
+      `const nativeAPI${i}:Omit<typeof root${i}, "init"> = native${i};`,
       `const wasmAPI${i}:typeof root${i} = wasm${i};`,
       `const init${i}:Promise<void> = wasm${i}.init();`,
     ];
   });
-  writeFileSync(join(app, 'consumer.mts'), declarations.join('\n'));
+  const hardCut = Object.values(receipts).every(
+    (r) => r.artifact.manifest.exports['.'].node,
+  );
+
   for (const [module, resolution] of [
     ['Node16', 'Node16'],
     ['NodeNext', 'NodeNext'],
     ['ESNext', 'Bundler'],
   ]) {
+    const hostChecks = hardCut
+      ? packages.flatMap((_, i) =>
+          resolution === 'Bundler'
+            ? [`const browserInit${i}:Promise<void> = root${i}.init();`]
+            : [
+                `// @ts-expect-error Node roots load synchronously`,
+                `root${i}.init();`,
+              ],
+        )
+      : [];
+    writeFileSync(
+      join(app, 'consumer.mts'),
+      [...declarations, ...hostChecks].join('\n'),
+    );
     node([
       join(tooling, 'node_modules/typescript/bin/tsc'),
       '--ignoreConfig',

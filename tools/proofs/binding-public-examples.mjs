@@ -77,8 +77,15 @@ for (const name of [
     expected: readme.output,
   });
   const prefix = '/' + short + '/';
-  imports[name] = imports[name + '/wasm'] =
-    prefix + pkg.exports['./wasm'].import.split('/').at(-1);
+  const wasmEntry = pkg.exports['./wasm'].import;
+  const browserEntry = pkg.exports['.'].default?.import ?? wasmEntry;
+  assert.equal(
+    browserEntry,
+    wasmEntry,
+    'Browser examples use the installed WASM entry',
+  );
+  imports[name] = prefix + browserEntry.slice('./wasm/'.length);
+  imports[name + '/wasm'] = prefix + wasmEntry.slice('./wasm/'.length);
   for (const file of readdirSync(join(dir, 'wasm'))) {
     if (file.endsWith('.mjs') || file.endsWith('.wasm'))
       assets.set(prefix + file, readFileSync(join(dir, 'wasm', file)));
@@ -208,8 +215,8 @@ async function runSafari() {
 <script type="module">
 const results = {};
 try {
-  const core = await import('@anarchitects/modeling-core/wasm');
-  const meta = await import('@anarchitects/modeling-metamodel/wasm');
+  const core = await import('@anarchitects/modeling-core');
+  const meta = await import('@anarchitects/modeling-metamodel');
   await Promise.all([core.init(),meta.init()]);
   for(const {name,expected} of ${JSON.stringify(browserExamples.map(({ name, expected }) => ({ name, expected })))}) {
     const log = console.log, lines = [];

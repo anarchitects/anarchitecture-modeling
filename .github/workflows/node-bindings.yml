@@ -177,7 +177,7 @@ jobs:
           MODELING_PARITY_PIN: dist/binding-candidates/pin.json
         run: |
           receipt="dist/binding-receipts/$LANE.json"
-          args=(node tools/binding-candidates/consumer.mjs --lane "$LANE" --examples --parity tools/binding-parity/oracle.json --report "$receipt")
+          args=(node tools/binding-candidates/consumer.mjs --rust-roots --lane "$LANE" --examples --parity tools/binding-parity/oracle.json --report "$receipt")
           if [ "$LANE" = linux-x64-gnu ]; then
             "${args[@]}"
           else

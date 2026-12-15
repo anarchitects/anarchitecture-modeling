@@ -43,6 +43,7 @@ export function stagePackage(
   version,
   coreVersion,
   sourceSha,
+  { declarationsOnly = false } = {},
 ) {
   const description = config.packages[name];
   const source = join(root, 'packages', name);
@@ -53,6 +54,7 @@ export function stagePackage(
     ['javascript', '.js'],
     ['declaration', '.d.ts'],
   ]) {
+    if (declarationsOnly && layer === 'javascript') continue;
     inspectLayer(
       join(source, 'dist'),
       name,

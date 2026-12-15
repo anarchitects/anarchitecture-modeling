@@ -38,31 +38,58 @@ if (installed)
     reference === 'workspace' && !root,
     'Choose one reference for the installed proof',
   );
-const { imports, roots } = installed
-  ? installedEntries(installed)
-  : stageCandidates();
+const {
+  imports,
+  roots,
+  rustRoots = false,
+} = installed ? installedEntries(installed) : stageCandidates();
 function installedEntries(app) {
   const imports = {},
     roots = new Map();
+  const contracts = new Set();
   for (const name of ['modeling-core', 'modeling-metamodel']) {
     const dir = resolve(app, 'node_modules/@anarchitects', name);
     const pkg = JSON.parse(readFileSync(resolve(dir, 'package.json')));
-    for (const [key, subdir] of [
-      ['.', 'dist'],
-      ['./wasm', 'wasm'],
-    ]) {
-      roots.set('/' + name + '/' + subdir + '/', resolve(dir, subdir));
-      imports[pkg.name + (key === '.' ? '' : '/wasm')] =
-        '/' + name + '/' + pkg.exports[key].import.slice(2);
-    }
+    const rootEntry = pkg.exports['.'];
+    contracts.add(Boolean(rootEntry.node));
+    const browserEntry = rootEntry.default?.import ?? rootEntry.import;
+    imports[pkg.name] = '/' + name + '/' + browserEntry.slice(2);
+    imports[pkg.name + '/wasm'] =
+      '/' + name + '/' + pkg.exports['./wasm'].import.slice(2);
+    roots.set('/' + name + '/wasm/', resolve(dir, 'wasm'));
+    // Keep an independent TypeScript comparison outside the Rust-backed tarball.
+    if (rootEntry.node)
+      roots.set('/reference/' + name + '/', resolve('packages', name, 'dist'));
+    else roots.set('/' + name + '/dist/', resolve(dir, 'dist'));
   }
-  return { imports, roots };
+  assert.equal(
+    contracts.size,
+    1,
+    'Expected one root contract for the installed pair',
+  );
+  return { imports, roots, rustRoots: contracts.has(true) };
+}
+const scopes = {};
+for (const name of ['modeling-core', 'modeling-metamodel']) {
+  const prefix = rustRoots ? '/reference/' + name + '/' : '/' + name + '/dist/';
+  imports['reference/' + name] = prefix + 'index.js';
+  if (rustRoots)
+    scopes[prefix] = {
+      '@anarchitects/modeling-core': '/reference/modeling-core/index.js',
+    };
 }
 const [core, meta] = await Promise.all(
   ['modeling-core', 'modeling-metamodel'].map(
     (name) =>
       import(
-        pathToFileURL(resolve(roots.get('/' + name + '/dist/'), 'index.js'))
+        pathToFileURL(
+          resolve(
+            roots.get(
+              rustRoots ? '/reference/' + name + '/' : '/' + name + '/dist/',
+            ),
+            'index.js',
+          ),
+        )
       ),
   ),
 );
@@ -70,6 +97,7 @@ const fixtures = JSON.stringify({
   calls: fixtureCalls(core, meta),
   data: fixtureInputs(),
   captures: captures.length,
+  rustRoots,
   ...(parity && {
     oracle: JSON.parse(readFileSync(parity)),
     control: JSON.parse(
@@ -105,7 +133,7 @@ const server = createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (path === '/' + nonce) {
     res.setHeader('Content-Type', 'text/html');
-    return res.end(`<!doctype html><meta charset="utf-8"><title>Modeling Foundation WASM proof</title><script type="importmap">${JSON.stringify({ imports })}</script><body>Running the browser proof…<script type="module">
+    return res.end(`<!doctype html><meta charset="utf-8"><title>Modeling Foundation WASM proof</title><script type="importmap">${JSON.stringify({ imports, scopes })}</script><body>Running the browser proof…<script type="module">
     let report;
     try {const suite=await import('/suite.mjs'); report=await suite.run();}
     catch(error) {report={error:String(error),stack:error.stack};}
