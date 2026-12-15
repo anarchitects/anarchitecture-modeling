@@ -1,9 +1,9 @@
 [package]
 name = "modeling-metamodel"
-version.workspace = true
+version = "0.0.1"
 edition.workspace = true
 publish.workspace = true
 license.workspace = true
 
 [dependencies]
-modeling-core.workspace = true
+modeling-core = { path = "../../modeling-core/rust", version = "=0.0.1" }
