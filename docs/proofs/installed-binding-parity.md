@@ -43,7 +43,7 @@ mkdir -p "$out/readers"
 gh run download 49158794906 --name npm-binding-candidates --dir "$pair"
 node tools/binding-parity/references.mjs "$source_checkout" "$registry_install" "$out"
 cmp tools/binding-parity/oracle.json "$out/oracle.json"
-NX_NO_CLOUD=true yarn nx run rust-modeling-metamodel:cargo-package-candidates --revision="$revision" --rust-bin=/opt/homebrew/opt/rust/bin
+NX_NO_CLOUD=true yarn nx run modeling-metamodel-rust:cargo-package-candidates --revision="$revision" --rust-bin=/opt/homebrew/opt/rust/bin
 python3 -B tools/proofs/native-consumer/archives.py --binding-pair "$pair" --report "$out/native.json"
 node tools/binding-candidates/consumer.mjs --pair "$pair" --lane darwin-arm64 --safari --parity "$out/oracle.json" --record --report "$out/darwin-arm64.json"
 npm pack --ignore-scripts --pack-destination "$out/readers" @anarchitects/modeling-core@0.0.2 @anarchitects/modeling-metamodel@0.0.2 @anarchitects/modeling-core@0.0.3 @anarchitects/modeling-metamodel@0.0.3

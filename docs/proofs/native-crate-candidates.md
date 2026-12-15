@@ -17,7 +17,7 @@ Run from the Foundation checkout with its installed Yarn dependencies, Python 3.
 
 ```sh
 revision=7a752080e445caf33c6d2511a512fb30a0003fd6
-NX_NO_CLOUD=true yarn nx run rust-modeling-metamodel:cargo-package-candidates \
+NX_NO_CLOUD=true yarn nx run modeling-metamodel-rust:cargo-package-candidates \
   --revision="$revision" --rust-bin=/opt/homebrew/opt/rust/bin
 candidate="$(pwd -P)/dist/crate-candidates/$revision"
 (cd "$candidate/registry" && shasum -a 256 ./*.crate)
@@ -69,7 +69,7 @@ On 13 December 2026, the initial install and a fresh locked reinstall each passe
 To reproduce, stage the pinned pair using the command above if needed. The fixture runner’s dependency archives must already be in the local Cargo cache. To populate an empty cache, run `cargo fetch --locked --manifest-path tools/conformance/rust/Cargo.toml` once before the proof.
 
 ```sh
-NX_NO_CLOUD=true yarn nx run rust-modeling-metamodel:cargo-consumer-proof
+NX_NO_CLOUD=true yarn nx run modeling-metamodel-rust:cargo-consumer-proof
 ```
 
 The [driver](../../tools/proofs/native-consumer/archives.py) first checks both archives against the reviewed SHA-256 values and vendors the fixture tooling offline. It then builds the three applications in a temporary directory outside the checkout. Each application starts with an empty Cargo home. Its executable search path contains only Cargo, rustc and native linker utilities. Nx launches the proof from the workspace. The standalone command `python3 -B tools/proofs/native-consumer/archives.py` runs the same proof without Yarn or Nx.

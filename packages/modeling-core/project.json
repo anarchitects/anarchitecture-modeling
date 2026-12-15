@@ -22,5 +22,5 @@
       "outputs": ["{workspaceRoot}/dist/binding-candidates/modeling-core"]
     }
   },
-  "implicitDependencies": ["rust-modeling-core"]
+  "implicitDependencies": ["modeling-core-rust"]
 }

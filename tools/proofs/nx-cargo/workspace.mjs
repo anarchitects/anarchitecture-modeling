@@ -68,9 +68,7 @@ const save = (name, value) => writeFileSync(join(evidence, name), value + '\n');
 save('install.log', run('yarn', ['install', '--immutable']));
 const nx = (...args) => run('yarn', ['nx', ...args]);
 const graphFile = join(evidence, 'graph.json');
-const core = 'rust-modeling-core',
-  meta = 'rust-modeling-metamodel',
-  binding = 'node-binding-reference';
+const binding = 'node-binding-reference';
 const actions = [
   'cargo-build',
   'cargo-build-release',
@@ -79,6 +77,14 @@ const actions = [
 ];
 nx('run-many', '-t', ...actions, '--graph=' + graphFile);
 const { graph, tasks } = JSON.parse(readFileSync(graphFile));
+// Replay the identities declared by the selected revision, including older layouts.
+const semantic = (type) =>
+  Object.values(graph.nodes).find(
+    ({ data }) =>
+      data.tags?.includes('type:' + type) && data.targets?.['cargo-build'],
+  ).name;
+const core = semantic('core');
+const meta = semantic('metamodel');
 // The proof can also replay commits from before each adapter was registered.
 const nodeOwners = ['modeling-core-node', 'modeling-metamodel-node'].filter(
   (name) => graph.nodes[name],

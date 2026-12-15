@@ -25,6 +25,49 @@ function changesBetween(base, head, ...paths) {
   return { files, deletedFiles };
 }
 
+// ADR 0006's pre-publication rename crosses nine project owners. Recognize
+// only the complete transition and exact identifier substitutions in their
+// declarations. All other changes still pass through the usual scope check.
+function renameDeclarations(message, changes, from, to, before, after) {
+  if (!/^chore: /.test(message) || /^BREAKING[ -]CHANGE:/m.test(message))
+    return [];
+  const files = ['fixtures/node-binding-reference/project.json'];
+  for (const capability of ['modeling-core', 'modeling-metamodel']) {
+    const root = 'packages/' + capability;
+    if (
+      before.nodes['rust-' + capability]?.data.root !== root + '/rust' ||
+      after.nodes[capability + '-rust']?.data.root !== root + '/rust' ||
+      after.nodes['rust-' + capability] ||
+      before.nodes[capability + '-rust']
+    )
+      return [];
+    for (const directory of ['', '/rust', '/bindings/napi', '/bindings/wasm'])
+      files.push(root + directory + '/project.json');
+  }
+  if (!files.every((file) => changes.files.includes(file))) return [];
+  const owned = Object.values({ ...before.nodes, ...after.nodes }).map(
+    ({ data }) => data.root + '/',
+  );
+  if (
+    [...changes.files, ...changes.deletedFiles].some(
+      (file) =>
+        !files.includes(file) && owned.some((root) => file.startsWith(root)),
+    )
+  )
+    return [];
+  if (git('diff', '--summary', from, to, '--', ...files).trim()) return [];
+  for (const file of files) {
+    const original = git('show', from + ':' + file);
+    const expected = original.replace(
+      /"rust-(modeling-core|modeling-metamodel)"/g,
+      '"$1-rust"',
+    );
+    if (expected === original || git('show', to + ':' + file) !== expected)
+      return [];
+  }
+  return files;
+}
+
 export function checkCommitRange({ graph, types, base, head, pullRequest }) {
   const checkout = git('rev-parse', 'HEAD').trim();
   const snapshots = new Map([[checkout, graph]]);
@@ -61,11 +104,23 @@ export function checkCommitRange({ graph, types, base, head, pullRequest }) {
     .map((tag) => tag.slice(0, tag.lastIndexOf('@')));
   function check(message, from, to, label) {
     try {
+      const changes = changesBetween(from, to);
+      const before = graphAt(from),
+        after = graphAt(to);
+      const declarations = renameDeclarations(
+        message,
+        changes,
+        from,
+        to,
+        before,
+        after,
+      );
       validateCommit({
         message,
-        ...changesBetween(from, to),
-        baseGraph: graphAt(from),
-        graph: graphAt(to),
+        files: changes.files.filter((file) => !declarations.includes(file)),
+        deletedFiles: changes.deletedFiles,
+        baseGraph: before,
+        graph: after,
         types,
         released,
       });

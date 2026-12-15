@@ -3,13 +3,13 @@
   "name": "node-binding-reference",
   "projectType": "application",
   "tags": ["scope:foundation", "type:binding-fixture", "lifecycle:unreleased"],
-  "implicitDependencies": ["rust-modeling-metamodel"],
+  "implicitDependencies": ["modeling-metamodel-rust"],
   "targets": {
     "binding-check": {
       "command": "node fixtures/node-binding-reference/probe.mjs",
       "dependsOn": [
         {
-          "projects": ["rust-modeling-metamodel"],
+          "projects": ["modeling-metamodel-rust"],
           "target": "cargo-build"
         }
       ],

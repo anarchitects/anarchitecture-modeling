@@ -1,6 +1,6 @@
 {
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
-  "name": "rust-modeling-core",
+  "name": "modeling-core-rust",
   "projectType": "library",
   "tags": [
     "scope:foundation",

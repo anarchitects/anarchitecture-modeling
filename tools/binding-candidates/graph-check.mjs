@@ -155,23 +155,23 @@ try {
           requireBindings: true,
         }),
         [
-          'modeling-core-node -> rust-modeling-core',
-          'modeling-core-wasm -> rust-modeling-core',
-          'modeling-metamodel-node -> rust-modeling-core',
-          'modeling-metamodel-node -> rust-modeling-metamodel',
-          'modeling-metamodel-wasm -> rust-modeling-core',
-          'modeling-metamodel-wasm -> rust-modeling-metamodel',
-          'rust-modeling-metamodel -> rust-modeling-core',
-        ],
+          'modeling-core-node -> modeling-core-rust',
+          'modeling-core-wasm -> modeling-core-rust',
+          'modeling-metamodel-node -> modeling-core-rust',
+          'modeling-metamodel-node -> modeling-metamodel-rust',
+          'modeling-metamodel-wasm -> modeling-core-rust',
+          'modeling-metamodel-wasm -> modeling-metamodel-rust',
+          'modeling-metamodel-rust -> modeling-core-rust',
+        ].sort(),
       );
       for (const [from, to] of [
         [core, meta],
-        ['rust-' + core, core],
-        ['rust-' + core, coreNode],
-        ['rust-' + core, core + '-wasm'],
-        ['rust-' + meta, metaNode],
-        ['rust-' + meta, meta + '-wasm'],
-        ['rust-' + meta, 'node-binding-reference'],
+        [core + '-rust', core],
+        [core + '-rust', coreNode],
+        [core + '-rust', core + '-wasm'],
+        [meta + '-rust', metaNode],
+        [meta + '-rust', meta + '-wasm'],
+        [meta + '-rust', 'node-binding-reference'],
       ]) {
         const invalid = structuredClone(graph);
         invalid.dependencies[from].push({ target: to });

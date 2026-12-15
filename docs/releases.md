@@ -34,10 +34,14 @@ A released project uses ordinary Conventional Commit intent, including at `0.x`.
 
 For each commit and the proposed squash, CI assigns each changed path to its
 deepest Nx project root. For example, once `packages/modeling-core/rust` is the
-root of `rust-modeling-core`, an edit there requires `init(rust-modeling-core)`.
+root of `modeling-core-rust`, an edit there requires `init(modeling-core-rust)`.
 The npm parent still owns `packages/modeling-core/README.md`. A deletion uses
 the project at the base revision, and a move checks its old and new paths.
 Moving a project with its identity intact therefore keeps the same scope.
+For the pre-release semantic Nx rename approved in ADR 0006, one unscoped
+`chore` may replace the two exact names in the nine project declarations together.
+The check compares both revisions and rejects additional project changes under
+this exception. Historical commit scopes are evaluated at their own revisions.
 Split changes that require different lifecycle scopes into separate PRs so
 each squash message also passes.
 
