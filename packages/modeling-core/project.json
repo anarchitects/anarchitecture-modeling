@@ -16,7 +16,7 @@
       "inputs": [
         "bindingAssembly",
         "{workspaceRoot}/packages/modeling-core/bindings/wasm/**/*",
-        "{workspaceRoot}/bindings/node/core/**/*",
+        { "input": "nodeAdapterFiles", "projects": ["modeling-core-node"] },
         "{workspaceRoot}/bindings/portable/js/core/**/*"
       ],
       "outputs": ["{workspaceRoot}/dist/binding-candidates/modeling-core"]
