@@ -17,7 +17,6 @@ on:
       - 'yarn.lock'
       - 'LICENSE'
       - 'NOTICE'
-      - 'crates/**'
       - 'Cargo.*'
       - '.cargo/config.toml'
       - 'rust-toolchain.toml'

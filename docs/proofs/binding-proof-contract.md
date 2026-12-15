@@ -18,10 +18,10 @@ Windows, Intel macOS, Linux arm64, other OS/runtime versions, other browsers, WA
 
 ## What consumers can import
 
-| Existing npm identity              | Rust owner and unpublished Cargo identity                                  | Required surface on each opt-in                                                                                                   |
-| ---------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `@anarchitects/modeling-core`      | `packages/modeling-core/rust`, Cargo `modeling-core`                       | All 13 runtime and 41 type-only exports from the 0.0.4 root, including all eight identity constructors. Core works independently. |
-| `@anarchitects/modeling-metamodel` | `crates/modeling-metamodel`, Cargo `modeling-metamodel`, depending on core | All 42 runtime and 108 type-only exports from the 0.0.4 root, including the standalone helpers and constants.                     |
+| Existing npm identity              | Rust owner and unpublished Cargo identity                                         | Required surface on each opt-in                                                                                                   |
+| ---------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `@anarchitects/modeling-core`      | `packages/modeling-core/rust`, Cargo `modeling-core`                              | All 13 runtime and 41 type-only exports from the 0.0.4 root, including all eight identity constructors. Core works independently. |
+| `@anarchitects/modeling-metamodel` | `packages/modeling-metamodel/rust`, Cargo `modeling-metamodel`, depending on core | All 42 runtime and 108 type-only exports from the 0.0.4 root, including the standalone helpers and constants.                     |
 
 For each package, the ESM root (`.`) and its declarations retain the current TypeScript implementation and resolution behavior. `./package.json` exposes that package’s metadata. Add `./native` and `./wasm` with explicit `types` and ESM resolutions. Reuse the root’s public types, brands, signatures and discriminated results so callers can pass values across entries. Keep implementation files private and the top-level npm package installable on existing TypeScript platforms. The complete named inventory and its per-operation Rust mapping are part of this contract. [Export inventory](../consumer/api.md#complete-export-inventory) · [Native mapping](native-parity-handoff.md#public-operations-beyond-the-fixture-corpus)
 

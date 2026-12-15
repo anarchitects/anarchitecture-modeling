@@ -3,7 +3,6 @@ FROM rust:1.100.1-alpine3.24@sha256:1516edc7c08f794dd10cb88f2d23e07d1b95867cd381
 COPY --from=runtime /usr/local/bin/node /usr/local/bin/node
 WORKDIR /work
 COPY packages packages
-COPY crates crates
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY .cargo/config.toml .cargo/config.toml
 ARG MODELING_SOURCE_REVISION

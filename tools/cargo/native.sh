@@ -47,8 +47,7 @@ action=$1
 crate=$2
 profile=$3
 case "$crate" in
-  modeling-core) crate_root="$root/packages/modeling-core/rust" ;;
-  modeling-metamodel) crate_root="$root/crates/modeling-metamodel" ;;
+  modeling-core|modeling-metamodel) crate_root="$root/packages/$crate/rust" ;;
   *) exit 2 ;;
 esac
 case "$action/$profile" in build/dev|build/release|test/test) ;; *) exit 2 ;; esac

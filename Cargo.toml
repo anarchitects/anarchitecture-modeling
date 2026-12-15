@@ -2,13 +2,13 @@
 resolver = "3"
 members = [
   "packages/modeling-core/rust",
-  "crates/modeling-metamodel",
+  "packages/modeling-metamodel/rust",
   "bindings/node/core",
   "bindings/node/metamodel",
   "packages/modeling-core/bindings/wasm",
   "packages/modeling-metamodel/bindings/wasm",
 ]
-default-members = ["packages/modeling-core/rust", "crates/modeling-metamodel"]
+default-members = ["packages/modeling-core/rust", "packages/modeling-metamodel/rust"]
 
 [workspace.package]
 version = "0.0.0"
@@ -18,7 +18,7 @@ license = "Apache-2.0"
 
 [workspace.dependencies]
 modeling-core = { path = "packages/modeling-core/rust" }
-modeling-metamodel = { path = "crates/modeling-metamodel" }
+modeling-metamodel = { path = "packages/modeling-metamodel/rust" }
 napi = { version = "=3.17.0", default-features = false, features = ["napi10"] }
 napi-derive = "=3.8.0"
 napi-build = "=2.7.0"

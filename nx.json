@@ -70,16 +70,12 @@
       "{workspaceRoot}/yarn.lock"
     ],
     "productManifests": [
-      "{workspaceRoot}/crates/*/Cargo.toml",
       "{workspaceRoot}/packages/*/rust/Cargo.toml",
       "{workspaceRoot}/bindings/node/*/Cargo.toml",
       "{workspaceRoot}/packages/*/bindings/wasm/Cargo.toml"
     ],
     "semanticRustSources": ["{projectRoot}/src/**/*"],
-    "nodeSemanticRustFiles": [
-      "{workspaceRoot}/crates/**/*.rs",
-      "{workspaceRoot}/packages/*/rust/**/*.rs"
-    ],
+    "nodeSemanticRustFiles": ["{workspaceRoot}/packages/*/rust/**/*.rs"],
     "cargoSources": [
       "productManifests",
       "{projectRoot}/**/*",
