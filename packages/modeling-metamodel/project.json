@@ -118,8 +118,10 @@
         "{workspaceRoot}/packages/modeling-metamodel/bindings/wasm/**/*",
         "{workspaceRoot}/bindings/node/metamodel/**/*",
         "{workspaceRoot}/bindings/portable/js/metamodel/**/*",
-        "{workspaceRoot}/crates/modeling-metamodel/src/**/*",
-        "{workspaceRoot}/crates/modeling-metamodel/Cargo.toml",
+        {
+          "input": "semanticRustSources",
+          "projects": ["rust-modeling-metamodel"]
+        },
         "{workspaceRoot}/bindings/portable/metamodel/**/*",
         "{workspaceRoot}/bindings/portable/equality.rs"
       ],
