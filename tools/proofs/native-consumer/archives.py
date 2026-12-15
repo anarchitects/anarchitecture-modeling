@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 import tomllib
 
-from run import CORE, META, HERE, REPO, native_tools
+from run import CORE, META, HERE, REPO, native_tools, semantic_roots, workspace_at
 
 REVISION = "7a752080e445caf33c6d2511a512fb30a0003fd6"
 ARCHIVES = {
@@ -96,8 +96,9 @@ def prepare(work, candidate, rust_bin, revision, archives, portable, corrected=F
     (inputs / ADAPTER / "Cargo.lock").unlink()
     manifest = inputs / ADAPTER / "Cargo.toml"
     content = manifest.read_text()
+    roots = semantic_roots(workspace_at(revision))
     for name in archives:
-        old = f'{name} = {{ path = "../../../crates/{name}" }}'
+        old = f'{name} = {{ path = "../../../{roots[name]}" }}'
         check(content.count(old), 1, "original adapter dependency")
         content = content.replace(old, dependency(name, archives))
     if portable:
@@ -287,19 +288,20 @@ def verify_semantics(pair, candidate, pin):
     def tracked(*args):
         return subprocess.check_output(["git", *args], cwd=REPO)
 
+    workspace = workspace_at(revision)
+    roots = semantic_roots(workspace)
     paths = (
         tracked(
-            "ls-tree", "-r", "--name-only", revision, "crates", "bindings/node", "bindings/portable",
+            "ls-tree", "-r", "--name-only", revision, *roots.values(), "bindings/node", "bindings/portable",
             "bindings/cargo-workspace.mjs"
         )
         .decode()
         .splitlines()
     )
-    product = tomllib.loads(tracked("show", revision + ":Cargo.toml").decode())
     native = sorted(
         {p for p in paths if p.endswith((".rs", ".mjs", "Cargo.toml", "Cargo.lock"))}
         | {"Cargo.toml", "Cargo.lock", ".cargo/config.toml", "rust-toolchain.toml"}
-        | {p + "/Cargo.toml" for p in product["workspace"]["members"]}
+        | {p + "/Cargo.toml" for p in workspace["members"]}
     )
     # The source snapshot is extracted once to avoid a Git process per file.
     with tempfile.TemporaryDirectory() as temp, tempfile.TemporaryFile() as output:
@@ -342,8 +344,11 @@ def verify_semantics(pair, candidate, pin):
             path_to_crate = candidate / "registry" / (stem + ".crate")
             check(sha(path_to_crate.read_bytes()), pin["packages"][crate]["cargo"], stem)
             with tarfile.open(path_to_crate) as package:
-                for path in [p for p in hashes if p.startswith(f"crates/{crate}/src/")]:
-                    rel = path.removeprefix(f"crates/{crate}/")
+                sources = [p for p in hashes if p.startswith(roots[crate] + "/src/")]
+                if not sources:
+                    raise ValueError(f"No semantic sources found for {crate} at {revision}")
+                for path in sources:
+                    rel = path.removeprefix(roots[crate] + "/")
                     actual = sha(package.extractfile(f"{stem}/{rel}").read())
                     check(actual, hashes[path], path + " native archive")
                     check(wasm[path], actual, path + " WASM input")

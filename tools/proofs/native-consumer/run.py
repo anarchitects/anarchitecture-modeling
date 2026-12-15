@@ -8,6 +8,7 @@ import statistics
 import subprocess
 import tempfile
 import time
+import tomllib
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -15,8 +16,20 @@ CORE = "modeling-core"
 META = "modeling-metamodel"
 
 
-def export_source(work, revision):
-    paths = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates",
+def workspace_at(revision):
+    manifest = subprocess.check_output(["git", "show", revision + ":Cargo.toml"], cwd=REPO)
+    return tomllib.loads(manifest.decode())["workspace"]
+
+
+def semantic_roots(workspace):
+    # Before the bindings joined, the workspace contained just the two semantic crates.
+    if "dependencies" not in workspace:
+        return {Path(member).name: member for member in workspace["members"]}
+    return {name: workspace["dependencies"][name]["path"] for name in (CORE, META)}
+
+
+def export_source(work, revision, roots):
+    paths = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", *roots.values(),
              "fixtures/conformance/v1/inputs.json"]
     source = work / "source"
     source.mkdir()
@@ -28,12 +41,12 @@ def export_source(work, revision):
     return source
 
 
-def consumer(work, name, deps, source):
+def consumer(work, name, deps, source, roots):
     directory = work / name
     (directory / "src").mkdir(parents=True)
     manifest = f'[package]\nname = "{name}"\nversion = "0.0.0"\nedition = "2024"\n[dependencies]\n'
     for dep in deps:
-        manifest += f'{dep} = {{ path = "../source/crates/{dep}" }}\n'
+        manifest += f'{dep} = {{ path = "../source/{roots[dep]}" }}\n'
     (directory / "Cargo.toml").write_text(manifest)
     (directory / "src/main.rs").write_text(source)
     return directory
@@ -101,7 +114,8 @@ def main():
     print(f"Foundation {revision}, macOS {platform.mac_ver()[0]} {platform.machine()}", flush=True)
     with tempfile.TemporaryDirectory(prefix="modeling-native-") as temp:
         work = Path(temp).resolve()
-        source = export_source(work, revision)
+        roots = semantic_roots(workspace_at(revision))
+        source = export_source(work, revision, roots)
         tools = native_tools(work, args.rust_bin)
         # PATH contains only the two Rust tools and the native linker utilities.
         env = {"HOME": str(work), "CARGO_HOME": str(work / "cargo-home"),
@@ -113,9 +127,9 @@ def main():
             print(version.strip(), flush=True)
             if f"release: {pin}" not in version.splitlines():
                 raise RuntimeError(f"{name} must match {pin}")
-        core = consumer(work, "core-only", [CORE], (HERE / "core.rs").read_text())
+        core = consumer(work, "core-only", [CORE], (HERE / "core.rs").read_text(), roots)
         build(core, env, {"core-only": [CORE], CORE: []})
-        app = consumer(work, "native-proof", [CORE, META], (HERE / "main.rs").read_text())
+        app = consumer(work, "native-proof", [CORE, META], (HERE / "main.rs").read_text(), roots)
         data = dict(json.loads((source / "fixtures/conformance/v1/inputs.json").read_text()))
         (app / "empty.json").write_bytes(bytes.fromhex(data["emptyEnvelopeHex"]))
         binary = build(app, env, {"native-proof": [CORE, META], META: [CORE], CORE: []})

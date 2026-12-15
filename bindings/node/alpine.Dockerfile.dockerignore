@@ -6,6 +6,10 @@
 !.cargo/config.toml
 !packages/
 !packages/modeling-*/
+packages/modeling-core/rust/**
+!packages/modeling-core/rust/Cargo.toml
+!packages/modeling-core/rust/src/**/*.rs
+!packages/modeling-core/rust/tests/**/*.rs
 !packages/modeling-*/bindings/
 !packages/modeling-*/bindings/wasm/
 !packages/modeling-*/bindings/wasm/Cargo.toml

@@ -61,7 +61,7 @@ try {
     );
   }
   for (const [file, expected] of [
-    ['crates/modeling-core/src/lib.rs', [core, meta]],
+    ['packages/modeling-core/rust/src/lib.rs', [core, meta]],
     ['crates/modeling-metamodel/src/lib.rs', [meta]],
     ['packages/modeling-core/bindings/wasm/adapter.mjs', [core]],
     ['packages/modeling-metamodel/bindings/wasm/adapter.mjs', [meta]],
@@ -90,7 +90,7 @@ try {
     );
     const { graph, tasks } = JSON.parse(readFileSync(graphFile));
     checkProjectGraph(graph);
-    if (file === 'crates/modeling-core/src/lib.rs') {
+    if (file === 'packages/modeling-core/rust/src/lib.rs') {
       assert.deepEqual(
         checkCrateEdges('.', env, graph, join(dir, 'cargo.json'), {
           requireBindings: true,
