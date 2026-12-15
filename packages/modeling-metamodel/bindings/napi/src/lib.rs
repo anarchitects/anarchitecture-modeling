@@ -3,7 +3,7 @@ use modeling_metamodel as model;
 use napi::bindgen_prelude::Utf16String;
 use napi_derive::napi;
 
-#[path = "../../../portable/metamodel/contracts.rs"]
+#[path = "../../../../../bindings/portable/metamodel/contracts.rs"]
 mod contract_values;
 
 #[napi]
@@ -52,9 +52,9 @@ pub fn match_descriptor(packs: Vec<ProfileKey>, profile: ProfileKey) -> Descript
     }
 }
 
-#[path = "../../../portable/equality.rs"]
+#[path = "../../../../../bindings/portable/equality.rs"]
 mod equality;
-#[path = "../../../portable/metamodel/mod.rs"]
+#[path = "../../../../../bindings/portable/metamodel/mod.rs"]
 mod metamodel;
 use equality::same;
 use napi::{

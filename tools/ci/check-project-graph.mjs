@@ -31,7 +31,7 @@ const projects = {
     targets: ['node-build'],
   },
   'modeling-metamodel-node': {
-    root: 'bindings/node/metamodel',
+    root: 'packages/modeling-metamodel/bindings/napi',
     type: 'node-binding',
     dependencies: ['rust-modeling-core', 'rust-modeling-metamodel'],
     targets: ['node-build'],
