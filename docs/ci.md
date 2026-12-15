@@ -6,6 +6,10 @@ verified. The [current #10 acceptance review](ci-verification.md) reconciles the
 later package-cache proofs, event trust checks and outstanding acceptance limits;
 the original baseline observations below remain historical evidence.
 
+## Capability-first binding CI
+
+Changes under `packages/modeling-*/**` cover the npm roots, nested Rust semantics and private adapter sources. The [binding workflow](../.github/workflows/node-bindings.yml) also watches shared binding code, product Cargo manifests/lock and proof inputs. Ubuntu and Alpine produce their native addons first. macOS collects those receipts, stages the semantic crates, builds the Darwin addons and assembles one pair with TypeScript and WASM. The Linux install jobs download that exact pair. For a Mac/Safari replay, select the producer’s PR head and run ID, verify the digests and use the [post-move install commands](proofs/capability-first-migration.md#replay-the-exact-comparison). The [release rehearsal](proofs/binding-release-rehearsal.md#post-move-rehearsal-184) uses those retained bytes. The separately pinned historical parity workflow exercises its own baseline.
+
 ## Configuration
 
 - Preserve workspace ID `6afb6fd0765b866d7b93eb5e`, added by merged
