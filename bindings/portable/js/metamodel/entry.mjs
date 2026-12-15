@@ -163,6 +163,7 @@ export function pruneDocumentHistory(session, keepUndo = 0) {
 export function inspectDocumentReversal(session, direction, id) {
   return output.reversal(
     invokeData(backend.inspectDocumentReversal, [[session, direction, id]]),
+    session.checkpoint,
   );
 }
 function optional(args, value) {

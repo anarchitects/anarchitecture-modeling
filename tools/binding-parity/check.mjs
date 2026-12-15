@@ -27,7 +27,9 @@ export async function collect({ result, app, receipts, parity, node, safari }) {
     const r = receipts[pkg];
     assert.equal(r.artifact.sha256, pin.packages[name].npm);
     const dir = join(app, 'node_modules', pkg);
-    roots.push(await import(pathToFileURL(join(dir, 'dist/index.js'))));
+    roots.push(
+      await import(pathToFileURL(join(dir, r.artifact.manifest.main))),
+    );
     payloads[pkg] = {};
     for (const target of [lane, ...(safari ? ['wasm'] : [])]) {
       const path =

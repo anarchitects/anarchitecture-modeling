@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
-  appendFileSync,
   copyFileSync,
   mkdirSync,
   mkdtempSync,
@@ -20,7 +19,8 @@ import {
   nodeSourceRoots,
 } from '../../bindings/cargo-workspace.mjs';
 import { digest } from '../boundaries/policy.mjs';
-import { stagePackage, packStage } from '../publishing/prepare.mjs';
+import { packStage } from '../publishing/prepare.mjs';
+import { stageBindingPackage } from './stage.mjs';
 import { verifyLegalFiles } from '../publishing/legal.mjs';
 
 const read = (f) => JSON.parse(readFileSync(f));
@@ -210,44 +210,13 @@ try {
     const stage = join(temp, pass, name),
       dest = join(temp, pass, 'out');
     mkdirSync(dest, { recursive: true });
-    const prepared = stagePackage(
+    const prepared = stageBindingPackage(
       stage,
       name,
-      structuredClone(manifest),
-      manifest.version,
+      manifest,
       coreVersion,
       sourceRevision,
-    );
-    prepared.exports['./native'] = {
-      types: './dist/index.d.ts',
-      import: './native/index.mjs',
-    };
-    prepared.exports['./wasm'] = {
-      types: './wasm/index.d.ts',
-      import: './wasm/index.mjs',
-    };
-    prepared.files.push(...files.keys(), 'THIRD-PARTY-NOTICES.txt');
-    appendFileSync(
-      join(stage, 'README.md'),
-      [
-        '',
-        '## Candidate binding entries',
-        '',
-        'The default import provides the existing TypeScript implementation. On Node 24, import the same named operations from `' +
-          manifest.name +
-          '/native`. The archive contains prebuilt Node-API 10 addons for Apple Silicon macOS and Linux x64 (glibc and musl).',
-        '',
-        'In a browser, import `init` and the named operations from `' +
-          manifest.name +
-          '/wasm`. Serve the adjacent JavaScript and WebAssembly assets over HTTP, await `init()`, then call the synchronous API.',
-        '',
-        'Bundled dependency notices are in THIRD-PARTY-NOTICES.txt and docs/rust/COPYRIGHT-library.html.',
-        '',
-      ].join('\n'),
-    );
-    writeFileSync(
-      join(stage, 'package.json'),
-      JSON.stringify(prepared, null, 2) + '\n',
+      files.keys(),
     );
     for (const dir of ['native', 'wasm']) mkdirSync(join(stage, dir));
     for (const [path, bytes] of files) writeFileSync(join(stage, path), bytes);
@@ -282,6 +251,7 @@ try {
     copyFileSync(source, join(staged, first.file));
     const assemblyInputs = [
       'tools/binding-candidates/assemble.mjs',
+      'tools/binding-candidates/stage.mjs',
       'tools/binding-candidates/inputs.json',
       'tools/binding-candidates/notices.py',
       'tools/binding-candidates/napi-rs-LICENSE',
