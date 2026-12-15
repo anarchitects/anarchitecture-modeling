@@ -222,6 +222,13 @@ def replay(binary, app, env, corpus):
     return reports
 
 
+def native_environment(home, tools):
+    env = {"HOME": str(home), "PATH": str(tools)}
+    if "DEVELOPER_DIR" in os.environ:
+        env["DEVELOPER_DIR"] = os.environ["DEVELOPER_DIR"]
+    return env
+
+
 def install(work, label, tools, crate_tools, locks, archives):
     root = work / label
     shutil.copytree(work / "inputs", root)
@@ -231,9 +238,8 @@ def install(work, label, tools, crate_tools, locks, archives):
         home = root / "homes" / rel.name
         home.mkdir(parents=True)
         env = {
-            "HOME": str(home),
+            **native_environment(home, tools),
             "CARGO_HOME": str(home / "cargo"),
-            "PATH": str(tools),
             "CARGO_NET_OFFLINE": "true",
             "CARGO_TARGET_DIR": str(root / "target"),
         }
@@ -389,7 +395,7 @@ def main():
         if work.is_relative_to(REPO):
             raise ValueError("Select a temporary directory outside the checkout")
         tools = native_tools(work, args.rust_bin)
-        env = {"HOME": str(work), "PATH": str(tools)}
+        env = native_environment(work, tools)
 
         def version(*args):
             return subprocess.check_output(args, cwd=work, env=env, text=True).strip()
