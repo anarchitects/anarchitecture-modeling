@@ -72,9 +72,14 @@
     "productManifests": [
       "{workspaceRoot}/packages/*/rust/Cargo.toml",
       "{workspaceRoot}/bindings/node/*/Cargo.toml",
+      "{workspaceRoot}/packages/*/bindings/napi/Cargo.toml",
       "{workspaceRoot}/packages/*/bindings/wasm/Cargo.toml"
     ],
     "nodeAdapterFiles": ["{projectRoot}/**/*"],
+    "nodeBindingSources": [
+      "{workspaceRoot}/bindings/node/**/*.{rs,mjs}",
+      "{workspaceRoot}/packages/*/bindings/napi/**/*.{rs,mjs}"
+    ],
     "semanticRustSources": ["{projectRoot}/src/**/*"],
     "nodeSemanticRustFiles": ["{workspaceRoot}/packages/*/rust/**/*.rs"],
     "cargoSources": [
