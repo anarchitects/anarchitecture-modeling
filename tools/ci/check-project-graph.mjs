@@ -36,6 +36,12 @@ const projects = {
     dependencies: ['rust-modeling-core', 'rust-modeling-metamodel'],
     targets: ['node-build'],
   },
+  'modeling-core-wasm': {
+    root: 'packages/modeling-core/bindings/wasm',
+    type: 'wasm-binding',
+    dependencies: ['rust-modeling-core'],
+    targets: ['wasm-build'],
+  },
   'node-binding-reference': {
     root: 'fixtures/node-binding-reference',
     type: 'binding-fixture',
@@ -83,9 +89,9 @@ export function checkProjectGraph(graph) {
       else if (target === 'binding-check') {
         if (resolved.cache !== false)
           errors.push(`${name}: run the consumer probe fresh`);
-      } else if (target === 'node-build') {
+      } else if (target === 'node-build' || target === 'wasm-build') {
         if (resolved.cache !== false || !resolved.inputs?.length)
-          errors.push(`${name}: declare inputs and build the host addon fresh`);
+          errors.push(`${name}: declare inputs and build the binding fresh`);
       } else if (resolved.cache !== true || !resolved.inputs?.length) {
         errors.push(`${name}:${target}: declare cache eligibility and inputs`);
       }

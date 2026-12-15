@@ -119,8 +119,11 @@
         "filter": {
           "projects": ["modeling-core"]
         },
-        "command": "node bindings/wasm/build.mjs core",
-        "outputs": ["{workspaceRoot}/dist/wasm-bindings/modeling-core"]
+        "executor": "nx:noop",
+        "dependsOn": [
+          { "projects": ["modeling-core-wasm"], "target": "wasm-build" }
+        ],
+        "outputs": []
       },
       {
         "filter": {

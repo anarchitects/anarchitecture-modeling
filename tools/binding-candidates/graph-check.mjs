@@ -10,6 +10,7 @@ const core = 'modeling-core';
 const meta = 'modeling-metamodel';
 const coreNode = core + '-node';
 const metaNode = meta + '-node';
+const coreWasm = core + '-wasm';
 const dir = mkdtempSync(join(tmpdir(), 'binding-graph-'));
 const graphFile = join(dir, 'tasks.json');
 const env = {
@@ -35,6 +36,11 @@ try {
     env,
   });
   const addonGraph = JSON.parse(readFileSync(graphFile));
+  const wasmProject = addonGraph.graph.nodes[coreWasm].data;
+  assert.ok(wasmProject.tags.includes('lifecycle:unreleased'));
+  assert.deepEqual(wasmProject.targets['wasm-build'].outputs, [
+    '{workspaceRoot}/dist/wasm-bindings/modeling-core',
+  ]);
   for (const capability of [core, meta]) {
     const owner = capability + '-node';
     const project = addonGraph.graph.nodes[owner].data;
@@ -103,6 +109,7 @@ try {
         }),
         [
           'modeling-core-node -> rust-modeling-core',
+          'modeling-core-wasm -> rust-modeling-core',
           'modeling-metamodel-node -> rust-modeling-core',
           'modeling-metamodel-node -> rust-modeling-metamodel',
           'rust-modeling-metamodel -> rust-modeling-core',
@@ -112,6 +119,7 @@ try {
         [core, meta],
         ['rust-' + core, core],
         ['rust-' + core, coreNode],
+        ['rust-' + core, coreWasm],
         ['rust-' + meta, metaNode],
         ['rust-' + meta, 'node-binding-reference'],
       ]) {
@@ -120,6 +128,12 @@ try {
         assert.throws(() => checkProjectGraph(invalid), /Forbidden dependency/);
       }
     }
+    const coreBuild = tasks.dependencies[core + ':wasm-build'];
+    assert.deepEqual(
+      coreBuild?.map((dep) => dep.id),
+      expected.includes(core) ? [coreWasm + ':wasm-build'] : undefined,
+      file + ' / core WASM delegation',
+    );
     const selected = Object.keys(tasks.dependencies);
     for (const project of [core, meta]) {
       const id = project + ':binding-candidate';
