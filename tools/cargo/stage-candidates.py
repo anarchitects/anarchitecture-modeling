@@ -53,40 +53,43 @@ def run(*args, cwd, env=None):
     return subprocess.check_output(args, cwd=cwd, env=env, text=True).strip()
 
 
-def stage_manifests(source, revision, versions):
+def stage_manifests(source, revision, versions, roots):
+    # Historical revisions declare the local path on metamodel itself.
+    dependency = tomllib.loads((roots[META] / "Cargo.toml").read_text())["dependencies"][CORE]
+    pin_root = source if dependency.get("workspace") is True else roots[META]
+    core_path = os.path.relpath(roots[CORE], pin_root)
     changes = []
-    for path in ["Cargo.toml", f"crates/{CORE}/Cargo.toml", f"crates/{META}/Cargo.toml"]:
-        manifest = source / path
+    for name, directory in [(None, source), (CORE, roots[CORE]), (META, roots[META])]:
+        manifest = directory / "Cargo.toml"
+        path = manifest.relative_to(source).as_posix()
         original = manifest.read_text()
-        if path == "Cargo.toml":
+        if name is None:
             old, new = "publish = false", 'publish = ["candidate"]'
         else:
-            crate = manifest.parent
             description = {
                 CORE: "Core modeling identities, values and structural validation.",
                 META: "Modeling profiles, semantic validation and document operations.",
-            }[crate.name]
+            }[name]
             old = "[package]\n"
             new = (
                 f'{old}description = "{description}"\nrepository = "{REPOSITORY}"\n'
                 'readme = "README.md"\nautotests = false\nautoexamples = false\ninclude = ["/src/**/*.rs", "/LICENSE", "/NOTICE", "/README.md"]\n'
             )
-            for name in ("LICENSE", "NOTICE"):
-                shutil.copyfile(source / name, crate / name)
-            (crate / "README.md").write_text(
-                f"# {crate.name}\n\n{description}\n\nUnpublished Cargo candidate from "
-                f"[Modeling Foundation]({REPOSITORY}/tree/{revision}/crates/{crate.name}). "
+            for filename in ("LICENSE", "NOTICE"):
+                shutil.copyfile(source / filename, directory / filename)
+            (directory / "README.md").write_text(
+                f"# {name}\n\n{description}\n\nUnpublished Cargo candidate from "
+                f"[Modeling Foundation]({REPOSITORY}/tree/{revision}/{directory.relative_to(source).as_posix()}). "
                 "See LICENSE and NOTICE.\n"
             )
         same(f"{path} staging anchor count", original.count(old), 1)
         staged = original.replace(old, new)
-        if path == f"crates/{META}/Cargo.toml":
-            old = 'modeling-core = { path = "../modeling-core" }'
+        if directory == pin_root:
+            old = f'{CORE} = {{ path = "{core_path}" }}'
             same("local core requirement count", staged.count(old), 1)
             staged = staged.replace(
                 old,
-                'modeling-core = { path = "../modeling-core", '
-                f'version = "={versions[CORE]}", registry = "candidate" }}',
+                f'{CORE} = {{ path = "{core_path}", version = "={versions[CORE]}", registry = "candidate" }}',
             )
         manifest.write_text(staged)
         changes.extend(
@@ -100,8 +103,7 @@ def stage_manifests(source, revision, versions):
     return "".join(changes)
 
 
-def verify_archive(crate, registry, versions, core_digest):
-    name = crate.name
+def verify_archive(name, crate, registry, versions, core_digest):
     stem = f"{name}-{versions[name]}"
     packed = registry / (stem + ".crate")
     checksum = digest(packed.read_bytes())
@@ -217,13 +219,12 @@ def build(work, revision, epoch, rust_bin, evidence):
     metadata = json.loads(
         run("cargo", "metadata", "--no-deps", "--frozen", "--format-version", "1", cwd=source, env=env)
     )
-    versions = {
-        p["name"]: p["version"] for p in metadata["packages"]
-        if p["id"] in metadata["workspace_default_members"]
-    }
+    members = [p for p in metadata["packages"] if p["id"] in metadata["workspace_default_members"]]
+    versions = {p["name"]: p["version"] for p in members}
     same("source package set", sorted(versions), [CORE, META])
+    roots = {p["name"]: Path(p["manifest_path"]).parent for p in members}
     lock = (source / "Cargo.lock").read_bytes()
-    patch = stage_manifests(source, revision, versions)
+    patch = stage_manifests(source, revision, versions, roots)
     run(
         "cargo",
         "package",
@@ -241,7 +242,7 @@ def build(work, revision, epoch, rust_bin, evidence):
     packages = {}
     for name in (CORE, META):
         info = verify_archive(
-            source / "crates" / name, registry, versions, packages.get(CORE, {}).get("sha256")
+            name, roots[name], registry, versions, packages.get(CORE, {}).get("sha256")
         )
         same(
             name + " exported Cargo archive",
