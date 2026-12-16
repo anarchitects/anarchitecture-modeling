@@ -19,8 +19,9 @@ import { join, resolve } from 'node:path';
 import { verifyNpmProvenance } from '../../publishing/npm-provenance.mjs';
 import { verifyPublishedArtifact } from '../../publishing/registry.mjs';
 import { verifyPublishedCrate } from '../../publishing/cargo-readback.mjs';
+import { recover, saveReader } from './recovery.mjs';
 
-const [lane, destination] = process.argv.slice(2);
+const [lane, destination, native] = process.argv.slice(2);
 const platforms = ['darwin-arm64', 'linux-x64-gnu', 'linux-x64-musl'];
 const registry = 'https://registry.npmjs.org';
 const controller = '6ee56a6019b7530481a94cb69e01d7dfbef0f60e';
@@ -234,29 +235,39 @@ try {
   const downloads = {};
   for (const short of Object.keys(runs))
     downloads[short] = await verifyDownloads(scratch, short);
-  const install = (label, ...options) => {
-    const app = join(scratch, label);
-    mkdirSync(app);
-    write(join(app, 'package.json'), {
-      name: lock.name,
-      private: true,
-      type: 'module',
-      ...lock.packages[''],
-    });
+  const recovery = {
+    scratch,
+    node,
+    npm,
+    env,
+    tslib: locked('tslib').version,
+    pinFile,
+    lane,
+    output,
+    native,
+  };
+  const install = (app, ...options) => {
+    writeFileSync(
+      join(app, 'package.json'),
+      JSON.stringify({
+        name: lock.name,
+        private: true,
+        type: 'module',
+        ...lock.packages[''],
+      }),
+    );
     copyFileSync(lockFile, join(app, 'package-lock.json'));
     node(app, npm, 'ci', '--ignore-scripts', ...options);
     assert.deepEqual(
       readFileSync(join(app, 'package-lock.json')),
       readFileSync(lockFile),
     );
-    return app;
   };
   for (const stage of ['fresh', 'repeat']) {
-    const app = install(
-      stage,
-      '--omit=dev',
-      ...(stage === 'repeat' ? ['--offline'] : []),
-    );
+    const app = join(scratch, stage);
+    mkdirSync(app);
+    const reader = stage === 'repeat' && saveReader({ ...recovery, app });
+    install(app, '--omit=dev', ...(stage === 'repeat' ? ['--offline'] : []));
     assert.ok(!existsSync(join(app, 'node_modules/typescript')));
     const receipts = {};
     for (const [short, { packed }] of Object.entries(downloads))
@@ -286,9 +297,13 @@ try {
         lane === 'darwin-arm64' ? 'safari' : 'node',
       );
       if (lane === 'darwin-arm64') rmSync(join(bin, 'open'));
+    } else {
+      await recover({ ...recovery, app, reader });
     }
   }
-  const types = install('types', '--include=dev');
+  const types = join(scratch, 'types');
+  mkdirSync(types);
+  install(types, '--include=dev');
   const signatures = node(
     types,
     npm,
