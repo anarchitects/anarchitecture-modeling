@@ -94,6 +94,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rust-bin", type=Path, required=True)
     parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument(
+        "--recovery", type=Path, help="Also replay the conformance and recovery probes"
+    )
     args = parser.parse_args()
     check((platform.system(), platform.machine()), ("Darwin", "arm64"), "platform")
     data = (PUBLISHED / "pin.json").read_bytes()
@@ -106,6 +109,10 @@ def main():
         first = install(work / "first", tools, pin["packages"], locked=False)
         second = install(work / "locked", tools, pin["packages"], locked=True)
         check(second, first, "independent locked reinstall")
+        if args.recovery:
+            from published_recovery import verify
+
+            verify(work, tools, pin, second["archives"], args.recovery)
     report = {"source": pin["source"], "lockedReinstallMatched": True, **first}
     args.report.parent.mkdir(parents=True, exist_ok=True)
     with args.report.open("x") as out:
