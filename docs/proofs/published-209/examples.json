@@ -1,0 +1,134 @@
+{
+  "source": "a01e503120a8d1aa76431a17e8b3507bab79a0b8",
+  "archives": {
+    "@anarchitects/modeling-core": "6d186f1f7866214374fdb3079af21378c4f4a2778cdded85ba5c53b7dcea1ac9",
+    "@anarchitects/modeling-metamodel": "2fb3cfddb9042b08f0511de59196c0baf3f68b8ff0fb25658dfe77c695de2899"
+  },
+  "node": "v24.24.0",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+  "results": {
+    "root": {
+      "modeling-core-readme": {
+        "ok": true,
+        "output": "Customer model valid: true\nDuplicate identity accepted: false"
+      },
+      "modeling-metamodel-readme": {
+        "ok": true,
+        "output": "Before: invalid\nvalidation.required-property\nAfter: valid"
+      },
+      "additive-profiles": {
+        "ok": true,
+        "output": "Additive profile: exact bindings, guarded defaults, constraint coverage, comparison and codec checks passed."
+      },
+      "external-references": {
+        "ok": true,
+        "output": "External references: verified, offline reopen, guarded editing and packed declarations passed."
+      },
+      "incremental-authoring": {
+        "ok": true,
+        "output": "Authoring public contract: strict rejection → incomplete create → complete enrichment → incomplete undo → durable replay/recovery passed."
+      },
+      "lifecycle": {
+        "ok": true,
+        "output": "Consumer lifecycle example passed: exact pins, coverage, views, defaults, guarded edits/retries, undo/redo and codec recovery."
+      },
+      "semantic-comparison": {
+        "ok": true,
+        "output": "Semantic comparison: equivalent, renamed, incomplete and incompatible packed public-entry proofs passed."
+      },
+      "offline-field-order": {
+        "ok": true,
+        "sha256": [
+          "2b1b00801680eb7bad4966ed9ee92091254156c89bc5ec827fd13314ddc97ed0",
+          "5240ff42863ef648b49d7be8bf2696ed06dc95981c32c1eec958b9dbcc6fa552"
+        ]
+      },
+      "installation-guide": {
+        "ok": true,
+        "output": "0.1.0 0.1.0 001\ncatalog"
+      }
+    },
+    "native": {
+      "modeling-core-readme": {
+        "ok": true,
+        "output": "Customer model valid: true\nDuplicate identity accepted: false"
+      },
+      "modeling-metamodel-readme": {
+        "ok": true,
+        "output": "Before: invalid\nvalidation.required-property\nAfter: valid"
+      },
+      "additive-profiles": {
+        "ok": true,
+        "output": "Additive profile: exact bindings, guarded defaults, constraint coverage, comparison and codec checks passed."
+      },
+      "external-references": {
+        "ok": true,
+        "output": "External references: verified, offline reopen, guarded editing and packed declarations passed."
+      },
+      "incremental-authoring": {
+        "ok": true,
+        "output": "Authoring public contract: strict rejection → incomplete create → complete enrichment → incomplete undo → durable replay/recovery passed."
+      },
+      "lifecycle": {
+        "ok": true,
+        "output": "Consumer lifecycle example passed: exact pins, coverage, views, defaults, guarded edits/retries, undo/redo and codec recovery."
+      },
+      "semantic-comparison": {
+        "ok": true,
+        "output": "Semantic comparison: equivalent, renamed, incomplete and incompatible packed public-entry proofs passed."
+      },
+      "offline-field-order": {
+        "ok": true,
+        "sha256": [
+          "2b1b00801680eb7bad4966ed9ee92091254156c89bc5ec827fd13314ddc97ed0",
+          "5240ff42863ef648b49d7be8bf2696ed06dc95981c32c1eec958b9dbcc6fa552"
+        ]
+      },
+      "installation-guide": {
+        "ok": true,
+        "output": "001\ncatalog"
+      }
+    },
+    "safari": {
+      "modeling-core-readme": {
+        "ok": true,
+        "output": "Customer model valid: true\nDuplicate identity accepted: false"
+      },
+      "modeling-metamodel-readme": {
+        "ok": true,
+        "output": "Before: invalid\nvalidation.required-property\nAfter: valid"
+      },
+      "additive-profiles": {
+        "ok": true,
+        "output": "Additive profile: exact bindings, guarded defaults, constraint coverage, comparison and codec checks passed."
+      },
+      "external-references": {
+        "ok": true,
+        "output": "External references: verified, offline reopen, guarded editing and packed declarations passed."
+      },
+      "incremental-authoring": {
+        "ok": true,
+        "output": "Authoring public contract: strict rejection → incomplete create → complete enrichment → incomplete undo → durable replay/recovery passed."
+      },
+      "lifecycle": {
+        "ok": true,
+        "output": "Consumer lifecycle example passed: exact pins, coverage, views, defaults, guarded edits/retries, undo/redo and codec recovery."
+      },
+      "semantic-comparison": {
+        "ok": true,
+        "output": "Semantic comparison: equivalent, renamed, incomplete and incompatible packed public-entry proofs passed."
+      },
+      "offline-field-order": {
+        "ok": true,
+        "sha256": [
+          "2b1b00801680eb7bad4966ed9ee92091254156c89bc5ec827fd13314ddc97ed0",
+          "5240ff42863ef648b49d7be8bf2696ed06dc95981c32c1eec958b9dbcc6fa552"
+        ]
+      },
+      "installation-guide": {
+        "ok": true,
+        "output": "001\ncatalog"
+      }
+    }
+  }
+}

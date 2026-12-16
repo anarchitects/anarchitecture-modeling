@@ -1,0 +1,38 @@
+{
+  "source": "a01e503120a8d1aa76431a17e8b3507bab79a0b8",
+  "run": 49740441292,
+  "fixtureTree": "921f6c9b50afcd964613d02732144865b528b8e5",
+  "packages": {
+    "modeling-core": {
+      "npm": "6d186f1f7866214374fdb3079af21378c4f4a2778cdded85ba5c53b7dcea1ac9",
+      "payloads": {
+        "darwin-arm64": "89df77cee38479ebd141bfac5a42bcb61af495760e6f4ae23ee2570da34903b5",
+        "linux-x64-gnu": "1b7079dd19b79b1f4b891e954cf76242284a2e43a2dca6dc19ff2eca0489771e",
+        "linux-x64-musl": "5b0c02a35eb1516ff644de4a2b88ec3c0d507a7560ebd5949f107bffa145a42d",
+        "wasm": "358cd8203e734a91cbebc7e4d49012b73c7c82dd9ed3315b9c653007a23285e6"
+      },
+      "npmVersion": "0.1.0",
+      "semanticCrates": {
+        "modeling-core": "0.0.1"
+      },
+      "cargoVersion": "0.0.1",
+      "cargo": "fba48e044e62fdfbb153d5b5e0ebea97513ece66dcf74bf70060128781c981de"
+    },
+    "modeling-metamodel": {
+      "npm": "2fb3cfddb9042b08f0511de59196c0baf3f68b8ff0fb25658dfe77c695de2899",
+      "payloads": {
+        "darwin-arm64": "536623f04b3012b20103fc222144685f544fca8edbf870a3e32d5cc363693446",
+        "linux-x64-gnu": "ff78591a53d44b534b629da8a3ab06f8224556dd4b277ebad4cb4b397f7d18dd",
+        "linux-x64-musl": "b349be38125e9b66195cbac7f00f5356f0411d543f727394112e9dccc66a012f",
+        "wasm": "b6c212356fbdcd760e19eb6a0a655a374f2071914005420391caaf75c72f8da6"
+      },
+      "npmVersion": "0.1.0",
+      "semanticCrates": {
+        "modeling-core": "0.0.1",
+        "modeling-metamodel": "0.0.1"
+      },
+      "cargoVersion": "0.0.1",
+      "cargo": "a9457c90d95fa18e82d47a3dc75fbced2551e2f720dc1261d6271f0c701752f2"
+    }
+  }
+}

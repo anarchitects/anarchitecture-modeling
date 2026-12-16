@@ -1,0 +1,69 @@
+{
+  "source": "a01e503120a8d1aa76431a17e8b3507bab79a0b8",
+  "controller": "6ee56a6019b7530481a94cb69e01d7dfbef0f60e",
+  "lane": "darwin-arm64",
+  "system": {
+    "macOS": "27.2.1"
+  },
+  "kernel": "Darwin 27.2.0 arm64",
+  "node": "v24.24.0",
+  "napi": "10",
+  "npm": "11.19.1",
+  "registry": "https://registry.npmjs.org",
+  "lockSha256": "e1c47dd8dcf7574e40735363a68fa4025030bb0156fbea6ab347749575ebe172",
+  "registrySignatures": 4,
+  "attestations": 2,
+  "path": ["node"],
+  "ignoreScripts": true,
+  "offlineReinstall": true,
+  "loaderChecks": ["pair", "unsupported", "missing"],
+  "declarations": ["NodeNext", "Node16"],
+  "typescript": "6.0.3",
+  "packages": [
+    {
+      "crate": {
+        "registry": "https://crates.io",
+        "name": "modeling-core",
+        "version": "0.0.1",
+        "sha256": "fba48e044e62fdfbb153d5b5e0ebea97513ece66dcf74bf70060128781c981de"
+      },
+      "npm": {
+        "name": "@anarchitects/modeling-core",
+        "version": "0.1.0",
+        "integrity": "sha512-Ms1oPQ3F7Gu5WO6oD8s9Xa8/EEVOM0DCtF2xkATAYHhp0dEjz6xFF+ga9Y0hPX4u7uEPrzhJEg/1p0couaJnLg==",
+        "sha256": "6d186f1f7866214374fdb3079af21378c4f4a2778cdded85ba5c53b7dcea1ac9",
+        "resolved": "https://registry.npmjs.org/@anarchitects/modeling-core/-/modeling-core-0.1.0.tgz",
+        "invocation": "https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49768319359/attempts/1",
+        "payloads": {
+          "darwin-arm64": "89df77cee38479ebd141bfac5a42bcb61af495760e6f4ae23ee2570da34903b5",
+          "linux-x64-gnu": "1b7079dd19b79b1f4b891e954cf76242284a2e43a2dca6dc19ff2eca0489771e",
+          "linux-x64-musl": "5b0c02a35eb1516ff644de4a2b88ec3c0d507a7560ebd5949f107bffa145a42d",
+          "wasm": "358cd8203e734a91cbebc7e4d49012b73c7c82dd9ed3315b9c653007a23285e6"
+        }
+      }
+    },
+    {
+      "crate": {
+        "registry": "https://crates.io",
+        "name": "modeling-metamodel",
+        "version": "0.0.1",
+        "sha256": "a9457c90d95fa18e82d47a3dc75fbced2551e2f720dc1261d6271f0c701752f2",
+        "coreVersion": "0.0.1"
+      },
+      "npm": {
+        "name": "@anarchitects/modeling-metamodel",
+        "version": "0.1.0",
+        "integrity": "sha512-mgJcnBksldVdubVx0VUVfvN+AACoM0YDgjfVVLxJ+xaEP2Y3L2auageQNw1swURmms8taN6Pm0tjaB9WQaXiNw==",
+        "sha256": "2fb3cfddb9042b08f0511de59196c0baf3f68b8ff0fb25658dfe77c695de2899",
+        "resolved": "https://registry.npmjs.org/@anarchitects/modeling-metamodel/-/modeling-metamodel-0.1.0.tgz",
+        "invocation": "https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49769575935/attempts/1",
+        "payloads": {
+          "darwin-arm64": "536623f04b3012b20103fc222144685f544fca8edbf870a3e32d5cc363693446",
+          "linux-x64-gnu": "ff78591a53d44b534b629da8a3ab06f8224556dd4b277ebad4cb4b397f7d18dd",
+          "linux-x64-musl": "b349be38125e9b66195cbac7f00f5356f0411d543f727394112e9dccc66a012f",
+          "wasm": "b6c212356fbdcd760e19eb6a0a655a374f2071914005420391caaf75c72f8da6"
+        }
+      }
+    }
+  ]
+}
