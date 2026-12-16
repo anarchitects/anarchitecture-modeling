@@ -1,6 +1,10 @@
 name: Node binding proof
 on:
   workflow_call:
+    inputs:
+      production:
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'bindings/**'
@@ -135,6 +139,9 @@ jobs:
           name: cargo-release-rehearsal
           path: tmp/cargo-release-proof/
           if-no-files-found: error
+      - name: Match the production publisher's npm toolchain
+        if: inputs.production
+        run: npm install --global npm@11.19.1 --ignore-scripts
       - name: Assemble and retain one canonical pair
         run: |
           cargo test --frozen

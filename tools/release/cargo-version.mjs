@@ -29,7 +29,8 @@ const units = distributionIdentities(graph, metadata()).filter(
   (unit) => unit.registry === 'crates.io',
 );
 const names = units.map((unit) => unit.project);
-assert.ok(['first', 'next'].includes(mode));
+const prepared = mode === 'prepared-first';
+assert.ok(['first', 'next', 'prepared-first'].includes(mode));
 assert.ok(
   projects.length &&
     projects.every((name) => names.includes(name)) &&
@@ -66,7 +67,7 @@ const options = {
   gitCommit: false,
   gitPush: false,
   stageChanges: false,
-  ...(mode === 'first' ? { firstRelease: true, specifier: '0.0.1' } : {}),
+  ...(mode !== 'next' ? { firstRelease: true, specifier: '0.0.1' } : {}),
 };
 const { projectsVersionData } = await client.releaseVersion({
   ...options,
@@ -82,11 +83,13 @@ assertSourceVersions(
 const tags = [];
 for (const [name, data] of Object.entries(projectsVersionData)) {
   if (!data.newVersion) continue;
-  if (mode === 'first') {
+  if (mode !== 'next') {
     assert.equal(
       data.currentVersion,
-      '0.0.0',
-      'First release requires an unreleased source',
+      prepared ? '0.0.1' : '0.0.0',
+      prepared
+        ? 'First release must already be prepared'
+        : 'First release requires an unreleased source',
     );
     assert.equal(
       execFileSync('git', ['tag', '--list', name + '@*'], { encoding: 'utf8' }),
@@ -104,7 +107,7 @@ for (const [name, data] of Object.entries(projectsVersionData)) {
   );
   tags.push(tag);
 }
-if (tags.length) {
+if (tags.length && !prepared) {
   const applied = await client.releaseVersion({ ...options, dryRun: false });
   assert.deepEqual(applied.projectsVersionData, projectsVersionData);
   const selected = Object.keys(projectsVersionData).filter(
@@ -116,6 +119,8 @@ if (tags.length) {
     versionData: projectsVersionData,
     dryRun: false,
   });
+}
+if (tags.length) {
   const after = metadata();
   const actual = Object.fromEntries(
     distributionIdentities(graph, after).map((u) => [
@@ -133,7 +138,7 @@ if (tags.length) {
     );
 }
 const changedManifests = units
-  .filter((unit) => projectsVersionData[unit.project]?.newVersion)
+  .filter((unit) => !prepared && projectsVersionData[unit.project]?.newVersion)
   .flatMap((unit) =>
     ['Cargo.toml', 'CHANGELOG.md'].map((file) => unit.root + '/' + file),
   );

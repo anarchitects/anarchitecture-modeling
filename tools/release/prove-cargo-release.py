@@ -125,6 +125,16 @@ def rehearse(temp, evidence):
     first = release("first", "first", [], [CORE + "@0.0.1", META + "@0.0.1"])
     run("git", "add", ".")
     run("git", "commit", "--quiet", "-m", "chore: fixture release baseline")
+    prepared_path = temp / "prepared-first.json"
+    run(*driver, "preview", str(prepared_path), "prepared-first")
+    prepared = json.loads(prepared_path.read_bytes())
+    assert prepared["tags"] == first["tags"] and prepared["patch"] == ""
+    assert all(v["currentVersion"] == v["newVersion"] == "0.0.1"
+               for v in prepared["projectsVersionData"].values())
+    run(*driver, "apply", str(prepared_path), "prepared-first", expected_error="preview-only")
+    run(sys.executable, "tools/cargo/stage-candidates.py", "--registry", "crates-io",
+        "--output", str(temp / "production"))
+    assert not run("git", "status", "--porcelain")
     for tag in first["tags"]:
         run("git", "tag", tag)
     baseline = run("git", "rev-parse", "HEAD")
