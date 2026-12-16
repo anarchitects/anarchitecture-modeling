@@ -18,10 +18,10 @@ explicit decision; a fix merged privately is not a published remedy.
 
 ## Supported state
 
-This workspace is in private development and has no published Foundation release
-from this repository. Report issues against the current development revision.
-Supported release lines and consumer advisories will be recorded when packages
-are distributed; this policy does not promise support for unreleased contracts.
+For a [published package](docs/proofs/published-209/README.md), include the
+registry, package name, exact version and affected host. For development
+builds, include the source revision. The verified host matrix describes
+the release checks and makes no commitment to ongoing support.
 
 ## Dependency and CI security
 

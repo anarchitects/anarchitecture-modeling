@@ -71,6 +71,12 @@ hide a required dependent release by narrowing a project filter.
 
 ## Source versioning and release sequence
 
+For releases after Cargo 0.0.1 and npm 0.1.0, use the
+[subsequent release runbook](production-registry-controls.md#subsequent-releases).
+The npm version and preview steps below still apply. **Stop before tagging
+or publishing** until the production controller supports existing Cargo
+histories and fresh release records.
+
 This replaces the former permanent-`0.0.0` package-manifest convention under
 #14 at Johan's request. It does not change published history, existing tags,
 Conventional Commit authority, compatibility gates or publication authorization.
@@ -111,8 +117,8 @@ For the Rust-backed npm packages, the manual preview runs the binding producer o
 Ubuntu, Alpine and Apple Silicon. It adopts the two resulting tarballs byte for
 byte after checking the source revision, versions, package entries and payload
 digests. The independent consumer installs those archives, and the Nx publication
-check verifies exact repacking. For the first Rust-backed release, #207 owns
-verification of the versioned pair and #208 owns publication authorization.
+check verifies exact repacking. For the first Rust-backed release, #207 recorded
+verification of the versioned pair and #208 recorded publication authorization.
 
 CI separately checks **private, host-only packaging snapshots** at the current source
 versions, so ordinary feature PRs do not need release-version commits. The

@@ -53,11 +53,31 @@ NodeNext, and matching conceptual/logical output.
 The [read-only workflow](../../../.github/workflows/published-consumers.yml)
 runs the same Node proof on native Ubuntu 24.04 x64 with glibc 2.39 and in
 Alpine 3.24.4 x64 with musl 1.2.6. Download the two
-`published-consumer-<lane>` artifacts for their install and example reports.
+`published-consumer-<lane>` artifacts for their install, example and recovery reports.
+Use the [complete replay commands](recovery.md#repeat-the-proof) to include native Rust checkpoints in the reader tests.
 
-## Outstanding evidence
+## Verification decision
 
-The Linux runs are pending. The published conformance and rollback replay,
-browser failure and retry checks, upgrade and recovery guidance, owner review
-and downstream handoffs remain tracked in [#209](https://github.com/anarchitects/anarchitecture-modeling/issues/209).
-Archimatrix retains its 0.0.3 pins.
+On 16 December 2026 Johan Vrolix accepted the installed-package and recovery
+evidence for the exact four [#208 publications](https://github.com/anarchitects/anarchitecture-modeling/issues/208#issuecomment-7766757661)
+identified above. This covers the two crates on Apple Silicon, the npm pair
+on Node 24.24.0 on Apple Silicon and both Linux x64 hosts, and Safari 27.2
+on Apple Silicon. See the [Linux logs, conformance, loader failures and rollback limits](recovery.md)
+and [#222 runtime retirement decision](https://github.com/anarchitects/anarchitecture-modeling/issues/222).
+
+The [Node and browser guide](../../consumer/README.md#installation-and-compatibility)
+was also exercised directly from its code blocks. A fresh npm 11.19.1
+application installed both exact versions from the public registry. Its
+resolutions and integrity values matched the consumer lock. Node printed
+`001 catalog` on the first run and again after `npm ci --offline`. Safari
+27.2 displayed `001 catalog` from the unchanged HTML page and copied assets
+over loopback HTTP. The browser check used the rendered page after a
+WebDriver session timed out. These checks cover the source guide. The
+published archives retain the documentation bundled at release time.
+
+The [0.0.1 crate documentation gap](../../cargo-release.md#next-cargo-release-prerequisite)
+remains a prerequisite for the next affected release. The accepted rollback
+used the 0.0.4 application lock. Version 0.0.3 refused the tested draft.
+Archimatrix retains its 0.0.3 pins. Consumer handoffs remain tracked in
+[#209](https://github.com/anarchitects/anarchitecture-modeling/issues/209).
+Each consumer owns its adoption and deployment decisions.
