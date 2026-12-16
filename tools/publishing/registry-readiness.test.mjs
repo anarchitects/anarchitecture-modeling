@@ -50,3 +50,13 @@ test('refuses registry errors, an unknown identity and missing npm history', asy
     /Existing npm identity/,
   );
 });
+
+test('never treats an API denial as an unallocated crate', async () => {
+  await assert.rejects(
+    inspectRegistryNames(
+      'modeling-core',
+      async () => new Response(null, { status: 403 }),
+    ),
+    /Registry lookup failed: 403/,
+  );
+});
