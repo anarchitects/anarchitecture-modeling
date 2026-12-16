@@ -110,7 +110,17 @@ node tools/publishing/cargo-readback.mjs modeling-core "$CORE_VERSION" "$CORE_SH
 node tools/publishing/cargo-readback.mjs modeling-metamodel "$META_VERSION" "$META_SHA256" "$CORE_VERSION"
 ```
 
-For npm, the existing readback compares registry integrity and downloaded tarball bytes, and the controller verifies the signed provenance attestation against the expected repository, workflow and source. Test the local checks with `node --test tools/publishing/*.test.mjs`. Replaying the four retained #183 archives reproduced the two lost-acknowledgement cases and zero writes on a complete retry. Synthetic Cargo readback checks reject wrong bytes, a mismatched index checksum, a wrong dependency, a yanked version and an unavailable coordinate. [npm readback](../tools/publishing/registry.mjs) · [Cargo readback](../tools/publishing/cargo-readback.mjs)
+### When npm serves the tarball before its provenance
+
+The [first Rust-backed npm release](https://github.com/anarchitects/anarchitecture-modeling/issues/208#issuecomment-7766757661) showed that a package can be downloadable while its attestation endpoint still returns HTTP 404. Both signed statements later verified against the original uploads.
+
+1. After the upload, the production controller verifies the registry integrity and downloaded tarball bytes. It then requests the attestation immediately. HTTP 404, 429, 5xx and read timeouts trigger another **attestation read only** every 10 seconds for up to 15 minutes. Each request is capped at 30 seconds or the remaining time, whichever is shorter. This window is separate from the tarball check. Leave the job running while it waits.
+2. The controller checks the signed statement once. A permanent HTTP error, malformed response, invalid signature or mismatch in the package, digest, workflow, commit or run stops the job immediately. Only a verified statement for the exact publishing attempt permits the final `available-verified` receipt.
+3. If the read times out or verification fails, preserve the `upload-started` production receipt and the approved inputs. Stop before any dependent publication. **Do not rerun the upload.** Reconcile the registry version, channel, tarball, dependencies and signed provenance against the original authorization and run using read-only checks. Inspection of existing versions still fails immediately on missing provenance. Append the reconciliation evidence to the release record. If any coordinates are missing, obtain fresh owner authorization for only that set.
+
+[npm readback](../tools/publishing/registry.mjs) · [Provenance verification](../tools/publishing/npm-provenance.mjs) · [Cargo readback](../tools/publishing/cargo-readback.mjs)
+
+Test the local checks with `node --test tools/publishing/*.test.mjs`. Replaying the four retained #183 archives reproduced the two lost-acknowledgement cases and zero writes on a complete retry. Synthetic Cargo readback checks reject wrong bytes, a mismatched index checksum, a wrong dependency, a yanked version and an unavailable coordinate.
 
 On 15 December, the read-only provenance verifier checked the signed public npm core `0.0.4` statement against source `8dbebfb6902b9a642215ccd424908687e9927e92` and publisher run `47541135759`. Local inspection of both retained #183 tarballs verified all eight payload hashes. Homebrew Node 24.24.0 produced identical uncompressed tar contents but different gzip bytes. With the checksum-verified official Darwin arm64 Node 24.24.0 binary and npm 11.19.1, the isolated Nx workspace reproduced both original archive digests. #207 must repeat this check on its production artifacts. [Historical publisher run](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/47541135759)
 

@@ -10,7 +10,10 @@ import {
 } from './check-production-review.mjs';
 import { verifyReleaseEnvironment } from './release-environment.mjs';
 import { ownerRecord } from './owner-record.mjs';
-import { verifyNpmProvenance } from './npm-provenance.mjs';
+import {
+  verifyNpmProvenance,
+  waitForNpmProvenance,
+} from './npm-provenance.mjs';
 import { inspectRegistryNames } from './registry-readiness.mjs';
 import {
   verifyPublishedCrate,
@@ -40,7 +43,7 @@ const request = (url, options) =>
   fetch(url, {
     ...options,
     redirect: 'error',
-    signal: AbortSignal.timeout(30000),
+    signal: options?.signal ?? AbortSignal.timeout(30000),
   });
 
 export function verifyProducer(run, artifact, source, permission) {
@@ -354,6 +357,27 @@ async function validateNpmVersions({
   });
 }
 
+// A failed read leaves the original attempt on disk for reconciliation.
+export async function publishNpmOnce(
+  { entry, receipt, record, uploadAndVerifyArchive },
+  options,
+) {
+  record('upload-started');
+  await uploadAndVerifyArchive();
+  const invocation = await waitForNpmProvenance(
+    entry,
+    receipt.controllerSha,
+    options,
+  );
+  assert.equal(
+    invocation,
+    `https://github.com/${config.repository}/actions/runs/${receipt.run}/attempts/1`,
+    'npm provenance identifies a different publishing run',
+  );
+  receipt.provenanceRun = invocation;
+  record('available-verified');
+}
+
 async function execute(context, mode) {
   const { main, authorization, readiness, permission } = context;
   const review = ownerRecord(readiness, 207, 'foundation-production-readiness');
@@ -498,6 +522,7 @@ async function execute(context, mode) {
       },
       request,
     );
+    record('available-verified');
   } else {
     assert.ok(
       env.ACTIONS_ID_TOKEN_REQUEST_URL &&
@@ -523,27 +548,26 @@ async function execute(context, mode) {
       context,
       'Release authority changed during verification',
     );
-    record('upload-started');
-    runNxPublication(workspace);
-    await publicationGate(
-      { directory, report, histories, publishNames: [name] },
-      'after',
-      name,
-      request,
-    );
-    const { verifyPublishedArtifact } = await import('./registry.mjs');
-    await verifyPublishedArtifact(name, artifacts[name], request);
-    receipt.provenanceRun = await verifyNpmProvenance(entry, main, request);
-    assert.equal(
-      receipt.provenanceRun,
-      'https://github.com/' +
-        config.repository +
-        '/actions/runs/' +
-        env.GITHUB_RUN_ID +
-        '/attempts/1',
+    await publishNpmOnce(
+      {
+        entry,
+        receipt,
+        record,
+        async uploadAndVerifyArchive() {
+          runNxPublication(workspace);
+          await publicationGate(
+            { directory, report, histories, publishNames: [name] },
+            'after',
+            name,
+            request,
+          );
+          const { verifyPublishedArtifact } = await import('./registry.mjs');
+          await verifyPublishedArtifact(name, artifacts[name], request);
+        },
+      },
+      { request },
     );
   }
-  record('available-verified');
 }
 
 if (import.meta.main) {

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { config } from './prepare.mjs';
+import config from './config.json' with { type: 'json' };
 
 class RegistryPending extends Error {}
 
-async function response(url, request) {
+export async function registryResponse(url, request) {
   const result = await request(url, { redirect: 'error' });
   if (result.status === 404 || result.status === 429 || result.status >= 500)
     throw new RegistryPending(`Registry not ready (${result.status})`);
@@ -17,7 +17,7 @@ async function response(url, request) {
 // No registry request uses the publishing credential.
 export async function verifyPublishedArtifact(name, artifact, request = fetch) {
   const manifest = await (
-    await response(
+    await registryResponse(
       `${config.registry}/@anarchitects%2f${name}/${artifact.artifactVersion}`,
       request,
     )
@@ -37,7 +37,7 @@ export async function verifyPublishedArtifact(name, artifact, request = fetch) {
   );
   assert.equal(url.username + url.password, '');
   const bytes = Buffer.from(
-    await (await response(url.href, request)).arrayBuffer(),
+    await (await registryResponse(url.href, request)).arrayBuffer(),
   );
   assert.equal(
     createHash('sha256').update(bytes).digest('hex'),
@@ -51,9 +51,18 @@ export async function verifyPublishedArtifact(name, artifact, request = fetch) {
   return manifest;
 }
 
-export async function waitForPublishedArtifact(
-  name,
-  artifact,
+export function waitForPublishedArtifact(name, artifact, options) {
+  return waitForRegistryRead(
+    `${name}@${artifact.artifactVersion} registry availability`,
+    (request) => verifyPublishedArtifact(name, artifact, request),
+    options,
+  );
+}
+
+// Keep publication and signature verification outside this read-only loop.
+export async function waitForRegistryRead(
+  label,
+  read,
   {
     timeoutMs = 15 * 60 * 1000,
     intervalMs = 10 * 1000,
@@ -64,28 +73,29 @@ export async function waitForPublishedArtifact(
   } = {},
 ) {
   const deadline = now() + timeoutMs;
-  const boundedRequest = (url, options) =>
-    request(url, {
-      ...options,
-      signal: AbortSignal.timeout(
-        Math.max(1, Math.ceil(Math.min(30000, deadline - now()))),
-      ),
+  const boundedRequest = (url) => {
+    const remaining = deadline - now();
+    if (remaining <= 0) throw new RegistryPending();
+    return request(url, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(Math.ceil(Math.min(30000, remaining))),
     });
+  };
   while (now() < deadline) {
     try {
-      return await verifyPublishedArtifact(name, artifact, boundedRequest);
+      const result = await read(boundedRequest);
+      if (now() >= deadline) break;
+      return result;
     } catch (error) {
       if (!(error instanceof RegistryPending) && error.name !== 'TimeoutError')
         throw error;
       const remaining = deadline - now();
       if (remaining <= 0) break;
-      log(
-        `Waiting for ${name}@${artifact.artifactVersion} registry availability; no upload retry`,
-      );
+      log(`Waiting for ${label}. Only registry reads will be retried.`);
       await pause(Math.min(intervalMs, remaining));
     }
   }
   throw new Error(
-    `${name}: registry availability timed out; inspect registry before any recovery`,
+    `${label} timed out. Reconcile registry state before recovery.`,
   );
 }
