@@ -78,6 +78,28 @@ published archives retain the documentation bundled at release time.
 The [0.0.1 crate documentation gap](../../cargo-release.md#next-cargo-release-prerequisite)
 remains a prerequisite for the next affected release. The accepted rollback
 used the 0.0.4 application lock. Version 0.0.3 refused the tested draft.
-Archimatrix retains its 0.0.3 pins. Consumer handoffs remain tracked in
-[#209](https://github.com/anarchitects/anarchitecture-modeling/issues/209).
-Each consumer owns its adoption and deployment decisions.
+Archimatrix retains its 0.0.3 pins.
+
+## Consumer handoff index
+
+On 16 December 2026 Modeling delivered the [verified release evidence](#verification-decision)
+to all seven recipients tracked in [#209](https://github.com/anarchitects/anarchitecture-modeling/issues/209).
+Each comment identifies the same four [published artifacts and their hashes](../../../tools/proofs/published/pin.json).
+
+| Registry  | Core                                | Metamodel                                |
+| --------- | ----------------------------------- | ---------------------------------------- |
+| crates.io | `modeling-core@0.0.1`               | `modeling-metamodel@0.0.1`               |
+| npm       | `@anarchitects/modeling-core@0.1.0` | `@anarchitects/modeling-metamodel@0.1.0` |
+
+Each link opens the original handoff comment. Blueprint and Archimatrix require
+repository access. Each recipient decides whether to evaluate or adopt the release.
+
+| Handoff                                                                                                       | Evidence for the recipient                                                          |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [Blueprint #87](https://github.com/anarchitects/anarchitecture-blueprint/issues/87#issuecomment-7773095993)   | Node deployment, semantic comparison limits and application recovery checks.        |
+| [Archimatrix #12](https://github.com/anarchitects/archimatrix/issues/12#issuecomment-7773097513)              | Native VSIX packaging and installed-host checks needed before revisiting 0.0.3.     |
+| [Community #780](https://github.com/anarchitects/anarchitecture-community/issues/780#issuecomment-7773098746) | Mapping modeled intent to governance evidence and gaps for Python and dbt.          |
+| [Plugins #695](https://github.com/anarchitects/anarchitecture-plugins/issues/695#issuecomment-7773099919)     | Cargo dependency inference, Nx task ordering and cache checks.                      |
+| [Plugins #696](https://github.com/anarchitects/anarchitecture-plugins/issues/696#issuecomment-7773101022)     | Independent release identities, interrupted publication and delayed npm provenance. |
+| [Plugins #699](https://github.com/anarchitects/anarchitecture-plugins/issues/699#issuecomment-7773102079)     | Node-API root imports, platform selection, loader failures and rollback.            |
+| [Plugins #700](https://github.com/anarchitects/anarchitecture-plugins/issues/700#issuecomment-7773103215)     | Browser root imports, WASM asset loading, initialization and retry.                 |
