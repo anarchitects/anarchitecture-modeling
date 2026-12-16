@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { parse } from 'yaml';
 import config from './config.json' with { type: 'json' };
@@ -20,6 +20,54 @@ const names = [
 ];
 const source = '1'.repeat(40);
 const repo = { full_name: config.repository };
+
+test('candidate summary waits for artifact visibility and requires an expiry', () => {
+  const workflow = parse(
+    readFileSync('.github/workflows/production-candidate.yml', 'utf8'),
+  );
+  const step = workflow.jobs.retain.steps.find((s) => s.env?.ARTIFACT_ID);
+  const run = (lookup) =>
+    spawnSync(
+      'bash',
+      [
+        '-e',
+        '-c',
+        `GITHUB_STEP_SUMMARY=$(mktemp)
+         trap 'cat "$GITHUB_STEP_SUMMARY"; rm -f "$GITHUB_STEP_SUMMARY"' EXIT
+         attempt=0
+         sleep() { attempt=$((attempt + 1)); }
+         gh() {
+           [[ "$1" == api && "$2" == repos/owner/repo/actions/artifacts/42 ]] || return 1
+           ${lookup}
+         }
+         sha256sum() { echo "abc  $1"; }
+         ${step.run}`,
+      ],
+      {
+        encoding: 'utf8',
+        timeout: 5000,
+        env: {
+          PATH: process.env.PATH,
+          GITHUB_REPOSITORY: 'owner/repo',
+          ARTIFACT_ID: '42',
+        },
+      },
+    );
+  const retry = run(`
+    if [[ $attempt == 1 ]]; then echo 'Not Found'; return 1; fi
+    if [[ $attempt == 2 ]]; then return 0; fi
+    echo '2026-12-23T06:09:42Z'
+  `);
+  assert.equal(retry.status, 0, retry.stderr);
+  assert.match(retry.stdout, /Artifact 42/);
+  assert.match(retry.stdout, /Artifact expires 2026-12-23T06:09:42Z/);
+  for (const failure of ['echo "Not Found"; return 1', 'return 0']) {
+    const result = run(failure);
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /Could not confirm expiry/);
+    assert.doesNotMatch(result.stdout, /Ledger SHA-256/);
+  }
+});
 
 test('accepts only the retained artifact of the reviewed successful main producer', () => {
   const permission = { producerRun: 21, artifactId: 42 };

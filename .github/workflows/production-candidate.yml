@@ -68,7 +68,20 @@ jobs:
           ARTIFACT_ID: ${{ steps.candidate.outputs.artifact-id }}
           ARTIFACT_URL: ${{ steps.candidate.outputs.artifact-url }}
         run: |
-          expiry=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" --jq .expires_at)
+          # The artifact API can briefly return 404 after a successful upload.
+          endpoint="repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID"
+          query='select(.expired == false) | .expires_at // empty'
+          for delay in 0 2 4 8 16; do
+            sleep "$delay"
+            if expiry=$(gh api "$endpoint" --jq "$query") && [[ -n "$expiry" ]]; then
+              break
+            fi
+            expiry=''
+          done
+          if [[ -z "$expiry" ]]; then
+            echo "::error::Could not confirm expiry for candidate artifact $ARTIFACT_ID"
+            exit 1
+          fi
           ledger=$(sha256sum tmp/production-output/ledger.json | cut -d ' ' -f 1)
           {
             echo "Source \`$GITHUB_SHA\` · Run \`$GITHUB_RUN_ID\` · [Artifact $ARTIFACT_ID]($ARTIFACT_URL)"
