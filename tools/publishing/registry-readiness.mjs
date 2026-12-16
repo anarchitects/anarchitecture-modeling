@@ -39,7 +39,8 @@ export async function inspectRegistryNames(name, request = fetch) {
       request,
     );
     const index = await lookup(sparseIndex + '/mo/de/' + spelling, request);
-    const entry = api.ok ? (await api.json()).crate : null;
+    const metadata = api.ok ? await api.json() : null;
+    const entry = metadata?.crate;
     if (api.ok)
       assert.equal(
         entry?.name?.replaceAll('_', '-'),
@@ -51,6 +52,14 @@ export async function inspectRegistryNames(name, request = fetch) {
       api: api.status,
       index: index.status,
       listedName: entry?.name ?? null,
+      // Reuse the identified API response for the publisher check.
+      ...(api.ok &&
+        spelling === name && {
+          versions: metadata.versions.map((v) => [
+            v.num,
+            v.published_by?.login,
+          ]),
+        }),
     });
   }
   const npmName = '@anarchitects/' + name;

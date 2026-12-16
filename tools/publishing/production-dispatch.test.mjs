@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import test from 'node:test';
+import { createHash } from 'node:crypto';
 import { parse } from 'yaml';
 import config from './config.json' with { type: 'json' };
 import {
+  inspectDestinations,
   verifyProducer,
   planCoordinate,
   cargoBody,
@@ -312,4 +314,74 @@ test('archive inspection checks real tar contents, payloads and exact dependenci
     ['-B', 'tools/publishing/test-production-archive.py'],
     { stdio: 'pipe' },
   );
+});
+
+test('metamodel intake verifies existing core from one identified metadata request and the tagged bytes', async () => {
+  const bytes = Buffer.from('published core');
+  const sha256 = createHash('sha256').update(bytes).digest('hex');
+  const version = '0.0.1';
+  const name = names[0];
+  const project = name + '-rust';
+  const tag = { name: project + '@' + version, commit: { sha: source } };
+  const input = {
+    entries: [{ name, version, sha256, history: [] }],
+    projectsVersionData: { [project]: { newVersion: version } },
+    tags: [tag],
+    sourceSha: source,
+    controllerSha: '2'.repeat(40),
+    review: { otherChannelsReviewed: { [project]: true } },
+  };
+  const run = async (publisher, archive = bytes) => {
+    let calls = 0;
+    const result = await inspectDestinations(input, async (url, opts) => {
+      assert.equal(opts.headers?.Authorization, undefined);
+      assert.equal(opts.method, undefined);
+      if (url === 'https://crates.io/api/v1/crates/modeling-core') {
+        assert.equal(++calls, 1);
+        assert.match(
+          opts.headers['User-Agent'],
+          /github.com\/anarchitects\/anarchitecture-modeling/,
+        );
+        return Response.json({
+          crate: { name },
+          versions: [{ num: version, published_by: { login: publisher } }],
+        });
+      }
+      if (url.endsWith('modeling_core'))
+        return new Response(null, { status: 404 });
+      if (url === 'https://index.crates.io/mo/de/modeling-core')
+        return Response.json({
+          name,
+          vers: version,
+          cksum: sha256,
+          yanked: false,
+          deps: [],
+        });
+      if (
+        url ===
+        'https://static.crates.io/crates/modeling-core/modeling-core-0.0.1.crate'
+      )
+        return new Response(archive);
+      assert.equal(
+        url,
+        'https://registry.npmjs.org/@anarchitects%2fmodeling-core',
+      );
+      return Response.json({
+        name: names[2],
+        'dist-tags': { latest: '0.0.4' },
+        maintainers: [],
+        versions: { '0.0.4': { name: names[2], version: '0.0.4', dist: {} } },
+      });
+    });
+    assert.equal(calls, 1);
+    assert.deepEqual(result.present, [true]);
+  };
+  await run(config.owner);
+  await assert.rejects(run('other'), /version or publisher/);
+  await assert.rejects(
+    run(config.owner, Buffer.from('different')),
+    /digest differs/,
+  );
+  tag.commit.sha = input.controllerSha;
+  await assert.rejects(run(config.owner), /Release tag/);
 });

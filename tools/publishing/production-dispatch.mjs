@@ -4,7 +4,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import config from './config.json' with { type: 'json' };
-import { checkProductionReview } from './check-production-review.mjs';
+import {
+  checkProductionReview,
+  productionSource,
+} from './check-production-review.mjs';
 import { verifyReleaseEnvironment } from './release-environment.mjs';
 import { ownerRecord } from './owner-record.mjs';
 import { verifyNpmProvenance } from './npm-provenance.mjs';
@@ -74,7 +77,8 @@ function dispatch() {
     config.repository + '/.github/workflows/publish.yml@refs/heads/main',
   );
   assert.equal(env.GITHUB_REF, 'refs/heads/main');
-  const main = gh('commits/main').sha;
+  const controllerCommit = gh('commits/main');
+  const main = controllerCommit.sha;
   assert.equal(main, env.GITHUB_SHA);
   const authorization = gh('issues/comments/' + id(env.AUTHORIZATION_COMMENT));
   const readiness = gh('issues/comments/' + id(env.READINESS_COMMENT));
@@ -90,8 +94,14 @@ function dispatch() {
   assert.equal(permission.artifactId, artifactId);
   assert.equal(review.producerRun, producerRun);
   assert.equal(review.artifactId, artifactId);
-  assert.equal(review.sourceSha, main);
-  assert.equal(permission.sourceSha, main);
+  const sourceSha = productionSource(
+    main,
+    controllerCommit,
+    permission,
+    authorization,
+  );
+  assert.equal(review.sourceSha, sourceSha);
+  assert.equal(review.ledgerSha256, permission.ledgerSha256);
   assert.equal(permission.readinessCommentId, readiness.id);
   assert.equal(permission.coordinate, env.COORDINATE);
   assert.deepEqual(permission.authentication, {
@@ -101,7 +111,7 @@ function dispatch() {
   verifyProducer(
     gh('actions/runs/' + producerRun),
     gh('actions/artifacts/' + artifactId),
-    main,
+    sourceSha,
     permission,
   );
   const target = env.COORDINATE.startsWith('@anarchitects/')
@@ -111,7 +121,7 @@ function dispatch() {
   const policies = gh(base + '/deployment-branch-policies');
   assert.equal(policies.total_count, policies.branch_policies.length);
   verifyReleaseEnvironment(gh(base), policies.branch_policies, config.ownerId);
-  return { main, authorization, readiness, permission };
+  return { main, controllerCommit, authorization, readiness, permission };
 }
 
 // Existing coordinates must form a verified prefix. Each dispatch selects at most
@@ -151,17 +161,7 @@ export function cargoBody(metadata, bytes) {
   ]);
 }
 
-async function inspectDestinations({
-  entries,
-  manifests,
-  files,
-  projectsVersionData,
-  main,
-  review,
-}) {
-  const histories = {},
-    artifacts = {},
-    present = [];
+function releaseTags() {
   const tags = JSON.parse(
     execFileSync(
       'gh',
@@ -176,6 +176,25 @@ async function inspectDestinations({
   ).flat();
   const repo = gh('');
   assert.equal(repo.private, false);
+  return tags;
+}
+
+export async function inspectDestinations(
+  {
+    tags,
+    entries,
+    manifests,
+    files,
+    projectsVersionData,
+    sourceSha,
+    controllerSha,
+    review,
+  },
+  request,
+) {
+  const histories = {},
+    artifacts = {},
+    present = [];
   const registry = new Map();
   for (const [i, entry] of entries.entries()) {
     const npm = i >= 2;
@@ -195,7 +214,7 @@ async function inspectDestinations({
     const tag = tags.find((t) => t.name === prefix + entry.version);
     assert.equal(
       tag?.commit.sha,
-      main,
+      sourceSha,
       'Release tag must identify the reviewed source',
     );
     if (!registry.has(name))
@@ -224,11 +243,8 @@ async function inspectDestinations({
         assert.equal(exact.listedName, name);
         assert.equal(exact.index, 200);
         assert.ok(alias.listedName === null || alias.listedName === name);
-        const info = await request('https://crates.io/api/v1/crates/' + name);
-        assert.equal(info.status, 200);
-        const published = (await info.json()).versions;
         assert.deepEqual(
-          published.map((v) => [v.num, v.published_by?.login]),
+          exact.versions,
           [[entry.version, config.owner]],
           'Unexpected crate version or publisher',
         );
@@ -270,7 +286,7 @@ async function inspectDestinations({
       if (exists) {
         const { verifyPublishedArtifact } = await import('./registry.mjs');
         await verifyPublishedArtifact(name, artifacts[name], request);
-        await verifyNpmProvenance(entry, main, request);
+        await verifyNpmProvenance(entry, controllerSha, request);
       }
       present.push(exists);
     }
@@ -281,7 +297,7 @@ async function inspectDestinations({
 async function validateNpmVersions({
   artifacts,
   histories,
-  main,
+  sourceSha,
   readiness,
   authorization,
   projectsVersionData,
@@ -294,7 +310,7 @@ async function validateNpmVersions({
     names.map((name) => [
       name,
       {
-        sourceSha: main,
+        sourceSha,
         versions: histories[name],
         checkedAt: new Date().toISOString(),
         registryChecked: true,
@@ -311,14 +327,14 @@ async function validateNpmVersions({
     names.map((name) => [name, artifacts[name].artifactVersion]),
   );
   validateCandidate({
-    sourceSha: main,
+    sourceSha,
     projectsVersionData: versioned,
     history,
     impacts: review.impacts,
     authorization: {
       owner: config.owner,
       reference: authorization.html_url,
-      sourceSha: main,
+      sourceSha,
       versions,
       stabilizations: permission.stabilizations,
       artifactHashes: Object.fromEntries(
@@ -351,6 +367,7 @@ async function execute(context, mode) {
   const check = checkProductionReview({
     ledgerBytes,
     main,
+    controllerCommit: context.controllerCommit,
     readiness,
     approval: authorization,
     readArchive: (file) => readFileSync(join(directory, file)),
@@ -371,14 +388,19 @@ async function execute(context, mode) {
   );
   const selected = entries.findIndex((e) => e.name === permission.coordinate);
   assert.ok(selected >= 0);
-  const { histories, artifacts, present } = await inspectDestinations({
-    entries,
-    manifests,
-    files: check.archives,
-    projectsVersionData,
-    main,
-    review,
-  });
+  const { histories, artifacts, present } = await inspectDestinations(
+    {
+      tags: releaseTags(),
+      entries,
+      manifests,
+      files: check.archives,
+      projectsVersionData,
+      sourceSha: check.sourceSha,
+      controllerSha: main,
+      review,
+    },
+    request,
+  );
   const publish = planCoordinate(
     entries.map((e) => e.name),
     present,
@@ -386,7 +408,9 @@ async function execute(context, mode) {
   );
   const entry = entries[selected];
   const receipt = {
-    sourceSha: main,
+    sourceSha: check.sourceSha,
+    controllerSha: main,
+    recoveryOfRun: permission.recoveryOfRun,
     ledgerSha256: check.ledgerSha256,
     actor: config.owner,
     run: id(env.GITHUB_RUN_ID),
@@ -415,7 +439,7 @@ async function execute(context, mode) {
     await validateNpmVersions({
       artifacts,
       histories,
-      main,
+      sourceSha: check.sourceSha,
       readiness,
       authorization,
       projectsVersionData,
