@@ -1,0 +1,63 @@
+# Published registry installs for #209
+
+On 16 December 2026 both crates at **0.0.1** and both scoped npm packages at
+**0.1.0** passed independent installation on Apple Silicon macOS 27.2.1.
+Metamodel resolved exactly the matching core on each registry.
+
+| Runtime                                                   | Evidence                                                                                                                                                                                                                                                                                                      |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Homebrew Rust and Cargo 1.100.1, SDK 27.2                 | [Two clean builds](rust.json) reproduced the 16-element and 1,000-element checkpoints with independent Cargo homes and the [consumer lock](../../../tools/proofs/published/Cargo.lock).                                                                                                                       |
+| Node 24.24.0, Node-API 10, npm 11.19.1                    | [Registry and install report](install.json) records the four downloads, eight binding hashes, two signed invocations and the [npm lock](../../../tools/proofs/published/npm-lock.json). Both roots used the installed native addons. An unsupported architecture and a missing addon each failed as expected. |
+| Node roots, explicit native imports and Safari 27.2 roots | [All 27 example results](examples.json) include both READMEs, five packed examples, the installation guide and the two checkpoint orders from #174. Safari awaited initialization before synchronous calls.                                                                                                   |
+
+## Release identity
+
+The [unchanged pin](../../../tools/proofs/published/pin.json) is the
+`evidence/pin.json` entry in the [#207 archive ledger](https://github.com/anarchitects/anarchitecture-modeling/issues/207#issuecomment-7762501272)
+from [producer run 49740441292](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49740441292).
+The ledger SHA-256 is `190c4ad7f6ce27e5bf68778cc69afa1f526ce5d14c2c5eb03a63ae2d22a491fd`.
+The four release tags identify source `a01e503120a8d1aa76431a17e8b3507bab79a0b8`.
+
+The [#208 reconciliation and individual receipts](https://github.com/anarchitects/anarchitecture-modeling/issues/208#issuecomment-7766757661)
+identify the later npm publishing controller `6ee56a6019b7530481a94cb69e01d7dfbef0f60e`.
+The verifier checks that commit and each invocation against npm's signed
+provenance. Both workflows originally failed while waiting for provenance after
+upload. A failed read calls for read-only investigation. Never republish these versions.
+
+## Reproduce the checks
+
+Use a fresh output directory for each run. The scripts need public network
+access and write disposable consumers outside the checkout. No credentials,
+retained CI artifacts, workspace builds or Yarn install are required.
+
+On Apple Silicon, put Node 24.24.0 and npm 11.19.1 on PATH. Use Python 3.11+
+and point `--rust-bin` at the native Cargo and rustc executables. The Node
+command opens Safari against a temporary loopback server.
+
+```sh
+out=$(mktemp -d)
+DEVELOPER_DIR=/Library/Developer/CommandLineTools python3 -B tools/proofs/native-consumer/published.py \
+  --rust-bin /opt/homebrew/bin --report "$out/rust.json"
+node tools/proofs/published/npm.mjs darwin-arm64 "$out/mac"
+```
+
+The native proof resolves the crates.io lock from scratch, downloads the crates
+twice and runs both builds frozen with only native tools on PATH. The npm proof
+also checks the crates.io sparse index and static downloads. It verifies npm
+tarballs independently of `npm ci`, disables lifecycle scripts, inspects the
+installed payloads and declarations, then repeats the runtime tests offline
+in a separate application. A third installation checks signatures, strict
+TypeScript 6.0.3 declarations for roots and both subpaths under Node16 and
+NodeNext, and matching conceptual/logical output.
+
+The [read-only workflow](../../../.github/workflows/published-consumers.yml)
+runs the same Node proof on native Ubuntu 24.04 x64 with glibc 2.39 and in
+Alpine 3.24.4 x64 with musl 1.2.6. Download the two
+`published-consumer-<lane>` artifacts for their install and example reports.
+
+## Outstanding evidence
+
+The Linux runs are pending. The published conformance and rollback replay,
+browser failure and retry checks, upgrade and recovery guidance, owner review
+and downstream handoffs remain tracked in [#209](https://github.com/anarchitects/anarchitecture-modeling/issues/209).
+Archimatrix retains its 0.0.3 pins.

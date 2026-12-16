@@ -1,0 +1,62 @@
+{
+  "name": "registry-consumer",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "dependencies": {
+        "@anarchitects/modeling-core": "0.1.0",
+        "@anarchitects/modeling-metamodel": "0.1.0",
+        "tslib": "2.9.1"
+      },
+      "devDependencies": {
+        "typescript": "6.0.3"
+      }
+    },
+    "node_modules/@anarchitects/modeling-core": {
+      "version": "0.1.0",
+      "resolved": "https://registry.npmjs.org/@anarchitects/modeling-core/-/modeling-core-0.1.0.tgz",
+      "integrity": "sha512-Ms1oPQ3F7Gu5WO6oD8s9Xa8/EEVOM0DCtF2xkATAYHhp0dEjz6xFF+ga9Y0hPX4u7uEPrzhJEg/1p0couaJnLg==",
+      "license": "Apache-2.0",
+      "dependencies": {
+        "tslib": "^2.3.0"
+      },
+      "engines": {
+        "node": "^24.0.0"
+      }
+    },
+    "node_modules/@anarchitects/modeling-metamodel": {
+      "version": "0.1.0",
+      "resolved": "https://registry.npmjs.org/@anarchitects/modeling-metamodel/-/modeling-metamodel-0.1.0.tgz",
+      "integrity": "sha512-mgJcnBksldVdubVx0VUVfvN+AACoM0YDgjfVVLxJ+xaEP2Y3L2auageQNw1swURmms8taN6Pm0tjaB9WQaXiNw==",
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@anarchitects/modeling-core": "0.1.0",
+        "tslib": "^2.3.0"
+      },
+      "engines": {
+        "node": "^24.0.0"
+      }
+    },
+    "node_modules/tslib": {
+      "version": "2.9.1",
+      "resolved": "https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz",
+      "integrity": "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==",
+      "license": "0BSD"
+    },
+    "node_modules/typescript": {
+      "version": "6.0.3",
+      "resolved": "https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz",
+      "integrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "bin": {
+        "tsc": "bin/tsc",
+        "tsserver": "bin/tsserver"
+      },
+      "engines": {
+        "node": ">=14.17"
+      }
+    }
+  }
+}

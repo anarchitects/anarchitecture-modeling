@@ -1,0 +1,26 @@
+{
+  "source": "a01e503120a8d1aa76431a17e8b3507bab79a0b8",
+  "lockedReinstallMatched": true,
+  "macOS": "27.2.1",
+  "sdk": "27.2",
+  "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.7",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+  "linker": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+  "registry": "registry+https://github.com/rust-lang/crates.io-index",
+  "archives": {
+    "modeling-core": {
+      "version": "0.0.1",
+      "sha256": "fba48e044e62fdfbb153d5b5e0ebea97513ece66dcf74bf70060128781c981de"
+    },
+    "modeling-metamodel": {
+      "version": "0.0.1",
+      "sha256": "a9457c90d95fa18e82d47a3dc75fbced2551e2f720dc1261d6271f0c701752f2"
+    }
+  },
+  "lockSha256": "c41b5eb8a5a39d313cbf109c9b044d8d743816c5d20cc6f08ff41e9b39dab3b7",
+  "checkpoints": {
+    "small.json": "21f406f61c8f685d799c94afd5bb33c45cc2bf710ae68b8fc44aff6a033fc934",
+    "large.json": "b4b129327d8ba9120c614b7106af50b852f00466430339257e1cd9c24615596f"
+  },
+  "output": "small.json: 16 elements, 2284 bytes\nlarge.json: 1000 elements, 114376 bytes"
+}

@@ -1,0 +1,58 @@
+name: Published registry consumers
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/published-consumers.yml'
+      - 'tools/proofs/published/**'
+      - 'tools/proofs/binding-public-examples.mjs'
+      - 'tools/binding-candidates/installed.mjs'
+      - 'tools/consumer/**'
+      - 'tools/publishing/cargo-readback.mjs'
+      - 'tools/publishing/config.json'
+      - 'tools/publishing/documentation.mjs'
+      - 'tools/publishing/npm-provenance.mjs'
+      - 'tools/publishing/registry.mjs'
+      - 'docs/consumer/binding-candidates.md'
+
+permissions:
+  contents: read
+
+jobs:
+  installed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [linux-x64-gnu, linux-x64-musl]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - name: Verify the public pair on native x64
+        env:
+          LANE: ${{ matrix.lane }}
+        run: |
+          test "$(uname -m)" = x86_64
+          mkdir -p "$RUNNER_TEMP/receipt"
+          npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund npm@11.19.1
+          if [ "$LANE" = linux-x64-gnu ]; then
+            PATH="$RUNNER_TEMP/cli/node_modules/.bin:$PATH" node tools/proofs/published/npm.mjs "$LANE" "$RUNNER_TEMP/receipt"
+          else
+            docker run --rm -v "$PWD:/proof:ro" -w /proof \
+              -v "$RUNNER_TEMP/cli:/cli:ro" -v "$RUNNER_TEMP/receipt:/receipt" \
+              node:24.24.0-alpine3.24@sha256:87993125b8cd7eb49d7e75b257f0070f652111199a624f561e199f742eb21e6d \
+              sh -ec 'PATH="/cli/node_modules/.bin:$PATH" node tools/proofs/published/npm.mjs linux-x64-musl /receipt'
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: published-consumer-${{ matrix.lane }}
+          path: ${{ runner.temp }}/receipt/*.json
+          if-no-files-found: error
