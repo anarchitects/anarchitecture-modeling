@@ -68,31 +68,64 @@ works. Avoid shipping two competing Foundation implementations during transition
 ## Upgrading from the TypeScript roots
 
 `@anarchitects/modeling-core@0.0.4` and `@anarchitects/modeling-metamodel@0.0.4`
-are the last published pair with TypeScript runtime implementations. Before
-upgrading, save the working application, its exact manifest and lockfile, a
-representative document, and the inputs needed to retry its last command.
+are the last published pair with TypeScript runtime implementations.
 
-With the first Rust-backed pair, keep the same package names and named imports.
-Node 24 loads the bundled addon synchronously on Apple Silicon macOS, Ubuntu
-x64 with glibc, and Alpine x64 with musl. Check the target when installing and
-when distributing the application. An unsupported target or missing addon fails
-at import. Browser consumers must serve the bundled WASM assets and await
-initialization before the first modeling call. For example, an application that
-uses both package roots directly can initialize them together:
+### Upgrade to the Rust-backed 0.1.0 pair
 
-```js
-import { init as initCore } from '@anarchitects/modeling-core';
-import { init as initMetamodel } from '@anarchitects/modeling-metamodel';
+1. Save a restorable copy of the working 0.0.4 application, including
+   `package.json`, `package-lock.json`, any required configuration and its
+   complete deployment assets. Keep an independent backup of the original
+   document bytes and the inputs needed to retry the last command.
+   Verify that a clean install from that lock works.
+2. Check the [verified hosts](README.md#installation-and-compatibility).
+   Install the exact pair in a separate application build.
 
-await Promise.all([initCore(), initMetamodel()]);
-```
+   ```sh
+   npm install --save-exact @anarchitects/modeling-core@0.1.0 @anarchitects/modeling-metamodel@0.1.0
+   npm ls @anarchitects/modeling-core @anarchitects/modeling-metamodel
+   ```
 
-If you roll back, restore the previous application build, manifest and lockfile.
-For npm consumers, run `npm ci` against the restored lockfile and restart the
-host. On a copy of the candidate-written checkpoint, confirm that the previous
-reader recovers the revision and replays the retained command receipt. Use the
-authoring reader and original policy context for an authoring document. Keep
-the original bytes if the reader reports an unsupported format.
+3. Keep the existing named root imports. In [Node](README.md#node), preserve
+   the prebuilt addon and test the final artifact on the deployment host.
+   In a [browser](README.md#browser), deploy the matching modules and WASM
+   files together. Await each package's `init()` before enabling commands.
+   Reject a failed load and give the user a retry after the assets are repaired.
+4. Save the new manifest and lock together. Use `npm ci` in a clean build
+   and test a copy of each representative checkpoint. Confirm the revision,
+   assessment, retained receipt and exact command retry. Exercise both strict
+   documents and any authoring drafts before allowing writes.
+
+The release changes the runtime requirements. There is no TypeScript
+implementation to fall back to on an unsupported host. Existing model
+format 2, strict envelope 1 and the separate authoring envelope 1 retain
+their meanings. Keep the application's existing pack and policy pins.
+
+### Restore the 0.0.4 application
+
+Stop new writes and preserve the current files before reverting. Restore
+the previous application code, configuration, **both** saved npm files and
+the previous deployed assets together. Run `npm ci` at that restored
+revision, then restart the host or reload the browser. Installing an older
+package on top of the new application can leave incompatible initialization
+calls, cached modules or transitive dependencies.
+
+Use copies of checkpoints written by 0.1.0 to check recovery.
+
+- For strict data, call `decodeDocument` with the original context.
+  Reopen the session and retry the original command. Expect `replayed`
+  and the original receipt without a second edit.
+- For a draft, the strict reader returns `unsupported-format`. Use
+  `decodeAuthoringDocument` with the original authoring context and policy.
+  The tested incomplete draft reopened as `incomplete` and the import
+  retry returned `authoring-replayed`.
+- Check the saved revision, receipt identity and original bytes. Live undo
+  and redo history starts empty after reopening. If the reader refuses the
+  data or coverage is insufficient, keep the bytes intact and stay read-only.
+
+The verified rollback used the 0.0.4 pair and a saved lock. The 0.0.2 and
+0.0.3 readers replayed the tested strict checkpoint but refused the tested
+draft. Consumers starting from earlier versions need their own recovery
+test before adopting 0.1.0.
 
 ## Compatibility and rollback
 

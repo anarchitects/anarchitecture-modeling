@@ -22,9 +22,21 @@ system and kernel. The Node root and explicit native results matched all
 | [Ubuntu 24.04 x64, glibc 2.39-0ubuntu8.12](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49801652964/job/153435082345) | 7.0.0-1020-azure | `179d720ed0b7d9aa92ebaadb320ec8d955f373444f5db50beae6ae57b0d47da5` |
 | [Alpine 3.24.4 x64, musl 1.2.6-r3](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49801652964/job/153435082743)         | 7.0.0-1018-aws   | `be5ede0fc0b5e5d3e1a111c55e522e43efaa0ce39e938cbc40a116125f99746e` |
 
-That run covered installation, loaders, declarations and examples. The extended
-[workflow](../../../.github/workflows/published-consumers.yml) adds the conformance
-and rollback checks below. Its Linux recovery results remain pending.
+## Linux recovery results from #236
+
+[Run 49805537010](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49805537010)
+tested commit `3e5b53b4dbdb3d35b50b2f009615c8cdbb8a8926` on the same hosts.
+The downloaded install and example files had identical digests to #235.
+Both recovery reports matched the [Mac Node observations](recovery.json)
+for the corresponding host. Each passed all 112 observations, detected the
+wrong identity and verified the extra plan retry. Each matched five historical
+reader outcomes and recovered both original receipts after restoring the 0.0.4
+lock with SHA-256 `b1b3ce0bad2b9f66f6216f8071710467551649b670f160cadc30bec8e7983eea`.
+
+| Recovery log                                                                                                          | SHA-256 of downloaded recovery.json                                |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [Ubuntu x64 glibc](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49805537010/job/153448528901) | `44350724904dbdbb2c7c25a690296399ed1c6a2b78234cf8fa56a34a17a1dd17` |
+| [Alpine x64 musl](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49805537010/job/153448528470)  | `9db04a1762b38a6cabb5e8c0cf89da31b7c0b2eec79c0cbfd7261e948273b5ac` |
 
 ## Apple Silicon replay
 

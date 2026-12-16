@@ -1,7 +1,26 @@
 # Release notes
 
 Version numbers below identify releases and compatibility changes. For normal
-installation, follow the package README and keep your dependency lockfile.
+installation, follow the [consumer guide](README.md#installation-and-compatibility)
+and keep your dependency lockfile.
+
+## 0.1.0 — 16 December 2026
+
+[Core 0.1.0](https://www.npmjs.com/package/@anarchitects/modeling-core/v/0.1.0)
+and [metamodel 0.1.0](https://www.npmjs.com/package/@anarchitects/modeling-metamodel/v/0.1.0)
+move runtime operations to Rust. Metamodel requires exactly core 0.1.0.
+
+- **Breaking runtime change.** Existing package names, named imports and
+  TypeScript declarations remain. Node 24 loads a native addon on supported
+  hosts. The browser entry requires WASM assets and asynchronous initialization.
+  The TypeScript implementation has been retired.
+- Use the [verified host matrix and examples](README.md#installation-and-compatibility).
+  Earlier guidance inside the published archives can still describe a
+  JavaScript root under `dist/` or omit browser support. In 0.1.0 that directory
+  holds declarations. Runtime imports use the public package roots.
+- No document or profile migration is required for this change. Save the
+  previous build and lock before upgrading. The [rollback procedure](migration.md#restore-the-004-application)
+  uses 0.0.4, the last TypeScript runtime pair.
 
 ## 0.0.4
 

@@ -1,4 +1,103 @@
-# First Rust-backed release: registry and publisher controls
+# Registry and publisher controls
+
+[The first four Rust-backed releases](https://github.com/anarchitects/anarchitecture-modeling/issues/208#issuecomment-7766757661)
+are published. The [verification record](proofs/published-209/README.md#verification-decision)
+links the reviewed archive identities, installation results and recovery limits.
+The first-release procedure below remains historical evidence.
+
+## Subsequent releases
+
+**Stop before production dispatch with the current controller.** The
+[producer](../.github/workflows/production-candidate.yml) uses `prepared-first`.
+The [candidate verifier](../tools/publishing/production-candidate.mjs) expects
+first Cargo versions. The [publisher](../tools/publishing/production-dispatch.mjs)
+requires 0.0.1, bootstrap credentials and records from #207 and #208. Its
+[recovery exception](../tools/publishing/check-production-review.mjs) applies
+only to the interrupted first release. Never reuse these approvals, override
+the history checks or create replacement tags for published versions.
+
+### 1. Determine the release set
+
+Start from clean, reviewed source with full tag history and the pinned
+toolchains and dependencies in the [Cargo guide](cargo-release.md#preview-and-apply).
+Use a new receipt directory. Run the existing read-only previews before
+editing any manifest or creating any tag.
+
+```sh
+out=$(mktemp -d)
+export NX_NO_CLOUD=true NX_DAEMON=false
+node tools/release/distribution-identities.mjs
+python3 tools/release/cargo-release.py preview "$out/cargo-next.json" next
+node tools/release/preview.mjs --changelogs "$out/npm-next.json" next modeling-core modeling-metamodel
+```
+
+Compare Nx's current and proposed versions, dependency changes and changelogs
+with registry history and compatibility impact. A core change can require a
+metamodel release. Check embedded semantic versions and each affected npm
+payload even when only a binding changed. The four adapter crates stay
+private. An unchanged proposal needs no release. At `4c997a0e` both previews
+resolved the published 0.0.1 crates and 0.1.0 npm pair and selected no updates.
+
+### 2. Prepare and rehearse
+
+- Review the [version policy](releases.md#independent-lifecycles) and
+  [crate documentation prerequisites](cargo-release.md#next-cargo-release-prerequisite).
+  For an authorized preparation, apply the reviewed Cargo receipt using
+  `python3 tools/release/cargo-release.py apply "$out/cargo-next.json" next`
+  and follow the [npm source-version procedure](releases.md#source-versioning-and-release-sequence)
+  for npm changes. Each tool expects its own clean baseline. If the baseline
+  changes, preview again and review the new result. Merge the reviewed
+  manifest, dependency, lock and changelog changes before packaging.
+- Before any tag or write, review and test an updated controller that handles
+  existing registry histories, the actual release set and unchanged companions.
+  Bind it to fresh issue records and the intended controller and producer
+  revisions. Verify trusted publishing for each existing crate and npm
+  package, including repository, workflow and protected environment. The
+  Cargo bootstrap credential was for first publication only. Stop if the
+  routine binding or owner authority cannot be confirmed.
+- Rehearse a clean run, an interrupted write and a complete retry with zero
+  writes. Check that wrong digests, stale decisions, unapproved versions and
+  missing dependencies fail before transfer.
+
+### 3. Verify and authorize the exact candidate
+
+Build from one immutable reviewed revision without publishing credentials.
+Retain the producer run and artifact IDs, expiry, version evidence, prior
+histories and channels, approved destinations, all archive digests, npm
+integrities, payload digests, dependency pins, licenses and notices in the
+review record. Reproduce the final bytes with the same toolchain. Inspect
+each packed README and execute its examples. Install the exact archives
+outside the workspace and repeat the [host and recovery matrix](proofs/published-209/recovery.md).
+Check rollback with the last supported pair and its saved application lock.
+The #209 pins describe this release only. Keep them intact and bind new
+proofs to the new ledger, versions, expected invocations and checkpoints.
+
+Obtain Johan's fresh readiness decision and separate authorization for the
+exact tags, artifacts, operations and channels. Recheck protections, record
+expiry and registry state immediately before execution. Create only approved
+tags at the reviewed source, restore the tag freeze immediately and verify it.
+Use the protected environment and individual deployment review for each
+authorized coordinate.
+
+### 4. Publish and reconcile
+
+Process only the approved changes in dependency order, verifying unchanged
+dependencies by their existing public digests. For a full set the order is
+Cargo core, Cargo metamodel, npm core, npm metamodel. Keep each run-bound
+receipt, including failures. Verify registry versions, downloaded bytes,
+dependency pins, channels and applicable provenance before moving on.
+Follow [interruption recovery](#interruptions-and-readback) and the
+[npm attestation procedure](#when-npm-serves-the-tarball-before-its-provenance).
+Treat expired artifacts or unexplained differences as a stop. A fresh build
+requires fresh review.
+
+After publication, install from the public registries with clean caches,
+verify distribution pages and documentation links, repeat the locked
+installs and recovery checks, and compare the results with the candidate.
+Record the owner disposition, outstanding limits and version-specific
+consumer handoffs. Publication does not change downstream applications.
+
+## First release record
 
 On 15 December 2026 Johan authorized applying the dedicated `cargo-release` environment protections. Modeling owns the release decision. This is the #206 preparation record for the #205 adapter merged at `2ddc2a1a69c04c472b01e8b3d8526a19c9b38741`. Credential provisioning and publication each require separate authorization. [Release epic](https://github.com/anarchitects/anarchitecture-modeling/issues/204)
 

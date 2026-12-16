@@ -1,10 +1,14 @@
 # Modeling Foundation
 
-Modeling Foundation provides host-neutral modeling semantics. Its two public npm packages are `@anarchitects/modeling-core` and `@anarchitects/modeling-metamodel`. Metamodel depends on core. The published npm pair is `0.0.4`; Archimatrix remains pinned to `0.0.3`.
+Modeling Foundation supplies host-neutral model, validation, editing and checkpoint
+operations. Use the [npm packages](docs/consumer/README.md#installation-and-compatibility)
+at **0.1.0** or the [Rust crates](#native-rust) at **0.0.1**.
+Metamodel depends on core in each distribution.
 
-The workspace builds both packages from Rust and retains their TypeScript declarations. The first Rust-backed release will keep the existing root imports. Node loads a prebuilt addon and browsers use WASM after `await init()`. [Upgrade and rollback](docs/consumer/migration.md#upgrading-from-the-typescript-roots)
-
-The [binding candidate installation guide](docs/consumer/binding-candidates.md) covers the reviewed Rust archives, Node-API addons and Safari WASM entries. The [readiness record](docs/proofs/binding-readiness.md) records the historical exclusion and its resolution in #174. The [post-move proof](docs/proofs/capability-first-migration.md#post-move-candidate-verification-183) identifies the exact archives tested after relocation.
+The npm package names, root imports and TypeScript declarations are preserved.
+Node loads a prebuilt addon. Browsers load WASM and require `await init()` for
+each package used. There is no TypeScript runtime fallback.
+[Upgrade from 0.0.4 and roll back](docs/consumer/migration.md#upgrading-from-the-typescript-roots)
 
 Canonical placement and ownership are accepted in
 [Meta ADR-0023](https://github.com/anarchitects/anarchitecture-meta/blob/4e481d2ef8c522d3c1118e6de8bb7052b87100a7/adr/0023-independent-modeling-foundation.md).
@@ -20,12 +24,30 @@ Start with the [consumer guide](docs/consumer/README.md),
 and run against packed APIs. Install the verified public pair from npm:
 
 ```sh
-npm install --save-exact @anarchitects/modeling-core@0.0.4 @anarchitects/modeling-metamodel@0.0.4
+npm install --save-exact @anarchitects/modeling-core@0.1.0 @anarchitects/modeling-metamodel@0.1.0
 ```
 
-See the [release record](docs/consumer/release-notes.md) for registry links,
-compatibility, archive hashes and provenance. Nx Release updates source package
-versions before review; approved distribution archives use those same versions.
+See the [release notes](docs/consumer/release-notes.md), [published artifact checks](docs/proofs/published-209/README.md)
+and [recovery results](docs/proofs/published-209/recovery.md). The earlier
+[binding candidates](docs/consumer/binding-candidates.md) used different
+archives. Archimatrix remains pinned to `0.0.3`.
+
+### Native Rust
+
+In a Rust 2024 application, add the following to `Cargo.toml`. A core-only
+application can omit metamodel. Metamodel requires exactly core 0.0.1.
+
+```toml
+[dependencies]
+modeling-core = "=0.0.1"
+modeling-metamodel = "=0.0.1"
+```
+
+Use [modeling_core](https://docs.rs/modeling-core/0.0.1/modeling_core/) and
+[modeling_metamodel](https://docs.rs/modeling-metamodel/0.0.1/modeling_metamodel/)
+in source. Keep the application lock and use `cargo build --locked` on
+reinstalls. The verified native environment used Rust and Cargo 1.100.1
+on Apple Silicon macOS 27.2.1 with SDK 27.2. No JavaScript tooling is required.
 
 ## Contributing and ownership
 
@@ -95,10 +117,10 @@ for the distinction between the license grant and candidate clearance.
 
 The [public-readiness gate](docs/public-readiness.md) defines the evidence and
 separate decisions required for repository disclosure and package distribution.
-The [candidate review status](docs/readiness-review-status.md) records #22's
-current evidence and blockers; its working record is held outside this repository.
+The [candidate review status](docs/readiness-review-status.md) records the historical #22 review.
 The [review template](docs/templates/public-readiness-review.md) remains reusable.
-Authorized execution remains #23. [Third-party notices](THIRD_PARTY_NOTICES.md)
+See the [release runbook](docs/production-registry-controls.md#subsequent-releases) for future versions.
+[Third-party notices](THIRD_PARTY_NOTICES.md)
 retain the verified copied-tooling grant independently of final package licensing.
 
 This repository is public following the [approved disclosure operation](https://github.com/anarchitects/anarchitecture-modeling/issues/23#issuecomment-7034737872).

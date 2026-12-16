@@ -21,6 +21,10 @@ The [0.0.1 registry checks](https://github.com/anarchitects/anarchitecture-model
 
 ## Preview and apply
 
+Both crates have published versions. Use `next` and follow the
+[subsequent release runbook](production-registry-controls.md#subsequent-releases)
+before preparing production artifacts.
+
 Start with a clean checkout, full history, current release tags, the pinned Yarn installation and the workspace Rust toolchain. The release rehearsal used Node 24.24.0, Yarn 4.18.1, Nx 24.1.1 and Homebrew Cargo/rustc 1.100.1. Populate both locked dependency caches in advance. The calculation runs offline against a disposable checkout. Python 3.11 or later is required for the driver.
 
 ```sh
@@ -28,7 +32,7 @@ cargo fetch --locked
 cargo fetch --locked --manifest-path tools/conformance/rust/Cargo.toml
 mkdir -p tmp
 NX_NO_CLOUD=true node tools/release/distribution-identities.mjs
-python3 tools/release/cargo-release.py preview tmp/cargo-first.json first
+python3 tools/release/cargo-release.py preview tmp/cargo-next.json next
 ```
 
 Use `first` only after confirming the crate has no previous distribution. It requests the policy’s initial `0.0.1` from Nx. Use `next` with release tags for subsequent releases. An optional trailing list selects exact Rust Nx project names. Selecting core includes the dependent metamodel patch when core advances. Source versions must match the history Nx resolved.
@@ -38,14 +42,17 @@ Inspect the receipt’s source SHA, selected projects, proposed tags and full pa
 From the same clean source, apply the reviewed receipt during authorized release preparation.
 
 ```sh
-python3 tools/release/cargo-release.py apply tmp/cargo-first.json first
+python3 tools/release/cargo-release.py apply tmp/cargo-next.json next
 git diff
 git status --short
 ```
 
 Apply recalculates in a fresh checkout, validates locked Cargo resolution, compares the full result with the receipt, then applies the patch to the operator’s working tree. New changelogs appear as untracked files for review. A failed lock update or mismatched receipt leaves the source checkout clean. Restore the required inputs and preview to a new receipt before retrying. Review the Cargo and npm source deltas at their respective baselines. [npm source versioning](releases.md#source-versioning-and-release-sequence)
 
-After both first versions are committed, the production workflow runs `preview tmp/cargo-first.json prepared-first`. This read-only mode checks both `0.0.1` versions with Nx, the exact metamodel dependency and the frozen lockfiles before a release tag exists. The resulting receipt has an empty patch. [Production candidate handoff](production-registry-controls.md#handoff-from-207-to-208)
+For the [first production candidate](production-registry-controls.md#handoff-from-207-to-208),
+the workflow ran `preview tmp/cargo-first.json prepared-first` before tagging.
+It checked the two committed `0.0.1` versions, the exact metamodel dependency
+and frozen lockfiles. That mode applies only to first publication.
 
 ## Rehearsal evidence
 

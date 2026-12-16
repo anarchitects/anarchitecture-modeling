@@ -12,28 +12,118 @@ governance or a consumer application's repository is not required.
 
 ## Installation and compatibility
 
-Install the packages your application uses:
+For the Rust-backed **0.1.0** release, install the exact versions in your
+application and keep the resulting lockfile. Metamodel requires core 0.1.0.
+A core-only application can omit metamodel.
 
 ```sh
-npm install --save-exact @anarchitects/modeling-core @anarchitects/modeling-metamodel
+npm install --save-exact @anarchitects/modeling-core@0.1.0 @anarchitects/modeling-metamodel@0.1.0
 ```
 
-A core-only application needs only `@anarchitects/modeling-core`. Metamodel declares
-its compatible core dependency; match that dependency when adding core to an
-existing application. Keep your lockfile for reproducible installations.
-The packages use `tslib` at runtime; Nx and a TypeScript compiler are not required
-to run their JavaScript APIs.
+The pair includes prebuilt Node-API addons, browser WASM assets and TypeScript
+declarations. Both packages depend on `tslib`. Running the examples requires
+neither a compiler nor Nx. Use ES modules. No CommonJS build or TypeScript
+runtime fallback is supplied.
 
-| Surface           | Current evidence / contract                                                                             |
-| ----------------- | ------------------------------------------------------------------------------------------------------- |
-| JavaScript        | Node 24, ESM; package root resolves to `dist/index.js`                                                  |
-| TypeScript        | Strict `NodeNext` and `Node16` ESM resolution, declarations at `dist/index.d.ts`, `skipLibCheck: false` |
-| Imports           | Named root imports and the exported `package.json` metadata subpath                                     |
-| Private paths     | `src/*`, `dist/*` and implementation helpers are not exported                                           |
-| Other runtimes    | No tested CommonJS build, browser/bundler matrix, older Node or compiler support claim                  |
-| Editor navigation | Shipped declarations; source/declaration maps are not shipped                                           |
+| Verified host              | Runtime and prerequisites                                |
+| -------------------------- | -------------------------------------------------------- |
+| Apple Silicon macOS 27.2.1 | Node 24.24.0, Node-API 10, npm 11.19.1                   |
+| Ubuntu 24.04 x64           | Same Node and npm versions, glibc 2.39                   |
+| Alpine 3.24.4 x64          | Same Node and npm versions, musl 1.2.6                   |
+| Apple Silicon macOS 27.2.1 | Safari 27.2, ES modules, import map and HTTP-served WASM |
 
-`Node16` names a compiler resolution mode, not support for the Node 16 runtime.
+The Node engine range is 24.x. These are the tested combinations. Other
+browsers, bundlers, Electron applications, extensions and deployment targets
+require their own installed-host checks. Before upgrading a deployed app,
+[save its working build, manifest and lock](migration.md#upgrading-from-the-typescript-roots).
+
+### Node
+
+Save this as `catalog.mjs` and run `node catalog.mjs`.
+
+```js
+import { createModelId } from '@anarchitects/modeling-core';
+import { packReference } from '@anarchitects/modeling-metamodel';
+
+const id = createModelId('001');
+const pack = packReference({
+  id: 'catalog',
+  version: '1',
+  contractVersion: '1',
+});
+console.log(id, pack.id);
+```
+
+Expected output is `001 catalog`. The two roots resolve to the same native
+modules as their explicit `/native` subpaths. Calls are synchronous. Preserve
+each package's complete `native/` directory in the final deployment, including
+the `.node` file for the target CPU and C library. An unsupported target or
+unloadable addon fails at import. Check the actual runtime, architecture and
+libc, restore the package from the lock on a supported host, and restart it.
+
+### Browser
+
+For a standalone example, create a new `public` directory and copy the complete
+installed asset directories into it. Keep the generated modules and each
+`backend_bg.wasm` together.
+
+```sh
+mkdir public
+cp -R node_modules/@anarchitects/modeling-core/wasm public/core
+cp -R node_modules/@anarchitects/modeling-metamodel/wasm public/metamodel
+```
+
+Save the following as `public/index.html`. The import map selects each
+package's browser root. A resolver that honors conditional exports selects
+the default import, also exposed as `/wasm`.
+
+```html
+<!doctype html>
+<title>Modeling catalog</title>
+<output id="result">Loading…</output>
+<script type="importmap">
+  {
+    "imports": {
+      "@anarchitects/modeling-core": "./core/index.mjs",
+      "@anarchitects/modeling-metamodel": "./metamodel/index.mjs"
+    }
+  }
+</script>
+<script type="module">
+  import * as core from '@anarchitects/modeling-core';
+  import * as meta from '@anarchitects/modeling-metamodel';
+
+  await Promise.all([core.init(), meta.init()]);
+  const id = core.createModelId('001');
+  const pack = meta.packReference({
+    id: 'catalog',
+    version: '1',
+    contractVersion: '1',
+  });
+  document.getElementById('result').textContent = id + ' ' + pack.id;
+</script>
+```
+
+Serve `public` over HTTP with module JavaScript for `.mjs` and
+`application/wasm` for `.wasm`. For example, with Python 3 installed, run
+`python3 -m http.server 8000 --bind 127.0.0.1 --directory public` and open
+`http://127.0.0.1:8000/`. The page displays `001 catalog`. Stop the local
+server with Ctrl+C.
+
+Each package initializes independently. Calling a modeling function too
+early throws. Concurrent calls to the same `init()` share a pending load.
+If a fetch or compilation fails, surface the error, restore the matching
+asset set and retry `init()`. Resume synchronous calls only after it succeeds.
+On a version change, deploy modules and binaries together and reload the page.
+
+### TypeScript
+
+Use the exported package roots, `/native`, `/wasm` and `/package.json`
+metadata subpaths. Paths under `src/` and `dist/` are private. The Node
+declarations resolve to `dist/index.d.ts`. Browser declarations include
+`init(): Promise<void>`. The Node checks used TypeScript 6.0.3 with strict
+`NodeNext` and `Node16` ESM resolution and full declaration checking.
+`Node16` is a compiler mode. The runtime requirement remains Node 24.
 
 For TypeScript consumers, use `.mts`, or `.ts` with a nearest `package.json`
 containing `"type": "module"`. A minimal verification configuration is:
@@ -52,7 +142,7 @@ containing `"type": "module"`. A minimal verification configuration is:
 }
 ```
 
-For TypeScript, install a compiler with `npm install --save-dev typescript`, then copy
+For TypeScript, install a compiler with `npm install --save-dev typescript@6.0.3`, then copy
 [lifecycle.mts](examples/lifecycle.mts) alongside that configuration, compile with
 the consumer's local `tsc -p tsconfig.json`, then run `node out/lifecycle.mjs`.
 The example prints a success message or throws on a violated expectation. It uses
@@ -75,7 +165,7 @@ equality token supplied by the caller, not a timestamp or incrementing counter.
 containers; members have element owners; relationships connect element references.
 Tagged `ModelValue` values distinguish scalars, lists, records and references.
 The core reference tag requires a local target of the expected kind and ownership.
-In metamodel 0.0.4, a module can declare a record-valued
+Since metamodel 0.0.4, a module can declare a record-valued
 property for a target governed elsewhere. The host supplies observations to
 verify its identity. See the [external reference example](examples/external-references.mts).
 
@@ -93,7 +183,7 @@ the codec rejects unknown fields in its supported schema.
 ## Profiles, validation and notation
 
 Consumers supply data-only `ModelingPackDefinition` registries and exact
-`{ id, version, contractVersion }` pins. Ordinary modules use contract `1`. Metamodel 0.0.4 also supports
+`{ id, version, contractVersion }` pins. Ordinary modules use contract `1`. Metamodel 0.1.0 also supports
 `1.1` for additive profiles and `1.2` for modules declaring external references. Profiles select
 at most one pack for each of five dimensions: abstraction, method,
 processing-architecture, provenance and target. Composition verifies dependencies,
@@ -212,7 +302,7 @@ migration service is promised. Report security concerns privately to
 Synthetic examples and proofs do **not** certify ArchiMate, 3NF, Kimball, Data Vault
 or Medallion conformance. No licensed standard taxonomy, universal transformation
 engine, renderer/editor framework, database adapter or governance enforcement
-engine is shipped. Method packs and host applications own those concerns. Metamodel 0.0.4 includes bounded additive profiles and
+engine is shipped. Method packs and host applications own those concerns. Metamodel 0.1.0 includes bounded additive profiles and
 external reference properties. Consumers on 0.0.3 can use the existing local
 reference and provenance contracts. See the [API reference](api.md) for the actual supported export surface
 and [migration guide](migration.md) for consumer checks and rollback.
