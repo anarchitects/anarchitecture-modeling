@@ -10,6 +10,7 @@ import {
   verifyProducer,
   planCoordinate,
   cargoBody,
+  publishNpmOnce,
 } from './production-dispatch.mjs';
 import { verifyNpmProvenance } from './npm-provenance.mjs';
 import { waitForPublishedCrate } from './cargo-readback.mjs';
@@ -195,7 +196,7 @@ test('transient Cargo visibility retries only GETs; conflicts never trigger anot
   );
 });
 
-test('the verified npm statement must name the exact source, workflow and tarball', async () => {
+function provenanceFixture() {
   const repoURL = 'https://github.com/' + config.repository;
   const ref = 'refs/heads/main';
   const path = '.github/workflows/publish.yml';
@@ -216,7 +217,9 @@ test('the verified npm statement must name the exact source, workflow and tarbal
           { uri: 'git+' + repoURL + '@' + ref, digest: { gitCommit: source } },
         ],
       },
-      runDetails: { metadata: { invocationId: 'expected' } },
+      runDetails: {
+        metadata: { invocationId: repoURL + '/actions/runs/42/attempts/1' },
+      },
     },
   };
   const entry = {
@@ -244,9 +247,14 @@ test('the verified npm statement must name the exact source, workflow and tarbal
       certificateIssuer: 'https://token.actions.githubusercontent.com',
       certificateIdentityURI: repoURL + '/' + path + '@' + ref,
     });
+  return { entry, request, verify, statement };
+}
+
+test('the verified npm statement must name the exact source, workflow and tarball', async () => {
+  const { entry, request, verify, statement } = provenanceFixture();
   assert.equal(
     await verifyNpmProvenance(entry, source, request, verify),
-    'expected',
+    statement.predicate.runDetails.metadata.invocationId,
   );
   await assert.rejects(
     verifyNpmProvenance(entry, source, request, async () => {
@@ -265,6 +273,155 @@ test('the verified npm statement must name the exact source, workflow and tarbal
       verify,
     ),
   );
+});
+
+function npmAttempt() {
+  const fixture = provenanceFixture();
+  const receipt = { run: 42, controllerSha: source };
+  const events = [];
+  const reads = [];
+  let time = 0;
+  const options = {
+    now: () => time,
+    pause: async (ms) => {
+      time += ms;
+    },
+    log: () => {},
+    request: async (url, init) => {
+      assert.equal(
+        url,
+        'https://registry.npmjs.org/-/npm/v1/attestations/@anarchitects%2fmodeling-core@0.0.5',
+      );
+      assert.equal(init.redirect, 'error');
+      assert.equal(init.method, undefined);
+      assert.equal(init.headers, undefined);
+      assert.ok(init.signal instanceof AbortSignal);
+      reads.push(time);
+      return fixture.request();
+    },
+    verify: fixture.verify,
+  };
+  const attempt = {
+    entry: fixture.entry,
+    receipt,
+    record: (status) => events.push(status),
+    uploadAndVerifyArchive: () => events.push('upload'),
+  };
+  return {
+    fixture,
+    attempt,
+    options,
+    events,
+    reads,
+    run: () => publishNpmOnce(attempt, options),
+  };
+}
+
+test('npm checks immediately and retries only transient attestation reads after one upload', async () => {
+  for (const delays of [[], [404, 429, 503, 'timeout']]) {
+    const { fixture, attempt, run, events, reads } = npmAttempt();
+    const success = fixture.request;
+    fixture.request = async () => {
+      const status = delays[reads.length - 1];
+      if (status === 'timeout')
+        throw new DOMException('slow read', 'TimeoutError');
+      return status ? new Response(null, { status }) : success();
+    };
+    await run();
+    assert.deepEqual(
+      reads,
+      Array.from({ length: delays.length + 1 }, (_, i) => i * 10000),
+    );
+    assert.deepEqual(events, [
+      'upload-started',
+      'upload',
+      'available-verified',
+    ]);
+    assert.equal(
+      attempt.receipt.provenanceRun,
+      fixture.statement.predicate.runDetails.metadata.invocationId,
+    );
+  }
+});
+
+test('npm stops polling at 15 minutes and retains the original upload receipt', async () => {
+  const { fixture, attempt, run, events, reads, options } = npmAttempt();
+  fixture.request = async () => new Response(null, { status: 404 });
+  await assert.rejects(run(), /npm provenance timed out.*Reconcile/);
+  assert.equal(options.now(), 900000);
+  assert.equal(reads.length, 90);
+  assert.equal(reads.at(-1), 890000);
+  assert.deepEqual(events, ['upload-started', 'upload']);
+  assert.equal(attempt.receipt.provenanceRun, undefined);
+});
+
+test('npm caps the last request and sleep at the remaining budget', async (t) => {
+  const { fixture, options, run, reads } = npmAttempt();
+  const timeout = t.mock.method(AbortSignal, 'timeout');
+  options.timeoutMs = 35001;
+  fixture.request = async () => new Response(null, { status: 503 });
+  await assert.rejects(run(), /npm provenance timed out/);
+  assert.deepEqual(reads, [0, 10000, 20000, 30000]);
+  assert.deepEqual(
+    timeout.mock.calls.map((c) => c.arguments[0]),
+    [30000, 25001, 15001, 5001],
+  );
+  assert.equal(options.now(), 35001);
+});
+
+test('npm stops immediately on permanent errors or untrusted evidence without verifying the receipt', async () => {
+  for (const alter of [
+    ({ fixture }) => {
+      fixture.request = async () => new Response(null, { status: 403 });
+    },
+    ({ fixture }) => {
+      fixture.request = async () => new Response('invalid JSON');
+    },
+    ({ fixture }) => {
+      fixture.request = async () => Response.json({ attestations: [] });
+    },
+    ({ options }) => {
+      options.verify = async () => {
+        throw new DOMException('verifier failed', 'TimeoutError');
+      };
+    },
+    ({ fixture }) => {
+      fixture.statement.subject[0].name = 'other';
+    },
+    ({ fixture }) => {
+      fixture.statement.subject[0].digest.sha512 = 'bad';
+    },
+    ({ fixture }) => {
+      fixture.statement.predicate.buildDefinition.externalParameters.workflow.ref =
+        'refs/heads/other';
+    },
+    ({ attempt }) => {
+      attempt.receipt.controllerSha = '2'.repeat(40);
+    },
+    ({ attempt }) => {
+      attempt.receipt.run = 43;
+    },
+  ]) {
+    const context = npmAttempt();
+    alter(context);
+    await assert.rejects(context.run());
+    assert.deepEqual(context.reads, [0]);
+    assert.deepEqual(context.events, ['upload-started', 'upload']);
+    assert.equal(context.attempt.receipt.provenanceRun, undefined);
+  }
+});
+
+test('existing npm coordinates never wait for missing provenance during inspection', async () => {
+  const { entry } = provenanceFixture();
+  let reads = 0;
+  await assert.rejects(
+    verifyNpmProvenance(entry, source, async () => {
+      reads++;
+      return new Response(null, { status: 404 });
+    }),
+    /404/,
+  );
+  assert.equal(reads, 1);
 });
 
 test('workflow isolates candidate inspection, Cargo bootstrap and npm OIDC', () => {

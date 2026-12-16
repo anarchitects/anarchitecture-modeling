@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import config from './config.json' with { type: 'json' };
+import { registryResponse, waitForRegistryRead } from './registry.mjs';
 
 // Verify with the Sigstore verifier shipped in the publisher's installed npm CLI.
 function verifySignature(bundle, policy) {
@@ -12,30 +13,50 @@ function verifySignature(bundle, policy) {
   return createRequire(cli)('sigstore').verify(bundle, policy);
 }
 
-export async function verifyNpmProvenance(
-  entry,
-  source,
-  request = fetch,
-  verify = verifySignature,
-) {
-  const repository = 'https://github.com/' + config.repository;
-  const workflow = '.github/workflows/publish.yml';
-  const ref = 'refs/heads/main';
+async function readAttestations(entry, request) {
   const url =
     config.registry +
     '/-/npm/v1/attestations/' +
     entry.name.replace('/', '%2f') +
     '@' +
     entry.version;
-  const response = await request(url, {
-    redirect: 'error',
-    signal: AbortSignal.timeout(30000),
-  });
+  const response = await registryResponse(url, request);
   assert.equal(response.status, 200, 'npm provenance unavailable');
-  const type = 'https://slsa.dev/provenance/v1';
-  const bundles = (await response.json()).attestations.filter(
-    (a) => a.predicateType === type,
+  return response.json();
+}
+
+// Inspection of an existing coordinate must still fail on the first missing read.
+export async function verifyNpmProvenance(
+  entry,
+  source,
+  request = fetch,
+  verify = verifySignature,
+) {
+  const document = await readAttestations(entry, (url, options) =>
+    request(url, { ...options, signal: AbortSignal.timeout(30000) }),
   );
+  return verifyStatement(entry, source, document, verify);
+}
+
+export async function waitForNpmProvenance(
+  entry,
+  source,
+  { verify = verifySignature, ...options } = {},
+) {
+  const document = await waitForRegistryRead(
+    `${entry.name}@${entry.version} npm provenance`,
+    (request) => readAttestations(entry, request),
+    options,
+  );
+  return verifyStatement(entry, source, document, verify);
+}
+
+async function verifyStatement(entry, source, document, verify) {
+  const repository = 'https://github.com/' + config.repository;
+  const workflow = '.github/workflows/publish.yml';
+  const ref = 'refs/heads/main';
+  const type = 'https://slsa.dev/provenance/v1';
+  const bundles = document.attestations.filter((a) => a.predicateType === type);
   assert.equal(bundles.length, 1, 'Expected one npm provenance attestation');
   const { bundle } = bundles[0];
   await verify(bundle, {
