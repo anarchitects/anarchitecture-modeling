@@ -1,6 +1,5 @@
-import { appendFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { rustRootReadme } from '../publishing/documentation.mjs';
 import { stagePackage } from '../publishing/prepare.mjs';
 
 export function stageBindingPackage(
@@ -31,7 +30,6 @@ export function stageBindingPackage(
     './wasm': wasm,
   };
   prepared.files.push(...payloadPaths, 'THIRD-PARTY-NOTICES.txt');
-  appendFileSync(join(stage, 'README.md'), rustRootReadme(manifest.name));
   writeFileSync(
     join(stage, 'package.json'),
     JSON.stringify(prepared, null, 2) + '\n',

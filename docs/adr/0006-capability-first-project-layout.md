@@ -18,6 +18,19 @@ A change to the metamodel can currently touch its npm project, a semantic crate 
 
 Before the first Cargo release, Johan approved renaming the semantic Nx projects from `rust-modeling-core` and `rust-modeling-metamodel` to `modeling-core-rust` and `modeling-metamodel-rust`. This amends the name-retention part of decision 3. Each capability now groups its npm root and its `-rust`, `-node` and `-wasm` projects by name. Cargo package names remain `modeling-core` and `modeling-metamodel`. Future semantic release tags use the new Nx project names. Historical commit scopes and evidence use the names in effect at their recorded revisions.
 
+## Branded Cargo identities approved 17 December 2026
+
+For [#240](https://github.com/anarchitects/anarchitecture-modeling/issues/240), Johan Vrolix approved the following target names, `vrxj81` as intended initial crates.io owner and a Cargo-only tag prefix. The [Community precedent](https://github.com/anarchitects/anarchitecture-community/pull/834) makes the package family recognizable. Modeling already published the two unprefixed crates. A new registry name creates a separate distribution and Rust type identity.
+
+| Retained Nx project       | Published crate      | Planned crate                     | Planned first tag                            |
+| ------------------------- | -------------------- | --------------------------------- | -------------------------------------------- |
+| `modeling-core-rust`      | `modeling-core`      | `anarchitects-modeling-core`      | `anarchitects-modeling-core-rust@0.0.1`      |
+| `modeling-metamodel-rust` | `modeling-metamodel` | `anarchitects-modeling-metamodel` | `anarchitects-modeling-metamodel-rust@0.0.1` |
+
+This amends the 15 December tag decision only for the new Cargo distributions. Keep both project roots and commit scopes. Their old `{projectName}@0.0.1` tags are occupied. Use `anarchitects-{projectName}@{version}` for the branded histories so each starts at 0.0.1 without moving a tag, renaming an Nx project or resetting an npm history. Existing crates and receipts stay available. The private adapters remain unpublished. Their compiled payloads continue to ship inside `@anarchitects/modeling-core` and `@anarchitects/modeling-metamodel`.
+
+The branded metamodel must depend on exactly the matching branded core. Migrate callers sharing typed values together. The [migration rehearsal](../proofs/branded-240/README.md) checks both canonical Rust imports and local aliases. The [Cargo release guide](../cargo-release.md#branded-cargo-transition) separates this plan from implementation and publication. This decision authorizes no release, deprecation or consumer change.
+
 ## Root imports in the first Rust-backed release
 
 On 15 December 2026 Johan selected a versioned cutover for both `@anarchitects/modeling-core` and `@anarchitects/modeling-metamodel`. Each keeps its npm name, version history, named modeling exports, declarations and `./package.json` subpath. The two Rust semantic crates supply all runtime modeling behavior. The npm packages ship the host adapters and their payloads, with no TypeScript semantic implementation or fallback. This amends the TypeScript root described in the original layout decision. [Cutover issue #222](https://github.com/anarchitects/anarchitecture-modeling/issues/222) · [Release epic #204](https://github.com/anarchitects/anarchitecture-modeling/issues/204)

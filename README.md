@@ -17,6 +17,9 @@ for the separate disclosure and release decisions.
 
 ## Using the packages
 
+For a first Node.js example, [create and validate a model](packages/modeling-core/README.md)
+or [check a required property](packages/modeling-metamodel/README.md).
+
 Start with the [consumer guide](docs/consumer/README.md),
 [public API reference](docs/consumer/api.md) and
 [migration guide](docs/consumer/migration.md). The
@@ -33,6 +36,9 @@ and [recovery results](docs/proofs/published-209/recovery.md). The earlier
 archives. Archimatrix remains pinned to `0.0.3`.
 
 ### Native Rust
+
+Follow the crate guides to [create a model](packages/modeling-core/rust/README.md)
+or [diagnose a missing pack](packages/modeling-metamodel/rust/README.md).
 
 In a Rust 2024 application, add the following to `Cargo.toml`. A core-only
 application can omit metamodel. Metamodel requires exactly core 0.0.1.

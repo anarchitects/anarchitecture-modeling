@@ -9,8 +9,10 @@ distribution candidate, and #23 records separately authorized publication.
 
 `modeling-core` and `modeling-metamodel` retain their existing npm identities.
 Nx Release computes their versions independently from Conventional Commits.
-There are no version plans or fixed release groups. Tags use the exact pattern
-`{projectName}@{version}`. The first official distribution of **each** new package
+There are no version plans or fixed release groups. Existing releases use
+`{projectName}@{version}`. The [planned branded Cargo identities](cargo-release.md#branded-cargo-transition)
+will use `anarchitects-{projectName}@{version}` with the same Nx project names.
+The first official distribution of **each** new package
 is exactly `0.0.1`, with no earlier official prerelease. Package source manifests
 track release versions. They are reconciled to the
 already-published `0.0.1` baseline; Nx writes subsequent versions into source
@@ -33,8 +35,9 @@ tooling or documentation change may be unscoped. An unreleased project requires
 A released project uses ordinary Conventional Commit intent, including at `0.x`.
 
 For each commit and the proposed squash, CI assigns each changed path to its
-deepest Nx project root. For example, once `packages/modeling-core/rust` is the
-root of `modeling-core-rust`, an edit there requires `init(modeling-core-rust)`.
+deepest Nx project root. For example, the released `modeling-core-rust` project
+owns `packages/modeling-core/rust/README.md`. A scoped documentation commit
+for that guide uses `docs(modeling-core-rust)`.
 The npm parent still owns `packages/modeling-core/README.md`. A deletion uses
 the project at the base revision, and a move checks its old and new paths.
 Moving a project with its identity intact therefore keeps the same scope.
@@ -225,12 +228,10 @@ release-authority decisions; no public runtime contract changes.
 Apply the [package documentation gate](package-documentation.md) to each affected
 candidate. Missing, stale, wrong-package or materially unusable documentation blocks
 that package's readiness. Verify the actual packed README/resources and executable
-examples; documentation edits alone do not prove usability. Record version-specific
-notes and recheck the exact final candidate after documentation drift. #22 accepts
-pre-publication readiness; #23 separately verifies public distribution pages after
-authorized release. The local gate now aligns with accepted Meta ADR-0024 at
-`734488ba1bd960dcaa2f61fea899ab49d26c1bd3`; it grants no publication or visibility
-authority.
+examples. Record version-specific notes and repeat checks after documentation
+changes. Follow the [Cargo README checks](cargo-release.md#next-cargo-release-prerequisite)
+for native crates. Verify registry pages and installed examples again after
+separately authorized publication.
 
 ## Rust distribution and post-move rehearsal
 

@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import tarfile
@@ -19,6 +20,8 @@ META = "modeling-metamodel"
 INDEX = "file:///modeling-candidate-index"
 CRATES_IO_INDEX = "https://github.com/rust-lang/crates.io-index"
 REPOSITORY = "https://github.com/anarchitects/anarchitecture-modeling"
+# Only revisions through the original handoff can reproduce the old README stubs.
+LEGACY_BASE = "6ee2fc57f90860162492f72c697939b663375409"
 
 
 def digest(data):
@@ -54,7 +57,7 @@ def run(*args, cwd, env=None):
     return subprocess.check_output(args, cwd=cwd, env=env, text=True).strip()
 
 
-def stage_manifests(source, revision, versions, roots, destination):
+def stage_manifests(source, revision, versions, roots, destination, *, historical=False):
     # Historical revisions declare the local path on metamodel itself.
     dependency = tomllib.loads((roots[META] / "Cargo.toml").read_text())["dependencies"][CORE]
     if destination == "crates-io":
@@ -83,12 +86,16 @@ def stage_manifests(source, revision, versions, roots, destination):
             )
             for filename in ("LICENSE", "NOTICE"):
                 shutil.copyfile(source / filename, directory / filename)
-            attribution = "Built from" if destination == "crates-io" else "Unpublished Cargo candidate from"
-            (directory / "README.md").write_text(
-                f"# {name}\n\n{description}\n\n{attribution} "
-                f"[Modeling Foundation]({REPOSITORY}/tree/{revision}/{directory.relative_to(source).as_posix()}). "
-                "See LICENSE and NOTICE.\n"
-            )
+            readme = directory / "README.md"
+            if historical:
+                attribution = "Built from" if destination == "crates-io" else "Unpublished Cargo candidate from"
+                readme.write_text(
+                    f"# {name}\n\n{description}\n\n{attribution} "
+                    f"[Modeling Foundation]({REPOSITORY}/tree/{revision}/{directory.relative_to(source).as_posix()}). "
+                    "See LICENSE and NOTICE.\n"
+                )
+            else:
+                readme_example(name, versions, readme.read_text())
         same(f"{path} staging anchor count", original.count(old), 1)
         staged = original.replace(old, new)
         if directory == pin_root and destination == "candidate":
@@ -111,6 +118,63 @@ def stage_manifests(source, revision, versions, roots, destination):
             )
         )
     return "".join(changes)
+
+
+def readme_example(name, versions, text):
+    same(name + " README heading", text.partition("\n")[0], "# " + name)
+
+    def block(language):
+        blocks = re.findall(r"^```" + language + r"\n(.*?)^```", text, re.M | re.S)
+        same(name + " README " + language + " example count", len(blocks), 1)
+        return blocks[0].strip()
+
+    dependencies = tomllib.loads(block("toml"))
+    names = [CORE] if name == CORE else [CORE, META]
+    same(name + " README dependencies", dependencies,
+         {"dependencies": {dep: "=" + versions[dep] for dep in names}})
+    same(name + " versioned API link",
+         f"https://docs.rs/{name}/{versions[name]}/{name.replace('-', '_')}/" in text, True)
+    changelog = f"{REPOSITORY}/blob/{name}-rust@{versions[name]}/packages/{name}/rust/CHANGELOG.md"
+    same(name + " release notes link", f"]({changelog})" in text, True)
+    return dependencies["dependencies"], block("rust"), block("text")
+
+
+def verify_example(app, registry, name, versions, hashes, destination, env):
+    # Read the example back from the checked archive. The only substitution
+    # is the local registry used for unpublished candidate resolution.
+    stem = f"{name}-{versions[name]}"
+    with tarfile.open(registry / (stem + ".crate")) as archive:
+        text = archive.extractfile(stem + "/README.md").read().decode()
+    deps, code, expected = readme_example(name, versions, text)
+    (app / "src").mkdir(parents=True)
+    (app / ".cargo").mkdir()
+    config = ["[source.crates-io]"]
+    if destination == "candidate":
+        config = ['[registries.candidate]', f'index = "{INDEX}"',
+                  '[source.candidate]', f'registry = "{INDEX}"']
+    config.extend(['replace-with = "packed"', '[source.packed]',
+                   'local-registry = ' + json.dumps(str(registry))])
+    (app / ".cargo/config.toml").write_text("\n".join(config) + "\n")
+    manifest = ['[package]', 'name = "quickstart"', 'version = "0.0.0"',
+                'edition = "2024"', '[dependencies]']
+    for dep, pin in deps.items():
+        spec = f'"{pin}"'
+        if destination == "candidate":
+            spec = f'{{ version = "{pin}", registry = "candidate" }}'
+        manifest.append(f"{dep} = {spec}")
+    (app / "Cargo.toml").write_text("\n".join(manifest) + "\n")
+    (app / "src/main.rs").write_text(code + "\n")
+    isolated = {**env, "CARGO_HOME": str(app / "home")}
+    run("cargo", "generate-lockfile", "--offline", cwd=app, env=isolated)
+    lock = (app / "Cargo.lock").read_bytes()
+    resolved = tomllib.loads(lock.decode())["package"]
+    same(name + " README dependency closure",
+         sorted((p["name"], p["version"], p["checksum"]) for p in resolved if "source" in p),
+         sorted((dep, versions[dep], hashes[dep]["sha256"]) for dep in deps))
+    output = run("cargo", "run", "--quiet", "--frozen", cwd=app, env=isolated)
+    same(name + " README output", output, expected)
+    same(name + " README lock", (app / "Cargo.lock").read_bytes(), lock)
+    return output
 
 
 def verify_archive(name, crate, registry, versions, core_digest, destination):
@@ -237,7 +301,11 @@ def build(work, revision, epoch, rust_bin, evidence, destination):
     same("source package set", sorted(versions), [CORE, META])
     roots = {p["name"]: Path(p["manifest_path"]).parent for p in members}
     lock = (source / "Cargo.lock").read_bytes()
-    patch = stage_manifests(source, revision, versions, roots, destination)
+    historical = not any((root / "README.md").exists() for root in roots.values()) and (
+        subprocess.run(["git", "merge-base", "--is-ancestor", revision, LEGACY_BASE],
+                       cwd=ROOT, stderr=subprocess.DEVNULL).returncode == 0
+    )
+    patch = stage_manifests(source, revision, versions, roots, destination, historical=historical)
     run(
         "cargo",
         "package",
@@ -263,6 +331,10 @@ def build(work, revision, epoch, rust_bin, evidence, destination):
             info["sha256"],
         )
         packages[name] = info
+        if not historical:
+            info["readmeOutput"] = verify_example(
+                work / "consumers" / name, registry, name, versions, packages, destination, env
+            )
     # Cargo also keeps an advisory .cargo-lock here. Retain only registry data.
     files = {f.relative_to(registry).as_posix() for f in registry.rglob("*") if f.is_file()}
     files.discard(".cargo-lock")

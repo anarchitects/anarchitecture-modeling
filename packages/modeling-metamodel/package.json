@@ -23,7 +23,7 @@
     "dist/native/*.mjs",
     "dist/native/*.node",
     "dist/**/*.d.ts",
-    "README.md"
+    "/README.md"
   ],
   "engines": {
     "node": "^24.0.0"

@@ -9,9 +9,12 @@ method-specific rules, guarded editing, undo/redo or document serialization.
 
 ## Install
 
-Requires **Node.js 24** and **ES modules**. TypeScript declarations are included;
-JavaScript users do not need a compiler. No initialization or configuration file
-is required.
+Use **Node.js 24** and ES modules for the quick start. TypeScript declarations
+are included. The package ships prebuilt Rust bindings. You need neither a
+Rust toolchain nor a JavaScript compiler to run the example.
+
+The example imports only core. Keep the application lockfile after installation.
+Run these commands in an empty directory to install the current npm release.
 
 <!-- quickstart:registry-install -->
 
@@ -19,6 +22,25 @@ is required.
 npm init -y
 npm install --save-exact @anarchitects/modeling-core
 ```
+
+## Choose a runtime
+
+- **Node.js** loads the prebuilt Node-API addon synchronously on import.
+  The package root and `/native` select the same implementation. Keep the
+  entire `native/` directory in the deployed package. No initialization is needed.
+  Verified with Node 24.24.0 on Apple Silicon macOS, Ubuntu 24.04 x64 (glibc)
+  and Alpine 3.24.4 x64 (musl).
+- **Browser** imports use WebAssembly. Map the package root to the installed
+  `wasm/index.mjs` or select the `/wasm` export. Serve the adjacent binary
+  over HTTP with `application/wasm`. Call `await init()` on the module
+  before using its synchronous operations. See the
+  [complete browser example](../../docs/consumer/README.md#browser), tested
+  in Safari 27.2 on Apple Silicon macOS.
+
+The [installation guide](../../docs/consumer/README.md#installation-and-compatibility)
+lists the tested versions and exact installation commands. Other browsers,
+bundlers and embedded runtimes require their own checks. There is no CommonJS
+build or TypeScript runtime fallback. Use `NodeNext` for TypeScript ESM projects.
 
 ## Create and validate a model
 
@@ -101,19 +123,18 @@ JavaScript objects; your application owns object lifetime and updates.
 - The model representation uses format `2`. A profile's version is independent of
   the model format and package version. Loading or migrating stored documents is
   handled by your application or the companion metamodel codec.
-- Use ESM imports (`.mjs`, `.mts`, or a project with `"type": "module"`). There is
-  no CommonJS build. Browser/bundler and other runtime environments are not
-  currently verified. TypeScript consumers can use `NodeNext` module resolution.
 
 ## Troubleshooting and support
 
-| Problem                         | What to check                                                                                                             |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Package cannot be found         | Run `npm ls @anarchitects/modeling-core` in the application directory and confirm installation completed.                 |
-| `ERR_PACKAGE_PATH_NOT_EXPORTED` | Replace a deep import with a documented package-root import.                                                              |
-| Import syntax error             | Use the supported Node runtime and ESM configuration shown above.                                                         |
-| An identity constructor throws  | Supply a nonblank string. Preserve existing IDs when changing names or properties.                                        |
-| Validation fails                | Read `diagnostics` and inspect each location for duplicate IDs, missing targets, invalid containment or malformed values. |
+| Problem                         | What to check                                                                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Native addon fails to load      | Check Node version, CPU and C library. Restore the complete package from the lockfile on a supported host and restart.         |
+| WASM fails to initialize        | Check module and binary URLs, MIME type and matching versions. Repair the assets and retry `init()` before calling operations. |
+| Package cannot be found         | Run `npm ls @anarchitects/modeling-core` in the application directory and confirm installation completed.                      |
+| `ERR_PACKAGE_PATH_NOT_EXPORTED` | Replace a deep import with a documented package-root import.                                                                   |
+| Import syntax error             | Use the supported Node runtime and ESM configuration shown above.                                                              |
+| An identity constructor throws  | Supply a nonblank string. Preserve existing IDs when changing names or properties.                                             |
+| Validation fails                | Read `diagnostics` and inspect each location for duplicate IDs, missing targets, invalid containment or malformed values.      |
 
 For questions or bugs, use the [issue tracker](https://github.com/anarchitects/anarchitecture-modeling/issues).
 Include installed package versions and a small reproduction. Report security
@@ -130,3 +151,5 @@ required by your installed metamodel package.
 Licensed under [Apache-2.0](../../LICENSE); see [NOTICE](../../NOTICE) for
 attribution. The runtime helper `tslib` has its own 0BSD license. No licensed
 method specification or standard taxonomy is included.
+See `THIRD-PARTY-NOTICES.txt` and `docs/rust/COPYRIGHT-library.html` in the
+published package for bundled dependency notices.
