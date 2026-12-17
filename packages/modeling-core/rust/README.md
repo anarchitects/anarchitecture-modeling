@@ -10,10 +10,8 @@ commands or a document codec.
 
 ## Install
 
-**Unpublished preview.** Use this example only with a Cargo registry
-configured to serve the candidate archives. For the published package, see
-[modeling-core on crates.io](https://crates.io/crates/modeling-core/0.0.1).
-The example uses only the core crate.
+Add [anarchitects-modeling-core](https://crates.io/crates/anarchitects-modeling-core/0.0.1)
+to your application using the exact version below. The example uses only core.
 
 Tested with the Rust 2024 edition, Cargo and rustc 1.100.1 on Apple Silicon
 macOS. These are native Rust calls. No JavaScript tooling, service, runtime
@@ -26,7 +24,7 @@ Create a binary application with `cargo new --edition 2024 catalog`. In
 
 ```toml
 [dependencies]
-anarchitects-modeling-core = "=0.0.0"
+anarchitects-modeling-core = "=0.0.1"
 ```
 
 Save this as `catalog/src/main.rs`.
@@ -68,11 +66,17 @@ Model format 2 is versioned independently of the crate and profile.
 
 ## Compatibility and support
 
-The published and preview crates define distinct Rust types.
+See the [versioned API reference](https://docs.rs/anarchitects-modeling-core/0.0.1/anarchitects_modeling_core/)
+and [release notes](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-core-rust@0.0.1/packages/modeling-core/rust/CHANGELOG.anarchitects.md).
+
+If you use [modeling-core](https://crates.io/crates/modeling-core/0.0.1),
+replace the dependency with the one above and change Rust imports from
+`modeling_core` to `anarchitects_modeling_core`. The two packages define
+distinct Rust types even at the same version.
 Migrate all callers that exchange typed values together. A local dependency
 alias can preserve an import name but cannot convert those values.
-If your application also uses metamodel, choose the exact core version
-required by that release.
+If you use metamodel, upgrade to `anarchitects-modeling-metamodel` at
+the same time and use its exact core version.
 
 Before a 0.x upgrade, save the previous application, manifest, lockfile and
 representative documents. Inspect dependency changes and run `cargo test --locked`.
