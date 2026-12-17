@@ -90,7 +90,8 @@ hide a required dependent release by narrowing a project filter.
 
 ## Source versioning and release sequence
 
-For releases after Cargo 0.0.1 and npm 0.1.0, use the
+Use the [first branded Cargo procedure](production-registry-controls.md#first-branded-cargo-release)
+for #242. For updates to an already published identity, use the
 [subsequent release runbook](production-registry-controls.md#subsequent-releases).
 The npm version and preview steps below still apply. **Stop before tagging
 or publishing** until the production controller supports existing Cargo

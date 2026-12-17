@@ -41,37 +41,48 @@ class ArchiveTest(unittest.TestCase):
         (package / "package.json").write_text('{"version":"0.0.5"}')
 
     def test_cargo(self):
-        entry = {"registry": "https://crates.io", "name": self.name, "version": "0.0.1"}
-        core = {"version": "0.0.1", "sha256": "a" * 64}
+        self.check_cargo(reader.NAMES)
+
+    def test_branded_cargo(self):
+        self.check_cargo(reader.BRANDED)
+
+    def check_cargo(self, names):
+        dependency, name = names
+        entry = {"registry": "https://crates.io", "name": name, "version": "0.0.1"}
+        core = {"name": dependency, "version": "0.0.1", "sha256": "a" * 64}
         manifest = f'''[package]
-name="{self.name}"
+name="{name}"
 version="0.0.1"
 description="fixture"
 license="Apache-2.0"
 readme="README.md"
 repository="https://github.com/anarchitects/anarchitecture-modeling"
 publish=["crates-io"]
-[dependencies.modeling-core]
+[dependencies.{dependency}]
 version="=0.0.1"
 '''
         lock = f'''[[package]]
-name="{self.name}"
+name="{name}"
 version="0.0.1"
-dependencies=["modeling-core"]
+dependencies=["{dependency}"]
 [[package]]
-name="modeling-core"
+name="{dependency}"
 version="0.0.1"
 checksum="{core["sha256"]}"
 source="registry+https://github.com/rust-lang/crates.io-index"
 '''
         self.members.update({"Cargo.toml": manifest, "Cargo.lock": lock, "README.md": "# Public fixture"})
+        root = self.root / "packages" / self.name / "rust"
+        (root / "Cargo.toml").write_text(manifest)
+        (root / "README.md").write_text(self.members["README.md"])
         path = self.root / "meta.crate"
 
         def inspect():
-            pack(path, self.name + "-0.0.1", self.members)
+            pack(path, name + "-0.0.1", self.members)
             return reader.inspect(path, entry, core)
 
         result = inspect()
+        self.assertEqual(result["deps"][0]["name"], dependency)
         self.assertEqual(result["deps"][0]["version_req"], "=0.0.1")
         self.assertEqual(result["readme"], "# Public fixture")
         self.members["Cargo.toml"] = manifest.replace('["crates-io"]', '["candidate"]')
@@ -81,6 +92,15 @@ source="registry+https://github.com/rust-lang/crates.io-index"
         self.members["Cargo.lock"] = lock.replace(core["sha256"], "f" * 64)
         with self.assertRaisesRegex(ValueError, "core resolution"):
             inspect()
+        if names == reader.BRANDED:
+            self.members["Cargo.lock"] = lock
+            self.members["Cargo.toml"] = manifest.replace(dependency, "modeling-core")
+            with self.assertRaisesRegex(ValueError, "core dependency"):
+                inspect()
+            self.members["Cargo.toml"] = manifest
+            self.members["README.md"] = "# Changed after review"
+            with self.assertRaisesRegex(ValueError, "branded README"):
+                inspect()
 
     def test_npm(self):
         core = {"version": "0.0.5"}

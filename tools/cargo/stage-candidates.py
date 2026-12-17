@@ -150,6 +150,8 @@ def readme_example(name, versions, text):
     if name in BRANDED and versions[name] == "0.0.0":
         same(name + " preview warning", "**Unpublished preview.**" in text, True)
         return dependencies["dependencies"], block("rust"), block("text")
+    if name in BRANDED:
+        same(name + " release instructions", "**Unpublished preview.**" in text, False)
     same(name + " versioned API link",
          f"https://docs.rs/{name}/{versions[name]}/{name.replace('-', '_')}/" in text, True)
     capability = name.removeprefix("anarchitects-")

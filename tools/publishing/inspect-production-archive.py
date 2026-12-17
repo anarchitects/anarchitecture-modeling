@@ -9,6 +9,7 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parents[2]
 NAMES = ("modeling-core", "modeling-metamodel")
+BRANDED = tuple("anarchitects-" + name for name in NAMES)
 REGISTRY = "https://registry.npmjs.org"
 
 
@@ -21,7 +22,10 @@ def inspect(path, entry, core):
     cargo = entry["registry"] == "https://crates.io"
     name = entry["name"].removeprefix("@anarchitects/")
     version = entry["version"]
-    require(name in NAMES, "unexpected capability")
+    branded = cargo and name in BRANDED
+    names = BRANDED if branded else NAMES
+    require(name in names and entry["name"] == (name if cargo else "@anarchitects/" + name),
+            "unexpected capability")
     prefix = f"{name}-{version}/" if cargo else "package/"
     with tarfile.open(path, "r:gz") as archive:
         files = {}
@@ -42,8 +46,17 @@ def inspect(path, entry, core):
             require(read(legal) == (ROOT / legal).read_bytes(), f"{legal} differs from source")
 
         if cargo:
-            source = tomllib.loads((ROOT / "packages" / name / "rust/Cargo.toml").read_text())
-            require(source["package"]["version"] == version, "version differs from committed Cargo source")
+            root = ROOT / "packages" / name.removeprefix("anarchitects-") / "rust"
+            source = tomllib.loads((root / "Cargo.toml").read_text())
+            # The original archive no longer has a matching source manifest on main.
+            # Only the exact published bytes can be replayed across this rename.
+            if not branded and source["package"].get("name") in BRANDED:
+                published = json.loads((ROOT / "tools/proofs/published/pin.json").read_bytes())["packages"][name]
+                require(version == published["cargoVersion"]
+                        and hashlib.sha256(path.read_bytes()).hexdigest() == published["cargo"],
+                        "unexpected historical Cargo archive")
+            else:
+                require(source["package"]["version"] == version, "version differs from committed Cargo source")
             manifest = tomllib.loads(read("Cargo.toml").decode())
             allowed = {"Cargo.toml", "Cargo.toml.orig", "Cargo.lock", "LICENSE", "NOTICE", "README.md", ".cargo_vcs_info.json"}
             require(all(p in allowed or (p.startswith("src/") and p.endswith(".rs")) for p in files),
@@ -52,22 +65,32 @@ def inspect(path, entry, core):
             require((package["name"], package["version"], package["license"]) ==
                     (name, version, "Apache-2.0"), "crate identity mismatch")
             require(package.get("publish", ["crates-io"]) == ["crates-io"], "nonproduction Cargo registry")
-            expected = {} if name == NAMES[0] else {NAMES[0]: {"version": "=" + core["version"]}}
+            expected = {} if name == names[0] else {names[0]: {"version": "=" + core["version"]}}
             require(manifest.get("dependencies", {}) == expected, "nonproduction core dependency")
             require(not any(manifest.get(k) for k in ("dev-dependencies", "build-dependencies", "target", "features")),
                     "unexpected Cargo dependency or feature")
             repo = "https://github.com/anarchitects/anarchitecture-modeling"
             require(package["repository"] == repo and package["readme"] == "README.md", "crate metadata mismatch")
+            if branded:
+                require(source["package"]["name"] == name and core["name"] == names[0]
+                        and version == core["version"] == "0.0.1", "unexpected branded release")
+                require(read("README.md") == (root / "README.md").read_bytes()
+                        and b"**Unpublished preview.**" not in read("README.md"), "unexpected branded README")
+                require(package["publish"] == ["crates-io"] and package["description"].strip(),
+                        "missing branded metadata")
+                if expected:
+                    require(source["dependencies"][names[0]]["version"] == "=" + core["version"],
+                            "unexpected source core pin")
             lock = tomllib.loads(read("Cargo.lock").decode())["package"]
             require(sorted(p["name"] for p in lock) == sorted([name, *expected]), "Cargo.lock package mismatch")
             require(next(p for p in lock if p["name"] == name)["version"] == version, "Cargo.lock version mismatch")
             deps = []
             if expected:
-                pin = next(p for p in lock if p["name"] == NAMES[0])
+                pin = next(p for p in lock if p["name"] == names[0])
                 require((pin["version"], pin["checksum"], pin["source"]) ==
                         (core["version"], core["sha256"], "registry+https://github.com/rust-lang/crates.io-index"),
                         "Cargo.lock core resolution mismatch")
-                deps.append(dict(name=NAMES[0], version_req="=" + core["version"], features=[],
+                deps.append(dict(name=names[0], version_req="=" + core["version"], features=[],
                                  optional=False, default_features=True, target=None, kind="normal", registry=None))
             return dict(name=name, vers=version, license="Apache-2.0", description=package["description"],
                         repository=repo, deps=deps, features={}, authors=package.get("authors", []),

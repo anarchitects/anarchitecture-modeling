@@ -6,15 +6,24 @@ import { fileURLToPath } from 'node:url';
 import config from './config.json' with { type: 'json' };
 import {
   checkProductionReview,
+  productionRecords,
   productionSource,
 } from './check-production-review.mjs';
 import { verifyReleaseEnvironment } from './release-environment.mjs';
-import { ownerRecord } from './owner-record.mjs';
+import {
+  cargoArtifact,
+  cargoFirst,
+  cargoNames,
+  cargoUnits,
+} from './cargo-first.mjs';
 import {
   verifyNpmProvenance,
   waitForNpmProvenance,
 } from './npm-provenance.mjs';
-import { inspectRegistryNames } from './registry-readiness.mjs';
+import {
+  inspectCargoName,
+  inspectRegistryNames,
+} from './registry-readiness.mjs';
 import {
   verifyPublishedCrate,
   waitForPublishedCrate,
@@ -59,7 +68,12 @@ export function verifyProducer(run, artifact, source, permission) {
   assert.equal(artifact.workflow_run.id, run.id);
   assert.equal(artifact.workflow_run.head_sha, source);
   assert.equal(artifact.id, permission.artifactId);
-  assert.equal(artifact.name, 'foundation-production-candidate');
+  assert.equal(
+    artifact.name,
+    permission.operation === cargoFirst
+      ? cargoArtifact
+      : 'foundation-production-candidate',
+  );
   assert.equal(artifact.expired, false);
   assert.ok(
     Date.parse(artifact.expires_at) > Date.now(),
@@ -85,12 +99,11 @@ function dispatch() {
   assert.equal(main, env.GITHUB_SHA);
   const authorization = gh('issues/comments/' + id(env.AUTHORIZATION_COMMENT));
   const readiness = gh('issues/comments/' + id(env.READINESS_COMMENT));
-  const permission = ownerRecord(
+  const { permission, review } = productionRecords(
+    env.OPERATION,
+    readiness,
     authorization,
-    208,
-    'foundation-production-authorization',
   );
-  const review = ownerRecord(readiness, 207, 'foundation-production-readiness');
   const producerRun = id(env.CANDIDATE_RUN);
   const artifactId = id(env.CANDIDATE_ARTIFACT);
   assert.equal(permission.producerRun, producerRun);
@@ -107,10 +120,11 @@ function dispatch() {
   assert.equal(review.ledgerSha256, permission.ledgerSha256);
   assert.equal(permission.readinessCommentId, readiness.id);
   assert.equal(permission.coordinate, env.COORDINATE);
-  assert.deepEqual(permission.authentication, {
-    cargo: 'bootstrap',
-    npm: 'oidc',
-  });
+  if (env.OPERATION !== cargoFirst)
+    assert.deepEqual(permission.authentication, {
+      cargo: 'bootstrap',
+      npm: 'oidc',
+    });
   verifyProducer(
     gh('actions/runs/' + producerRun),
     gh('actions/artifacts/' + artifactId),
@@ -124,7 +138,14 @@ function dispatch() {
   const policies = gh(base + '/deployment-branch-policies');
   assert.equal(policies.total_count, policies.branch_policies.length);
   verifyReleaseEnvironment(gh(base), policies.branch_policies, config.ownerId);
-  return { main, controllerCommit, authorization, readiness, permission };
+  return {
+    main,
+    controllerCommit,
+    authorization,
+    readiness,
+    permission,
+    review,
+  };
 }
 
 // Existing coordinates must form a verified prefix. Each dispatch selects at most
@@ -192,6 +213,7 @@ export async function inspectDestinations(
     sourceSha,
     controllerSha,
     review,
+    operation = 'production',
   },
   request,
 ) {
@@ -199,11 +221,21 @@ export async function inspectDestinations(
     artifacts = {},
     present = [];
   const registry = new Map();
+  const branded = operation === cargoFirst;
+  if (branded)
+    assert.deepEqual(
+      entries.map((entry) => entry.name),
+      cargoNames,
+    );
   for (const [i, entry] of entries.entries()) {
     const npm = i >= 2;
     const name = entry.name.replace('@anarchitects/', '');
-    const prefix = (npm ? name : name + '-rust') + '@';
-    const project = prefix.slice(0, -1);
+    const project = branded
+      ? cargoUnits[i].project
+      : npm
+        ? name
+        : name + '-rust';
+    const prefix = branded ? cargoUnits[i].tagPrefix : project + '@';
     assert.equal(
       projectsVersionData[project]?.newVersion,
       entry.version,
@@ -221,7 +253,12 @@ export async function inspectDestinations(
       'Release tag must identify the reviewed source',
     );
     if (!registry.has(name))
-      registry.set(name, await inspectRegistryNames(name, request));
+      registry.set(
+        name,
+        branded
+          ? { cargo: await inspectCargoName(name, request) }
+          : await inspectRegistryNames(name, request),
+      );
     const state = registry.get(name);
     const history = entry.history;
     assert.ok(Array.isArray(history) && !history.includes(entry.version));
@@ -379,8 +416,8 @@ export async function publishNpmOnce(
 }
 
 async function execute(context, mode) {
-  const { main, authorization, readiness, permission } = context;
-  const review = ownerRecord(readiness, 207, 'foundation-production-readiness');
+  const { main, authorization, readiness, permission, review } = context;
+  const branded = env.OPERATION === cargoFirst;
   if (mode === 'transfer')
     assert.equal(
       permission.runId,
@@ -389,6 +426,7 @@ async function execute(context, mode) {
     );
   const ledgerBytes = readFileSync(join(directory, 'ledger.json'));
   const check = checkProductionReview({
+    operation: env.OPERATION,
     ledgerBytes,
     main,
     controllerCommit: context.controllerCommit,
@@ -414,6 +452,7 @@ async function execute(context, mode) {
   assert.ok(selected >= 0);
   const { histories, artifacts, present } = await inspectDestinations(
     {
+      operation: env.OPERATION,
       tags: releaseTags(),
       entries,
       manifests,
@@ -448,6 +487,18 @@ async function execute(context, mode) {
     channel: entry.channel,
     sha256: entry.sha256,
     payloads: entry.payloads,
+    ...(branded && {
+      operation: cargoFirst,
+      project: entry.project,
+      tag: entry.tag,
+      ...(selected === 1 && {
+        core: {
+          name: entries[0].name,
+          version: entries[0].version,
+          sha256: entries[0].sha256,
+        },
+      }),
+    }),
   };
   function record(status) {
     writeFileSync(
@@ -459,7 +510,7 @@ async function execute(context, mode) {
       ) + '\n',
     );
   }
-  if (mode === 'inspect' || selected >= 2) {
+  if (!branded && (mode === 'inspect' || selected >= 2)) {
     await validateNpmVersions({
       artifacts,
       histories,
@@ -472,6 +523,7 @@ async function execute(context, mode) {
     });
   }
   if (mode === 'inspect') {
+    if (branded) return;
     const { createPublishWorkspace } = await import('./nx-publish.mjs');
     createPublishWorkspace(
       directory,
@@ -492,6 +544,10 @@ async function execute(context, mode) {
     return;
   }
   if (selected < 2) {
+    assert.ok(
+      !env.ACTIONS_ID_TOKEN_REQUEST_URL && !env.NODE_AUTH_TOKEN,
+      'Unexpected npm credentials',
+    );
     assert.ok(env.CARGO_REGISTRY_TOKEN, 'First-publish credential required');
     const bytes = readFileSync(join(directory, check.archives[selected]));
     assert.deepEqual(
@@ -524,6 +580,7 @@ async function execute(context, mode) {
     );
     record('available-verified');
   } else {
+    assert.ok(!branded, 'Cargo-only dispatch');
     assert.ok(
       env.ACTIONS_ID_TOKEN_REQUEST_URL &&
         !env.NODE_AUTH_TOKEN &&

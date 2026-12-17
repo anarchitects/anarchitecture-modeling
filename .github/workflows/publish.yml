@@ -6,7 +6,7 @@ on:
       operation:
         description: Preview is read-only; publication requires separate owner authorization
         type: choice
-        options: [preview, publish, recover, production]
+        options: [preview, publish, recover, production, cargo-first]
         default: preview
       version_mode:
         description: Verify committed source versions against Nx release history (apply versions before preview)
@@ -31,14 +31,16 @@ on:
           [
             modeling-core,
             modeling-metamodel,
+            anarchitects-modeling-core,
+            anarchitects-modeling-metamodel,
             '@anarchitects/modeling-core',
             '@anarchitects/modeling-metamodel',
           ]
       authorization_comment:
-        description: Owner authorization comment ID (23 for historical releases, 208 for production)
+        description: Owner authorization comment ID (242 for cargo-first, 208 for production, 23 for historical releases)
         type: string
       readiness_comment:
-        description: Owner readiness comment ID (22 for historical releases, 207 for production)
+        description: Owner readiness comment ID (242 for cargo-first, 207 for production, 22 for historical releases)
         type: string
 
 permissions:
@@ -50,7 +52,7 @@ concurrency:
 
 jobs:
   publisher-toolchain:
-    if: inputs.operation != 'production' || startsWith(inputs.coordinate, '@anarchitects/')
+    if: inputs.operation != 'cargo-first' && (inputs.operation != 'production' || startsWith(inputs.coordinate, '@anarchitects/'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -100,7 +102,7 @@ jobs:
   prepare:
     needs: binding-preview
     if: >-
-      ${{ !cancelled() && inputs.operation != 'production' &&
+      ${{ !cancelled() && inputs.operation != 'production' && inputs.operation != 'cargo-first' &&
       (inputs.operation != 'preview' || needs.binding-preview.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
@@ -180,7 +182,11 @@ jobs:
           retention-days: 7
 
   production-intake:
-    if: inputs.operation == 'production' && github.ref == 'refs/heads/main' && github.actor == 'vrxj81'
+    if: >-
+      ${{ github.ref == 'refs/heads/main' && github.actor == 'vrxj81' &&
+      ((inputs.operation == 'production' && !startsWith(inputs.coordinate, 'anarchitects-')) ||
+      (inputs.operation == 'cargo-first' && inputs.authentication == 'bootstrap' &&
+      (inputs.coordinate == 'anarchitects-modeling-core' || inputs.coordinate == 'anarchitects-modeling-metamodel'))) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -189,6 +195,7 @@ jobs:
     outputs:
       ledger: ${{ steps.inspection.outputs.ledger }}
     env: &production-inputs
+      OPERATION: ${{ inputs.operation }}
       GH_TOKEN: ${{ github.token }}
       CANDIDATE_RUN: ${{ inputs.candidate_run }}
       CANDIDATE_ARTIFACT: ${{ inputs.candidate_artifact }}
@@ -213,10 +220,12 @@ jobs:
           github-token: ${{ github.token }}
           merge-multiple: true
           path: tmp/production-input
-      - run: corepack enable
-      - run: yarn install --immutable --mode=skip-build
-      - run: npm install --global npm@11.19.1 --ignore-scripts
-      - name: Check four exact archives, version policy, tags and current registry state
+      - if: inputs.operation == 'production'
+        run: |
+          corepack enable
+          yarn install --immutable --mode=skip-build
+          npm install --global npm@11.19.1 --ignore-scripts
+      - name: Check exact archives, version policy, tags and current registry state
         id: inspection
         run: |
           node tools/publishing/production-dispatch.mjs inspect
@@ -224,7 +233,7 @@ jobs:
 
   cargo-bootstrap:
     needs: production-intake
-    if: inputs.operation == 'production' && !startsWith(inputs.coordinate, '@anarchitects/')
+    if: (inputs.operation == 'production' || inputs.operation == 'cargo-first') && !startsWith(inputs.coordinate, '@anarchitects/')
     environment: cargo-release
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -264,10 +273,10 @@ jobs:
   publish:
     needs: [prepare, publisher-toolchain, production-intake]
     if: >-
-      ${{ !cancelled() && needs.publisher-toolchain.result == 'success' &&
+      ${{ !cancelled() && inputs.operation != 'cargo-first' && needs.publisher-toolchain.result == 'success' &&
       github.ref == 'refs/heads/main' && github.actor == 'vrxj81' &&
       ((inputs.operation == 'production' && startsWith(inputs.coordinate, '@anarchitects/') && needs.production-intake.result == 'success') ||
-      (inputs.operation != 'preview' && inputs.operation != 'production' && needs.prepare.result == 'success' && needs.prepare.outputs.enabled == 'true')) }}
+      ((inputs.operation == 'publish' || inputs.operation == 'recover') && needs.prepare.result == 'success' && needs.prepare.outputs.enabled == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment: npm-release
@@ -337,6 +346,7 @@ jobs:
       - name: Publish the selected combined tarball through the isolated Nx workspace
         if: inputs.operation == 'production'
         env:
+          OPERATION: ${{ inputs.operation }}
           GH_TOKEN: ${{ github.token }}
           CANDIDATE_RUN: ${{ inputs.candidate_run }}
           CANDIDATE_ARTIFACT: ${{ inputs.candidate_artifact }}
