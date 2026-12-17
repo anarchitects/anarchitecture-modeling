@@ -47,9 +47,9 @@ and the npm 0.1.0 histories intact.
 
 ### Remaining release steps
 
-1. **Prepare the protected route.** Extend the production controller and
-   archive validation for the branded pair. Verify that a Cargo-only run
-   cannot publish npm artifacts. Keep original receipts replayable.
+1. **Review the protected route.** The [Cargo-only controller](production-registry-controls.md#first-branded-cargo-release)
+   accepts only the two branded crates. The npm packages retain their own
+   history and authorization requirements.
 2. **Prepare the new pair.** Use Nx `first` from the reviewed unreleased
    baseline. Confirm the branded tags, both 0.0.1 versions and the exact
    metamodel dependency. Commit the reviewed result before packaging.
@@ -63,7 +63,7 @@ and the npm 0.1.0 histories intact.
    all prior channels, new tag protections, first-publish eligibility for
    `vrxj81` and protected credentials. Stop for unexpected ownership or history.
    Obtain fresh readiness and publication decisions for the exact versions,
-   tags and digests under the [operator runbook](production-registry-controls.md#subsequent-releases).
+   tags and digests under the [operator runbook](production-registry-controls.md#first-branded-cargo-release).
    Publish branded core first. Verify owner, index, checksum and installation
    before metamodel. A partial attempt requires readback before any further
    write. Configure and verify routine trust for each new identity.

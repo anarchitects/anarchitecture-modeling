@@ -1,4 +1,4 @@
-name: Prepare production release candidates
+name: Prepare branded Cargo release candidates
 on:
   workflow_dispatch:
 permissions:
@@ -34,31 +34,20 @@ jobs:
           python-version: '3.13'
       - run: |
           corepack enable
-          npm install --global npm@11.19.1 --ignore-scripts
           rustup toolchain install 1.100.1 --profile minimal
           yarn install --immutable
           cargo fetch --locked
           cargo fetch --locked --manifest-path tools/conformance/rust/Cargo.toml
-      - uses: actions/download-artifact@v8
-        with:
-          name: npm-binding-candidates
-          path: dist/binding-candidates
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: npm-binding-receipt-linux-*
-          path: tmp/linux-receipts
-          merge-multiple: true
-      - name: Prepare and verify the four archives
+      # The binding jobs prove compatibility. Keep their artifacts outside the release set.
+      - name: Prepare and verify only the two first branded crates
         run: |
           python3 tools/release/cargo-release.py preview tmp/cargo-first.json prepared-first
           python3 tools/cargo/stage-candidates.py --registry crates-io --output tmp/production-crates
-          node tools/publishing/prepare.mjs tmp/production-npm next
-          node tools/publishing/nx-publish.mjs tmp/production-npm tmp/repack-check
-          node tools/publishing/production-candidate.mjs tmp/production-crates tmp/production-npm dist/binding-candidates tmp/linux-receipts tmp/cargo-first.json tmp/production-output
+          node tools/publishing/cargo-candidate.mjs tmp/production-crates tmp/cargo-first.json tmp/production-output
       - uses: actions/upload-artifact@v7
         id: candidate
         with:
-          name: foundation-production-candidate
+          name: foundation-branded-cargo
           path: tmp/production-output/
           if-no-files-found: error
           retention-days: 7

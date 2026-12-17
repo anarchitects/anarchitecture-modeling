@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { verifyReleaseEnvironment } from './release-environment.mjs';
+import { cargoNames } from './cargo-first.mjs';
 
 const policy = JSON.parse(
   readFileSync(new URL('./config.json', import.meta.url)),
@@ -25,10 +26,10 @@ async function lookup(url, request) {
   return response;
 }
 
-export async function inspectRegistryNames(name, request = fetch) {
+export async function inspectCargoName(name, request = fetch) {
   assert.ok(
-    Object.hasOwn(policy.packages, name),
-    'Unknown Modeling capability',
+    Object.hasOwn(policy.packages, name) || cargoNames.includes(name),
+    'Unknown Modeling crate',
   );
   // crates.io treats hyphens and underscores as equivalent for name allocation.
   const spellings = [name, name.replaceAll('-', '_')];
@@ -38,7 +39,16 @@ export async function inspectRegistryNames(name, request = fetch) {
       cargoRegistry + '/api/v1/crates/' + spelling,
       request,
     );
-    const index = await lookup(sparseIndex + '/mo/de/' + spelling, request);
+    const index = await lookup(
+      sparseIndex +
+        '/' +
+        spelling.slice(0, 2) +
+        '/' +
+        spelling.slice(2, 4) +
+        '/' +
+        spelling,
+      request,
+    );
     const metadata = api.ok ? await api.json() : null;
     const entry = metadata?.crate;
     if (api.ok)
@@ -62,6 +72,15 @@ export async function inspectRegistryNames(name, request = fetch) {
         }),
     });
   }
+  return cargo;
+}
+
+export async function inspectRegistryNames(name, request = fetch) {
+  assert.ok(
+    Object.hasOwn(policy.packages, name),
+    'Unknown Modeling capability',
+  );
+  const cargo = await inspectCargoName(name, request);
   const npmName = '@anarchitects/' + name;
   const npm = await lookup(
     policy.registry + '/@anarchitects%2f' + name,
@@ -101,6 +120,8 @@ if (import.meta.main) {
   const names = [];
   for (const name of Object.keys(policy.packages))
     names.push(await inspectRegistryNames(name));
+  const branded = [];
+  for (const name of cargoNames) branded.push(await inspectCargoName(name));
   const inventory = gh('/environments?per_page=100');
   assert.equal(
     inventory.total_count,
@@ -136,6 +157,7 @@ if (import.meta.main) {
       {
         checkedAt: new Date().toISOString(),
         names,
+        branded,
         github: { repository: policy.repository, environments },
       },
       null,

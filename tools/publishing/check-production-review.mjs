@@ -4,6 +4,12 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ownerRecord } from './owner-record.mjs';
+import {
+  cargoFirst,
+  cargoNames,
+  cargoUnits,
+  checkCargoLedger,
+} from './cargo-first.mjs';
 import config from './config.json' with { type: 'json' };
 
 const cargo = 'https://crates.io';
@@ -14,6 +20,56 @@ const destinations = [
   [config.registry, '@anarchitects/modeling-metamodel', 'latest'],
 ];
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+export function productionRecords(operation, readiness, approval) {
+  const branded = operation === cargoFirst;
+  assert.ok(
+    branded || operation === 'production',
+    'Unexpected production operation',
+  );
+  const review = ownerRecord(
+    readiness,
+    branded ? 242 : 207,
+    'foundation-production-readiness',
+  );
+  const permission = ownerRecord(
+    approval,
+    branded ? 242 : 208,
+    'foundation-production-authorization',
+  );
+  assert.equal(
+    permission.operation === cargoFirst,
+    branded,
+    'Wrong authorization route',
+  );
+  if (branded) {
+    assert.equal(review.operation, cargoFirst);
+    assert.equal(review.decision, 'ready');
+    assert.notEqual(readiness.id, approval.id);
+    assert.ok(
+      cargoNames.includes(permission.coordinate),
+      'Expected branded Cargo coordinate',
+    );
+    assert.ok(Array.isArray(permission.remaining));
+    if (permission.remaining.length)
+      assert.deepEqual(
+        permission.remaining,
+        cargoNames.slice(cargoNames.indexOf(permission.coordinate)),
+        'Unexpected remaining crates',
+      );
+    assert.deepEqual(permission.authentication, { cargo: 'bootstrap' });
+    assert.deepEqual(
+      review.otherChannelsReviewed,
+      Object.fromEntries(cargoUnits.map(({ project }) => [project, true])),
+    );
+    for (const key of ['artifactId', 'producerRun']) {
+      assert.ok(Number.isSafeInteger(review[key]) && review[key] > 0);
+      assert.equal(permission[key], review[key]);
+    }
+    assert.equal(permission.recoveryOfRun, undefined);
+  }
+  return { review, permission };
+}
 
 // Only the interrupted #208 release can cross a controller correction.
 // GitHub's commit response lists changes relative to the first parent.
@@ -30,7 +86,10 @@ const correctionFiles = new Set([
 
 export function productionSource(main, commit, permission, approval) {
   assert.match(main, /^[0-9a-f]{40}$/);
-  if (permission.operation === 'publish-four-archives') {
+  if (
+    permission.operation === 'publish-four-archives' ||
+    permission.operation === cargoFirst
+  ) {
     assert.equal(
       permission.sourceSha,
       main,
@@ -90,7 +149,7 @@ export function productionSource(main, commit, permission, approval) {
   return source;
 }
 
-// A read-only check for the initial four-archive release. The privileged
+// A read-only check for the selected release. The privileged
 // workflow must independently check producer provenance and live registry state.
 export function checkProductionReview({
   ledgerBytes,
@@ -99,14 +158,14 @@ export function checkProductionReview({
   readiness,
   approval,
   readArchive,
+  operation = 'production',
 }) {
   const ledger = JSON.parse(ledgerBytes);
   const ledgerSha256 = hash(ledgerBytes);
-  const review = ownerRecord(readiness, 207, 'foundation-production-readiness');
-  const permission = ownerRecord(
+  const { review, permission } = productionRecords(
+    operation,
+    readiness,
     approval,
-    208,
-    'foundation-production-authorization',
   );
   assert.equal(review.decision, 'ready');
   const sourceSha = productionSource(
@@ -131,13 +190,27 @@ export function checkProductionReview({
     );
   }
   assert.ok(Array.isArray(ledger.archives));
+  if (operation === cargoFirst) {
+    checkCargoLedger(ledger);
+    assert.equal(ledger.producerRun, permission.producerRun);
+    for (const [file, digest] of Object.entries(ledger.evidence))
+      assert.equal(
+        hash(readArchive(file)),
+        digest,
+        'Retained evidence differs: ' + file,
+      );
+  } else {
+    assert.equal(ledger.operation, undefined);
+  }
   assert.deepEqual(
     ledger.archives.map(({ registry, name, channel }) => [
       registry,
       name,
       channel,
     ]),
-    destinations,
+    operation === cargoFirst
+      ? cargoNames.map((name) => [cargo, name, null])
+      : destinations,
     'Unexpected registry, channel, identity or order',
   );
   const archives = ledger.archives.map(
@@ -160,7 +233,7 @@ export function checkProductionReview({
 }
 
 if (import.meta.main) {
-  const [ledgerPath, archiveDir, readinessId, authorizationId] =
+  const [ledgerPath, archiveDir, readinessId, authorizationId, operation] =
     process.argv.slice(2);
   for (const id of [readinessId, authorizationId])
     assert.match(id, /^[1-9]\d*$/);
@@ -172,6 +245,7 @@ if (import.meta.main) {
     );
   const controllerCommit = get('commits/main');
   const result = checkProductionReview({
+    operation,
     ledgerBytes: readFileSync(ledgerPath),
     main: controllerCommit.sha,
     controllerCommit,

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
+import { cargoNames } from './cargo-first.mjs';
 
 class RegistryPending extends Error {}
 
@@ -8,14 +9,14 @@ class RegistryPending extends Error {}
 // Missing or conflicting evidence stops recovery before selecting the next crate.
 export async function verifyPublishedCrate(artifact, request = fetch) {
   const { name, version, sha256, coreVersion } = artifact;
-  assert.ok(
-    ['modeling-core', 'modeling-metamodel'].includes(name),
-    'Unexpected crate',
-  );
+  const [core, meta] = cargoNames.includes(name)
+    ? cargoNames
+    : ['modeling-core', 'modeling-metamodel'];
+  assert.ok(name === core || name === meta, 'Unexpected crate');
   const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
   assert.match(version, stable);
   assert.match(sha256, /^[a-f0-9]{64}$/);
-  if (name === 'modeling-metamodel') assert.match(coreVersion, stable);
+  if (name === meta) assert.match(coreVersion, stable);
   else assert.equal(coreVersion, undefined);
   const read = async (url) => {
     const response = await request(url, {
@@ -41,7 +42,14 @@ export async function verifyPublishedCrate(artifact, request = fetch) {
     );
     return response;
   };
-  const index = await read('https://index.crates.io/mo/de/' + name);
+  const index = await read(
+    'https://index.crates.io/' +
+      name.slice(0, 2) +
+      '/' +
+      name.slice(2, 4) +
+      '/' +
+      name,
+  );
   const matches = (await index.text())
     .trim()
     .split('\n')
@@ -54,11 +62,11 @@ export async function verifyPublishedCrate(artifact, request = fetch) {
   assert.equal(row.name, name);
   assert.equal(row.yanked, false);
   assert.equal(row.cksum, sha256, 'Index checksum differs');
-  if (name === 'modeling-core') assert.deepEqual(row.deps, []);
+  if (name === core) assert.deepEqual(row.deps, []);
   else {
     assert.equal(row.deps.length, 1);
     const [dependency] = row.deps;
-    assert.equal(dependency.name, 'modeling-core');
+    assert.equal(dependency.name, core);
     assert.ok(dependency.package == null && dependency.registry == null);
     assert.equal(dependency.kind, 'normal');
     assert.equal(dependency.req, '=' + coreVersion);

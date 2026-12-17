@@ -3,15 +3,87 @@
 [The first four Rust-backed releases](https://github.com/anarchitects/anarchitecture-modeling/issues/208#issuecomment-7766757661)
 are published. The [verification record](proofs/published-209/README.md#verification-decision)
 links the reviewed archive identities, installation results and recovery limits.
-The first-release procedure below remains historical evidence.
+The [first four-archive release](#first-release-record) remains historical evidence.
+
+## First branded Cargo release
+
+The `cargo-first` operation covers only the first 0.0.1 of
+`anarchitects-modeling-core` followed by `anarchitects-modeling-metamodel`.
+Use [#242](https://github.com/anarchitects/anarchitecture-modeling/issues/242)
+for both owner decisions. The original Cargo releases, npm publications and
+consumer installations stay unchanged.
+
+### Prepare and review
+
+1. Confirm first-release eligibility, including both registry spellings and
+   other distribution channels. Follow the [Cargo guide](cargo-release.md#preview-and-apply)
+   to prepare both versions with Nx. Review the exact core pin, both locks,
+   changelogs, public README instructions and versioned links. Merge the reviewed
+   source before building. The 0.0.0 preview cannot be staged for production.
+2. Before tagging, run [Prepare branded Cargo release candidates](../.github/workflows/production-candidate.yml)
+   on `main`. Its read-only binding jobs produce separate compatibility evidence.
+   The [retention step](../tools/publishing/cargo-candidate.mjs) checks the
+   `prepared-first` receipt, twice-built crates.io archives, README results,
+   index records and name availability. Download `foundation-branded-cargo`.
+   Keep the run ID, artifact ID, actual expiry and SHA-256 of `ledger.json`.
+   The artifact holds the two crates and hashed evidence. No npm tarball enters
+   the release set.
+3. Qualify those exact bytes and record the consumer, host, upgrade, type
+   isolation and rollback results. Recheck ownership, tag protections and
+   the `cargo-release` environment. Johan must accept readiness and separately
+   authorize the exact tags and publications. Apply only the approved tag window,
+   restore the freeze immediately and confirm both branded tags point at
+   the reviewed source. The controller does not create tags.
+
+### Record and dispatch
+
+Use two distinct Johan-authored comments on #242. Each needs one JSON object
+in a fenced block with the indicated language. Both must be current within
+24 hours, with authorization at or after readiness. Both objects include
+`operation` set to `cargo-first`, `sourceSha`, `ledgerSha256`, numeric
+`producerRun` and numeric `artifactId`.
+
+- In `foundation-production-readiness`, set `decision` to `ready`. Record
+  `otherChannelsReviewed` with exactly `modeling-core-rust` and
+  `modeling-metamodel-rust` set to true after verifying each history.
+- In `foundation-production-authorization`, include numeric `readinessCommentId`,
+  `authentication` set to `{"cargo":"bootstrap"}`, the selected crate name
+  as `coordinate` and the ordered array of all missing crate names as
+  `remaining`. Select the first missing crate. Bind the new numeric `runId`
+  to this record before approving the deployment.
+
+Check the records and retained files locally with the downloaded artifact
+as `bundle`. The workflow separately verifies the producer and live state.
+
+```sh
+node tools/publishing/check-production-review.mjs "$bundle/ledger.json" "$bundle" \
+  "$readiness_id" "$authorization_id" cargo-first
+```
+
+For each approved dispatch, follow the [bootstrap controls](#protected-release-environments)
+for a short-lived first-publication credential. In [publish.yml](../.github/workflows/publish.yml)
+choose `main`, `cargo-first`, `bootstrap`, the exact coordinate, producer run,
+artifact and both comment IDs. The intake job has no publishing credential.
+The npm toolchain and publisher jobs are excluded. Review each deployment
+individually. The protected job checks the run binding, current main,
+environment, owner records, evidence, tags and live registry prefix again.
+It can send one approved crate. Retain the `production-publication-receipt`
+and remove and revoke the bootstrap credential after the attempt.
+
+Verify the first crate's owner, index and downloaded digest before authorizing
+metamodel. After any ambiguous write, stop and reconcile by reading the
+registry. Use a fresh authorization and dispatch for the verified missing
+set. A complete pair with `remaining` set to `[]` permits verification with
+zero writes. Never rerun a failed deployment. If source or controller changes,
+or the candidate expires, stop for a new review. The #208 recovery exception
+does not apply. Verify public documentation and clean installs after publication.
 
 ## Subsequent releases
 
-**Stop before production dispatch with the current controller.** The
-[producer](../.github/workflows/production-candidate.yml) uses `prepared-first`.
-The [candidate verifier](../tools/publishing/production-candidate.mjs) expects
-first Cargo versions. The [publisher](../tools/publishing/production-dispatch.mjs)
-requires 0.0.1, bootstrap credentials and records from #207 and #208. Its
+**Stop before production dispatch for an existing Cargo identity.** The
+branded route uses `prepared-first`. The historical
+[four-archive verifier](../tools/publishing/production-candidate.mjs) and
+`production` operation require the original first-release records. The
 [recovery exception](../tools/publishing/check-production-review.mjs) applies
 only to the interrupted first release. Never reuse these approvals, override
 the history checks or create replacement tags for published versions.
