@@ -17,8 +17,8 @@ These published identities use `{projectName}@{version}`. Node and WASM adapters
 records Johan's #240 decision. The [offline rehearsal](proofs/branded-240/README.md)
 uses unpublished archives. [#242](https://github.com/anarchitects/anarchitecture-modeling/issues/242)
 tracks implementation. The release driver reads the crate names from Cargo
-metadata. **The checked-in manifests select the unpublished branded crates
-at 0.0.0.** Metamodel requires branded core at exactly that version. Private
+metadata. **Both branded manifests are prepared at 0.0.1 and remain
+unpublished.** Metamodel requires branded core at exactly that version. Private
 bindings and the conformance harness use Cargo aliases to keep their internal
 imports stable. The [published pair](../README.md#native-rust) remains available.
 
@@ -47,14 +47,16 @@ and the npm 0.1.0 histories intact.
 
 ### Remaining release steps
 
-1. **Review the protected route.** The [Cargo-only controller](production-registry-controls.md#first-branded-cargo-release)
-   accepts only the two branded crates. The npm packages retain their own
-   history and authorization requirements.
-2. **Prepare the new pair.** Use Nx `first` from the reviewed unreleased
-   baseline. Confirm the branded tags, both 0.0.1 versions and the exact
-   metamodel dependency. Commit the reviewed result before packaging.
-   Use `prepared-first` to check the committed versions. Both first-release
-   modes reject existing tags for the selected identities.
+1. **Review the prepared pair.** Johan confirmed no prior official distribution
+   for either branded identity. From `294debf3`, Nx calculated 0.0.1 for each
+   crate and pinned metamodel to branded core `=0.0.1`. Review the
+   [two commits together](releases.md#independent-lifecycles), including
+   the generated changelogs and both locks. The npm packages stay at 0.1.0.
+2. **Check the merged source.** Run `prepared-first` before tagging. Require
+   an empty patch and the two branded tags in the receipt. The
+   [Cargo-only controller](production-registry-controls.md#first-branded-cargo-release)
+   accepts only this pair. Both first-release modes reject existing tags
+   for the selected identities.
 3. **Rebuild and qualify.**
    Repeat the [README checks](#next-cargo-release-prerequisite) and clean
    consumer and binding proofs against the final source and bytes. Reassess
@@ -85,8 +87,15 @@ The [0.0.1 registry checks](https://github.com/anarchitects/anarchitecture-model
 
 ## Preview and apply
 
-After confirming first-release eligibility for both branded crates, preview
-their first versions as shown below. Both unprefixed crates have published
+On a clean checkout of the complete preparation, verify the versions before
+building the production candidate. This preview must leave source unchanged.
+
+```sh
+python3 tools/release/cargo-release.py preview tmp/cargo-prepared.json prepared-first
+```
+
+The `first` preview and apply commands below describe the earlier preparation
+from the 0.0.0 baseline. Both unprefixed crates have published
 versions. For those identities use `next` and follow the
 [subsequent release runbook](production-registry-controls.md#subsequent-releases)
 before preparing production artifacts.

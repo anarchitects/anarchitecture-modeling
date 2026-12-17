@@ -93,7 +93,7 @@ function renameDeclarations(message, changes, from, to, before, after) {
   return files;
 }
 
-// #242 is one atomic workspace change with three independently validated init
+// The #242 source transition had three independently validated init
 // commits. Only this linear series may omit the hypothetical squash check.
 // Pin the two project trees and both Cargo manifest/lock pairs to the reviewed
 // transition. A squash pushed to main still fails ordinary commit validation.
@@ -150,6 +150,50 @@ function preservedCargoTransition(base, head, commits, pr) {
     Object.entries(reviewed).every(
       ([path, oid]) => git('rev-parse', head + ':' + path).trim() === oid,
     )
+  );
+}
+
+// Separate owner approval for the #242 first-version preparation. The first
+// tree pins the core-only commit. The second completes the pair and both locks.
+// Neither the individual commit checks nor validation on push are bypassed.
+function preservedCargoPreparation(base, head, commits, pr) {
+  if (
+    base !== '294debf3cca723bdbfc474ff53d85c741a4dc617' ||
+    pr.title !== 'build: prepare the first branded Cargo releases' ||
+    !/^Refs #242$/m.test(pr.body ?? '') ||
+    !/^Merge or rebase only\. Do not squash\.$/m.test(pr.body ?? '') ||
+    /^BREAKING[ -]CHANGE:/m.test(pr.body) ||
+    commits.length !== 2
+  )
+    return false;
+  const [core, parent] = commits[0].split(' ');
+  if (parent !== base || commits[1] !== head + ' ' + core) return false;
+  if (
+    git('rev-parse', core + '^{tree}').trim() !==
+      'e3fb74900bac3229be0b6203eb15c87360235df2' ||
+    git('rev-parse', head + ':packages').trim() !==
+      '52c212270d7ceebdca78eaf499a3df0a69207c9b' ||
+    git('rev-parse', head + ':Cargo.lock').trim() !==
+      '4ac8ba264aed1e092857f80c1a84dc00a587c303' ||
+    git('rev-parse', head + ':tools/conformance/rust/Cargo.lock').trim() !==
+      '51671241f89451a74a2963c97d7354ffe1de6ccd'
+  )
+    return false;
+  const allowed = new Set([
+    'Cargo.lock',
+    'docs/cargo-release.md',
+    'docs/releases.md',
+    'packages/modeling-metamodel/rust/CHANGELOG.anarchitects.md',
+    'packages/modeling-metamodel/rust/Cargo.toml',
+    'packages/modeling-metamodel/rust/README.md',
+    'tools/conformance/rust/Cargo.lock',
+    'tools/release/check-commits.mjs',
+  ]);
+  const { files, deletedFiles } = changesBetween(core, head);
+  return (
+    !deletedFiles.length &&
+    files.length === allowed.size &&
+    files.every((file) => allowed.has(file))
   );
 }
 
@@ -226,7 +270,8 @@ export function checkCommitRange({ graph, types, base, head, pullRequest }) {
   }
   if (
     pullRequest &&
-    !preservedCargoTransition(base, head, commits, pullRequest)
+    !preservedCargoTransition(base, head, commits, pullRequest) &&
+    !preservedCargoPreparation(base, head, commits, pullRequest)
   ) {
     check(
       `${pullRequest.title}\n\n${pullRequest.body ?? ''}`,

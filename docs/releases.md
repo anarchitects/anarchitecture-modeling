@@ -56,7 +56,28 @@ Use `init(modeling-core-rust)`, `init(modeling-metamodel-rust)` and
 validates each commit and pins the base (`97b76720`), project trees, manifests
 and locks. Only that series with the specified PR title and merge instructions
 can skip the proposed squash check. Merge or rebase to retain all three commits.
-The exception does not apply to release preparation.
+That approval was limited to the source transition in #244.
+
+Johan separately approved two preserved commits for the first branded
+versions in #242. Starting at `294debf3`, use `init(modeling-core-rust)`
+for the core manifest, guide and generated changelog, then
+`init(modeling-metamodel-rust)` for the companion changes, both locks,
+the release guides and the bounded policy check. The checker verifies the
+first tree, final package tree, both lockfiles and exact changed paths.
+Each commit must pass the usual scope checks. Only this series may omit
+the proposed squash check with the following PR title and body lines.
+
+```text
+build: prepare the first branded Cargo releases
+
+Refs #242
+
+Merge or rebase only. Do not squash.
+```
+
+Review the two commits together. The intermediate core version cannot
+resolve with the previous exact metamodel pin. This approval covers source
+preparation only. Release tags and publication need separate decisions.
 
 PR title/body edits rerun CI. Enforcement starts after
 `db8b76f81144e2e1e3f9c36dca59ffc8dfcd0594`; historical messages are preserved.

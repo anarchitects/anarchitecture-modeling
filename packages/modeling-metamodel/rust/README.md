@@ -7,11 +7,10 @@ The crate includes no particular standard, editor or storage service.
 
 ## Install
 
-**Unpublished preview.** Use this example only with a Cargo registry
-configured to serve the candidate archives. For the published package, see
-[modeling-metamodel on crates.io](https://crates.io/crates/modeling-metamodel/0.0.1).
-Use the matching core package. This example imports both crate roots.
-Metamodel pins one exact version of core.
+Add [anarchitects-modeling-metamodel](https://crates.io/crates/anarchitects-modeling-metamodel/0.0.1)
+and [anarchitects-modeling-core](https://crates.io/crates/anarchitects-modeling-core/0.0.1)
+to your application using the exact versions below. Metamodel requires core
+0.0.1. The example imports both crates directly.
 
 Tested with the Rust 2024 edition, Cargo and rustc 1.100.1 on Apple Silicon
 macOS. These are native Rust calls. No JavaScript tooling, service, runtime
@@ -24,8 +23,8 @@ Create a binary with `cargo new --edition 2024 profiles`. In
 
 ```toml
 [dependencies]
-anarchitects-modeling-core = "=0.0.0"
-anarchitects-modeling-metamodel = "=0.0.0"
+anarchitects-modeling-core = "=0.0.1"
+anarchitects-modeling-metamodel = "=0.0.1"
 ```
 
 Save this as `profiles/src/main.rs`.
@@ -87,7 +86,13 @@ Reopening resets live undo and redo history.
 
 ## Compatibility and support
 
-The published and preview crates define distinct Rust types.
+See the [versioned API reference](https://docs.rs/anarchitects-modeling-metamodel/0.0.1/anarchitects_modeling_metamodel/)
+and [release notes](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-metamodel-rust@0.0.1/packages/modeling-metamodel/rust/CHANGELOG.anarchitects.md).
+
+If you use [modeling-metamodel](https://crates.io/crates/modeling-metamodel/0.0.1)
+and `modeling-core`, replace both dependencies with the pair above. Change
+Rust imports to `anarchitects_modeling_metamodel` and `anarchitects_modeling_core`.
+The original and branded crates define distinct types even at the same version.
 Migrate all callers that exchange typed values together. A local dependency
 alias can preserve an import name but cannot convert those values.
 If you see a type mismatch for `ModelProfile`, inspect `cargo tree` for
