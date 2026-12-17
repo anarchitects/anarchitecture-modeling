@@ -9,7 +9,7 @@ publish = false
 resolver = "3"
 
 [dependencies]
-modeling-core = { path = "../../../packages/modeling-core/rust" }
-modeling-metamodel = { path = "../../../packages/modeling-metamodel/rust" }
+modeling-core = { package = "anarchitects-modeling-core", path = "../../../packages/modeling-core/rust" }
+modeling-metamodel = { package = "anarchitects-modeling-metamodel", path = "../../../packages/modeling-metamodel/rust" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }

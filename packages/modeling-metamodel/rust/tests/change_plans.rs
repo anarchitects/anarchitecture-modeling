@@ -1,8 +1,8 @@
 #[path = "plans/fixtures.rs"]
 mod fixtures;
+use anarchitects_modeling_core::*;
+use anarchitects_modeling_metamodel::*;
 use fixtures::*;
-use modeling_core::*;
-use modeling_metamodel::*;
 use std::slice::from_ref;
 
 fn has(d: &[ChangeDiagnostic], code: &str) {

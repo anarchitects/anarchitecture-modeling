@@ -1,5 +1,5 @@
-use modeling_core::{ModelProfile, ModelValue, Scalar};
-use modeling_metamodel::*;
+use anarchitects_modeling_core::{ModelProfile, ModelValue, Scalar};
+use anarchitects_modeling_metamodel::*;
 
 fn identity(id: &str) -> ModelProfile {
     ModelProfile {

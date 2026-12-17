@@ -14,6 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import {
   bindingWorkspace,
   productManifestsByName,
+  semanticCrates,
 } from '../cargo-workspace.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -114,8 +115,9 @@ try {
     });
   }
   const manifests = productManifestsByName();
+  const semantic = semanticCrates(Object.keys(manifests));
   const semanticSources = (name) =>
-    sources(join(dirname(manifests[name]), 'src'));
+    sources(join(dirname(manifests[semantic[name]]), 'src'));
   const inputs = [
     '.cargo/config.toml',
     'Cargo.toml',
@@ -147,7 +149,7 @@ try {
     package: '@anarchitects/' + name,
     entry: './wasm',
     destination: 'wasm/',
-    semanticCrate: name,
+    semanticCrate: semantic[name],
     target,
     profile: 'release',
     wasmBindgen: cli,

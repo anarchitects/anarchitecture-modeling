@@ -16,7 +16,7 @@ pub struct ScopedReference<I> {
 pub type ElementReference = ScopedReference<ElementId>;
 /// A member ID cannot be substituted with an element ID, even with the same spelling.
 /// ```compile_fail
-/// use modeling_core::{ElementId, MemberReference, ModelId};
+/// use anarchitects_modeling_core::{ElementId, MemberReference, ModelId};
 /// let reference = MemberReference {
 ///     model_id: ModelId::new("model").unwrap(),
 ///     id: ElementId::new("001").unwrap(),

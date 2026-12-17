@@ -3,7 +3,7 @@ use crate::{
     checks::{blank, exact_version, qualified},
     *,
 };
-use modeling_core::*;
+use anarchitects_modeling_core::*;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

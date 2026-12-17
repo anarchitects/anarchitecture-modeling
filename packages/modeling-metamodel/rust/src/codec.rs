@@ -1,7 +1,7 @@
 //! Strict UTF-8 envelope 1 for a format-2 document. Decode borrows the caller's
 //! original bytes for recovery. Neither classification nor encoding commits state.
 use crate::*;
-use modeling_core::*;
+use anarchitects_modeling_core::*;
 mod authoring_document;
 pub use authoring_document::*;
 mod inspect;

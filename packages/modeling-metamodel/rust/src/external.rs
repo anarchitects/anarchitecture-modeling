@@ -1,7 +1,7 @@
 //! Verification uses only the evidence and evaluation time supplied by the caller.
 use crate::checks::{qualified, trim_char};
 use crate::{PropertyDefinition, ScalarType, ValueDefinition};
-use modeling_core::{ModelValue, Scalar};
+use anarchitects_modeling_core::{ModelValue, Scalar};
 
 const ENCODING: &str = "foundation:external-reference/1";
 const FIELDS: [(&str, bool); 7] = [

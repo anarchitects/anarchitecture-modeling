@@ -7,19 +7,19 @@
 //! the typed API. Validators check cross-entity invariants and numeric values.
 //!
 //! ```
-//! use modeling_core::{ModelDocument, ModelProfile, validate_model_structure};
+//! use anarchitects_modeling_core::{ModelDocument, ModelProfile, validate_model_structure};
 //!
 //! let model = ModelDocument::new("001", "Example", ModelProfile {
 //!     id: "example".into(), version: "1".into(),
 //! })?;
 //! assert_eq!(model.id.as_str(), "001");
 //! assert!(validate_model_structure(&model).valid);
-//! # Ok::<(), modeling_core::CreateModelError>(())
+//! # Ok::<(), anarchitects_modeling_core::CreateModelError>(())
 //! ```
 //!
 //! The core-only dependency closure excludes the metamodel crate.
 //! ```compile_fail
-//! use modeling_metamodel as _;
+//! use anarchitects_modeling_metamodel as _;
 //! ```
 
 mod changes;

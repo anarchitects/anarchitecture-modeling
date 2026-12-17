@@ -15,8 +15,8 @@ import tempfile
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[2]
-CORE = "modeling-core"
-META = "modeling-metamodel"
+ORIGINAL = ("modeling-core", "modeling-metamodel")
+BRANDED = tuple("anarchitects-" + name for name in ORIGINAL)
 INDEX = "file:///modeling-candidate-index"
 CRATES_IO_INDEX = "https://github.com/rust-lang/crates.io-index"
 REPOSITORY = "https://github.com/anarchitects/anarchitecture-modeling"
@@ -57,18 +57,32 @@ def run(*args, cwd, env=None):
     return subprocess.check_output(args, cwd=cwd, env=env, text=True).strip()
 
 
+def semantic_pair(versions):
+    names = tuple(sorted(versions))
+    if names not in (ORIGINAL, BRANDED):
+        raise ValueError(f"Unexpected semantic crate pair: {names}")
+    return names
+
+
+def index_path(name):
+    return Path("index", name[:2], name[2:4], name)
+
+
 def stage_manifests(source, revision, versions, roots, destination, *, historical=False):
+    core, meta = semantic_pair(versions)
     # Historical revisions declare the local path on metamodel itself.
-    dependency = tomllib.loads((roots[META] / "Cargo.toml").read_text())["dependencies"][CORE]
+    dependency = tomllib.loads((roots[meta] / "Cargo.toml").read_text())["dependencies"][core]
     if destination == "crates-io":
+        if core in BRANDED and "0.0.0" in versions.values():
+            raise ValueError("Prepare both branded versions before production staging")
         for name, directory in roots.items():
             package = tomllib.loads((directory / "Cargo.toml").read_text())["package"]
             same(name + " explicit source version", package.get("version"), versions[name])
-        same("committed production requirement", dependency.get("version"), "=" + versions[CORE])
-    pin_root = source if dependency.get("workspace") is True else roots[META]
-    core_path = os.path.relpath(roots[CORE], pin_root)
+        same("committed production requirement", dependency.get("version"), "=" + versions[core])
+    pin_root = source if dependency.get("workspace") is True else roots[meta]
+    core_path = os.path.relpath(roots[core], pin_root)
     changes = []
-    for name, directory in [(None, source), (CORE, roots[CORE]), (META, roots[META])]:
+    for name, directory in [(None, source), (core, roots[core]), (meta, roots[meta])]:
         manifest = directory / "Cargo.toml"
         path = manifest.relative_to(source).as_posix()
         original = manifest.read_text()
@@ -76,8 +90,8 @@ def stage_manifests(source, revision, versions, roots, destination, *, historica
             old, new = "publish = false", f'publish = ["{destination}"]'
         else:
             description = {
-                CORE: "Core modeling identities, values and structural validation.",
-                META: "Modeling profiles, semantic validation and document operations.",
+                core: "Core modeling identities, values and structural validation.",
+                meta: "Modeling profiles, semantic validation and document operations.",
             }[name]
             old = "[package]\n"
             new = (
@@ -99,14 +113,14 @@ def stage_manifests(source, revision, versions, roots, destination, *, historica
         same(f"{path} staging anchor count", original.count(old), 1)
         staged = original.replace(old, new)
         if directory == pin_root and destination == "candidate":
-            old = f'{CORE} = {{ path = "{core_path}" }}'
+            old = f'{core} = {{ path = "{core_path}" }}'
             if "version" in dependency:
-                same("source core requirement", dependency["version"], "=" + versions[CORE])
-                old = f'{CORE} = {{ path = "{core_path}", version = "={versions[CORE]}" }}'
+                same("source core requirement", dependency["version"], "=" + versions[core])
+                old = f'{core} = {{ path = "{core_path}", version = "={versions[core]}" }}'
             same("local core requirement count", staged.count(old), 1)
             staged = staged.replace(
                 old,
-                f'{CORE} = {{ path = "{core_path}", version = "={versions[CORE]}", registry = "candidate" }}',
+                f'{core} = {{ path = "{core_path}", version = "={versions[core]}", registry = "candidate" }}',
             )
         manifest.write_text(staged)
         changes.extend(
@@ -121,6 +135,7 @@ def stage_manifests(source, revision, versions, roots, destination, *, historica
 
 
 def readme_example(name, versions, text):
+    core, meta = semantic_pair(versions)
     same(name + " README heading", text.partition("\n")[0], "# " + name)
 
     def block(language):
@@ -129,12 +144,17 @@ def readme_example(name, versions, text):
         return blocks[0].strip()
 
     dependencies = tomllib.loads(block("toml"))
-    names = [CORE] if name == CORE else [CORE, META]
+    names = [core] if name == core else [core, meta]
     same(name + " README dependencies", dependencies,
          {"dependencies": {dep: "=" + versions[dep] for dep in names}})
+    if name in BRANDED and versions[name] == "0.0.0":
+        same(name + " preview warning", "**Unpublished preview.**" in text, True)
+        return dependencies["dependencies"], block("rust"), block("text")
     same(name + " versioned API link",
          f"https://docs.rs/{name}/{versions[name]}/{name.replace('-', '_')}/" in text, True)
-    changelog = f"{REPOSITORY}/blob/{name}-rust@{versions[name]}/packages/{name}/rust/CHANGELOG.md"
+    capability = name.removeprefix("anarchitects-")
+    notes = "CHANGELOG.anarchitects.md" if name in BRANDED else "CHANGELOG.md"
+    changelog = f"{REPOSITORY}/blob/{name}-rust@{versions[name]}/packages/{capability}/rust/{notes}"
     same(name + " release notes link", f"]({changelog})" in text, True)
     return dependencies["dependencies"], block("rust"), block("text")
 
@@ -178,6 +198,7 @@ def verify_example(app, registry, name, versions, hashes, destination, env):
 
 
 def verify_archive(name, crate, registry, versions, core_digest, destination):
+    core, meta = semantic_pair(versions)
     stem = f"{name}-{versions[name]}"
     packed = registry / (stem + ".crate")
     checksum = digest(packed.read_bytes())
@@ -212,25 +233,25 @@ def verify_archive(name, crate, registry, versions, core_digest, destination):
         "repository": REPOSITORY,
     }.items():
         same(f"{stem} {field}", package[field], value)
-    deps = {CORE: {"version": "=" + versions[CORE]}} if name == META else {}
-    if name == META and destination == "candidate":
-        deps[CORE]["registry-index"] = INDEX
+    deps = {core: {"version": "=" + versions[core]}} if name == meta else {}
+    if name == meta and destination == "candidate":
+        deps[core]["registry-index"] = INDEX
     same(stem + " normalized dependencies", manifest.get("dependencies", {}), deps)
     lock = tomllib.loads(contents["Cargo.lock"].decode())
     locked = [{"name": name, "version": versions[name]}]
-    if name == META:
-        locked[0]["dependencies"] = [CORE]
+    if name == meta:
+        locked[0]["dependencies"] = [core]
         locked.insert(
             0,
             {
-                "name": CORE,
-                "version": versions[CORE],
+                "name": core,
+                "version": versions[core],
                 "source": "registry+" + (CRATES_IO_INDEX if destination == "crates-io" else INDEX),
                 "checksum": core_digest,
             },
         )
     same(stem + " archived lock", lock["package"], locked)
-    entry = json.loads((registry / "index/mo/de" / name).read_bytes())
+    entry = json.loads((registry / index_path(name)).read_bytes())
     same(
         stem + " index identity",
         (entry["name"], entry["vers"], entry["cksum"]),
@@ -239,8 +260,8 @@ def verify_archive(name, crate, registry, versions, core_digest, destination):
     same(
         stem + " index requirements",
         [(d["name"], d["req"], d["registry"]) for d in entry["deps"]],
-        [(CORE, "=" + versions[CORE], CRATES_IO_INDEX if destination == "crates-io" else None)]
-        if name == META else [],
+        [(core, "=" + versions[core], CRATES_IO_INDEX if destination == "crates-io" else None)]
+        if name == meta else [],
     )
     return {
         "version": versions[name],
@@ -298,7 +319,7 @@ def build(work, revision, epoch, rust_bin, evidence, destination):
     )
     members = [p for p in metadata["packages"] if p["id"] in metadata["workspace_default_members"]]
     versions = {p["name"]: p["version"] for p in members}
-    same("source package set", sorted(versions), [CORE, META])
+    core, meta = semantic_pair(versions)
     roots = {p["name"]: Path(p["manifest_path"]).parent for p in members}
     lock = (source / "Cargo.lock").read_bytes()
     historical = not any((root / "README.md").exists() for root in roots.values()) and (
@@ -309,7 +330,7 @@ def build(work, revision, epoch, rust_bin, evidence, destination):
     run(
         "cargo",
         "package",
-        "--package", CORE, "--package", META,
+        "--package", core, "--package", meta,
         "--registry",
         destination,
         "--frozen",
@@ -321,9 +342,9 @@ def build(work, revision, epoch, rust_bin, evidence, destination):
     package_dir = source / "target/package"
     registry = package_dir / "tmp-registry"
     packages = {}
-    for name in (CORE, META):
+    for name in (core, meta):
         info = verify_archive(
-            name, roots[name], registry, versions, packages.get(CORE, {}).get("sha256"), destination
+            name, roots[name], registry, versions, packages.get(core, {}).get("sha256"), destination
         )
         same(
             name + " exported Cargo archive",
@@ -342,7 +363,7 @@ def build(work, revision, epoch, rust_bin, evidence, destination):
         "registry inventory",
         sorted(files),
         sorted(
-            [f"{n}-{v}.crate" for n, v in versions.items()] + ["index/mo/de/" + n for n in versions]
+            [f"{n}-{v}.crate" for n, v in versions.items()] + [index_path(n).as_posix() for n in versions]
         ),
     )
     shutil.copytree(registry, evidence / "registry", ignore=shutil.ignore_patterns(".cargo-lock"))

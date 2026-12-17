@@ -65,9 +65,9 @@ def rehearse(temp, evidence, *, branded=False):
     run("git", "config", "tag.gpgsign", "false")
     # Use the current entry points against the pinned post-migration history.
     def fixture_readme(name, version):
-        # Replay the historical versions even after the real guides move on.
+        # The original guides belong to the unprefixed 0.0.1 distribution.
         path = Path("packages") / name / "rust/README.md"
-        text = (ROOT / path).read_text()
+        text = run("git", "show", f"{TRANSITION}:{path}") + "\n"
         for dep in ("modeling-core", "modeling-metamodel"):
             pin = version if dep == name else "0.0.1"
             text = re.sub(rf'^{dep} = "=[^"]+"$', f'{dep} = "={pin}"', text, flags=re.M)

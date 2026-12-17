@@ -13,14 +13,21 @@ const metadata = JSON.parse(
     },
   ),
 );
-const metamodel = metadata.packages.find(
-  (pkg) => pkg.name === 'modeling-metamodel',
+const defaults = metadata.packages.filter((pkg) =>
+  metadata.workspace_default_members.includes(pkg.id),
 );
-assert.ok(metamodel, 'Expected the modeling-metamodel workspace member');
+assert.deepEqual(defaults.map((pkg) => pkg.name).sort(), [
+  'anarchitects-modeling-core',
+  'anarchitects-modeling-metamodel',
+]);
+const metamodel = defaults.find(
+  (pkg) => pkg.name === 'anarchitects-modeling-metamodel',
+);
 const probe = join(
   dirname(metamodel.manifest_path),
   'dist/native/dev/binding_probe',
 );
 const crate = execFileSync(probe, { encoding: 'utf8' }).trimEnd();
-assert.equal(manifest.name, '@anarchitects/' + crate);
-console.log('Native process and npm metadata both identify ' + crate);
+assert.equal(crate, metamodel.name);
+assert.equal(manifest.name, '@anarchitects/modeling-metamodel');
+console.log('Native ' + crate + ' supplies ' + manifest.name);

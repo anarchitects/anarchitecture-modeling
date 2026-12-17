@@ -1,4 +1,4 @@
-# modeling-core
+# anarchitects-modeling-core
 
 Use this crate to build an in-memory model, give its elements stable
 identities and check references and containment. A diagram can show the
@@ -10,8 +10,9 @@ commands or a document codec.
 
 ## Install
 
-Install [modeling-core from crates.io](https://crates.io/crates/modeling-core)
-using the exact version below.
+**Unpublished preview.** Use this example only with a Cargo registry
+configured to serve the candidate archives. For the published package, see
+[modeling-core on crates.io](https://crates.io/crates/modeling-core/0.0.1).
 The example uses only the core crate.
 
 Tested with the Rust 2024 edition, Cargo and rustc 1.100.1 on Apple Silicon
@@ -25,13 +26,13 @@ Create a binary application with `cargo new --edition 2024 catalog`. In
 
 ```toml
 [dependencies]
-modeling-core = "=0.0.1"
+anarchitects-modeling-core = "=0.0.0"
 ```
 
 Save this as `catalog/src/main.rs`.
 
 ```rust
-use modeling_core::{ModelDocument, ModelProfile, validate_model_structure};
+use anarchitects_modeling_core::{ModelDocument, ModelProfile, validate_model_structure};
 
 fn main() {
     let profile = ModelProfile { id: "catalog".into(), version: "1".into() };
@@ -67,9 +68,9 @@ Model format 2 is versioned independently of the crate and profile.
 
 ## Compatibility and support
 
-See the [versioned API reference](https://docs.rs/modeling-core/0.0.1/modeling_core/)
-and [release notes](https://github.com/anarchitects/anarchitecture-modeling/blob/modeling-core-rust@0.0.1/packages/modeling-core/rust/CHANGELOG.md).
-The package uses a hyphen in Cargo and an underscore in Rust imports.
+The published and preview crates define distinct Rust types.
+Migrate all callers that exchange typed values together. A local dependency
+alias can preserve an import name but cannot convert those values.
 If your application also uses metamodel, choose the exact core version
 required by that release.
 

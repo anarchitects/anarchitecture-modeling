@@ -1,6 +1,6 @@
 [package]
-name = "modeling-core"
-version = "0.0.1"
+name = "anarchitects-modeling-core"
+version = "0.0.0"
 edition.workspace = true
 publish.workspace = true
 license.workspace = true

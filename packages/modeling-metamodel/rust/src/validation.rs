@@ -1,6 +1,6 @@
 //! Deterministic validation of a typed model and its explicitly supplied definitions.
 use crate::*;
-use modeling_core::*;
+use anarchitects_modeling_core::*;
 use std::collections::HashMap;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

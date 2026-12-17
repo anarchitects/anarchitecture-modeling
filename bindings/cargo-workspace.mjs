@@ -36,11 +36,26 @@ export function productManifestsByName() {
   );
 }
 
+// The npm package suffixes and private adapter names stay stable across the
+// Cargo rename. Only accept complete pairs, including for historical proofs.
+export function semanticCrates(names) {
+  const found = names.filter((id) =>
+    /^(anarchitects-)?modeling-(core|metamodel)$/.test(id),
+  );
+  const prefix = found.includes('modeling-core') ? '' : 'anarchitects-';
+  const core = prefix + 'modeling-core';
+  const meta = prefix + 'modeling-metamodel';
+  if (found.length !== 2 || !found.includes(core) || !found.includes(meta))
+    throw new Error('Expected a complete semantic crate pair');
+  return { 'modeling-core': core, 'modeling-metamodel': meta };
+}
+
 // Both Node receipts fingerprint the semantic crates, both addons and shared glue.
 export function nodeSourceRoots(manifests) {
+  const semantic = semanticCrates(Object.keys(manifests));
   return [
-    dirname(manifests['modeling-core']),
-    dirname(manifests['modeling-metamodel']),
+    dirname(manifests[semantic['modeling-core']]),
+    dirname(manifests[semantic['modeling-metamodel']]),
     dirname(manifests['modeling-core-node']),
     dirname(manifests['modeling-metamodel-node']),
     'bindings/node',

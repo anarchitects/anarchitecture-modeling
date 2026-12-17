@@ -2,7 +2,7 @@
 //! checkpoint. Only a completely assessed transaction can produce a candidate.
 use crate::guards::same_number;
 use crate::*;
-use modeling_core::*;
+use anarchitects_modeling_core::*;
 
 mod deletion;
 mod prepare;

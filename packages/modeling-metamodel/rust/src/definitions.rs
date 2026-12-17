@@ -1,4 +1,4 @@
-use modeling_core::{ModelProfile, ModelValue, Scalar};
+use anarchitects_modeling_core::{ModelProfile, ModelValue, Scalar};
 
 pub const METAMODEL_CONTRACT_VERSION: &str = "1";
 pub const MEMBER_GROUP_OPERATOR: (&str, &str) = ("foundation:member-group", "1");

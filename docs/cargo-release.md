@@ -17,8 +17,10 @@ These published identities use `{projectName}@{version}`. Node and WASM adapters
 records Johan's #240 decision. The [offline rehearsal](proofs/branded-240/README.md)
 uses unpublished archives. [#242](https://github.com/anarchitects/anarchitecture-modeling/issues/242)
 tracks implementation. The release driver reads the crate names from Cargo
-metadata. **The checked-in manifests still select the original crates.**
-Running `next` on this checkout will only preview their existing histories.
+metadata. **The checked-in manifests select the unpublished branded crates
+at 0.0.0.** Metamodel requires branded core at exactly that version. Private
+bindings and the conformance harness use Cargo aliases to keep their internal
+imports stable. The [published pair](../README.md#native-rust) remains available.
 
 | Existing Nx owner         | New crates.io package             | New Rust import                   | First version |
 | ------------------------- | --------------------------------- | --------------------------------- | ------------- |
@@ -45,10 +47,9 @@ and the npm 0.1.0 histories intact.
 
 ### Remaining release steps
 
-1. **Switch the source pair.** Update both semantic names, imports, metamodel's
-   exact core requirement, adapter paths and the independent conformance
-   workspace. Resolve both locks with Cargo. Update archive checks, index
-   paths, native targets, binding receipts and the production controller.
+1. **Prepare the protected route.** Extend the production controller and
+   archive validation for the branded pair. Verify that a Cargo-only run
+   cannot publish npm artifacts. Keep original receipts replayable.
 2. **Prepare the new pair.** Use Nx `first` from the reviewed unreleased
    baseline. Confirm the branded tags, both 0.0.1 versions and the exact
    metamodel dependency. Commit the reviewed result before packaging.
@@ -78,13 +79,15 @@ and the npm 0.1.0 histories intact.
 
 The [0.0.1 registry checks](https://github.com/anarchitects/anarchitecture-modeling/issues/209) found short README stubs in both published crates. Those archives remain immutable. The [core](../packages/modeling-core/rust/README.md) and [metamodel](../packages/modeling-metamodel/rust/README.md) guides now live with the Rust sources. Modeling maintainers must complete the first two checks for each affected crate before marking its next candidate ready.
 
-1. Review the [documentation checklist](package-documentation.md#rust-crates). Update dependency pins and versioned API links with the versions calculated by Nx. For the planned rename, replace preview instructions with public installation steps and check imports and links against the final identities.
+1. Review the [documentation checklist](package-documentation.md#rust-crates). Update dependency pins and versioned API links with the versions calculated by Nx. Replace preview instructions with public installation steps and check imports and links against the final identities.
 2. Run `tools/cargo/stage-candidates.py` on the prepared source. It checks each packed README against the source, runs its example in an independent application with the exact archived dependencies and records the matching output in `evidence.json`. Review the toolchain, license, notices and output alongside the archive hashes. Rebuild and repeat after any change.
 3. After separately approved publication, verify the rendered crates.io README, versioned docs.rs API and public links, and repeat the example from the public registry. Retain the results with the release evidence.
 
 ## Preview and apply
 
-Both unprefixed crates have published versions. For those identities use `next` and follow the
+After confirming first-release eligibility for both branded crates, preview
+their first versions as shown below. Both unprefixed crates have published
+versions. For those identities use `next` and follow the
 [subsequent release runbook](production-registry-controls.md#subsequent-releases)
 before preparing production artifacts.
 
@@ -95,7 +98,7 @@ cargo fetch --locked
 cargo fetch --locked --manifest-path tools/conformance/rust/Cargo.toml
 mkdir -p tmp
 NX_NO_CLOUD=true node tools/release/distribution-identities.mjs
-python3 tools/release/cargo-release.py preview tmp/cargo-next.json next
+python3 tools/release/cargo-release.py preview tmp/cargo-first.json first
 ```
 
 Use `first` only after confirming the crate has no previous distribution. It requests the policy’s initial `0.0.1` from Nx. For `next`, each source version must match its latest reachable release tag and that tag's manifest. A matching version under the old name cannot establish a branded release. An optional trailing list selects exact Rust Nx project names. Selecting core includes the dependent metamodel patch when core advances.
@@ -105,7 +108,7 @@ Inspect the receipt’s source SHA, selected projects, proposed tags and full pa
 From the same clean source, apply the reviewed receipt during authorized release preparation.
 
 ```sh
-python3 tools/release/cargo-release.py apply tmp/cargo-next.json next
+python3 tools/release/cargo-release.py apply tmp/cargo-first.json first
 git diff
 git status --short
 ```

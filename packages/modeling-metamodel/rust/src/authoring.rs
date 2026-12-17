@@ -1,7 +1,7 @@
 //! Opt-in authoring under an exact caller-selected policy. The host owns policy
 //! authorization, revision checks at commit time, and durable state adoption.
 use crate::*;
-use modeling_core::*;
+use anarchitects_modeling_core::*;
 mod assessment;
 mod commands;
 pub(crate) use assessment::{AuthoringGate, canonical_policy, classify_checkpoint, import_index};

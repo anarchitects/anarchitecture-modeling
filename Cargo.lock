@@ -3,6 +3,17 @@
 version = 4
 
 [[package]]
+name = "anarchitects-modeling-core"
+version = "0.0.0"
+
+[[package]]
+name = "anarchitects-modeling-metamodel"
+version = "0.0.0"
+dependencies = [
+ "anarchitects-modeling-core",
+]
+
+[[package]]
 name = "bitflags"
 version = "2.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -189,14 +200,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
-name = "modeling-core"
-version = "0.0.1"
-
-[[package]]
 name = "modeling-core-node"
 version = "0.0.0"
 dependencies = [
- "modeling-core",
+ "anarchitects-modeling-core",
  "napi",
  "napi-build",
  "napi-derive",
@@ -207,24 +214,17 @@ dependencies = [
 name = "modeling-core-wasm"
 version = "0.0.0"
 dependencies = [
- "modeling-core",
+ "anarchitects-modeling-core",
  "serde_json",
  "wasm-bindgen",
-]
-
-[[package]]
-name = "modeling-metamodel"
-version = "0.0.1"
-dependencies = [
- "modeling-core",
 ]
 
 [[package]]
 name = "modeling-metamodel-node"
 version = "0.0.0"
 dependencies = [
- "modeling-core",
- "modeling-metamodel",
+ "anarchitects-modeling-core",
+ "anarchitects-modeling-metamodel",
  "napi",
  "napi-build",
  "napi-derive",
@@ -235,8 +235,8 @@ dependencies = [
 name = "modeling-metamodel-wasm"
 version = "0.0.0"
 dependencies = [
- "modeling-core",
- "modeling-metamodel",
+ "anarchitects-modeling-core",
+ "anarchitects-modeling-metamodel",
  "serde_json",
  "wasm-bindgen",
 ]

@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 import tomllib
 
-from run import CORE, META, HERE, REPO, native_tools, semantic_roots, workspace_at
+from run import CORE, META, HERE, REPO, native_tools, semantic_names, semantic_roots, workspace_at
 
 REVISION = "7a752080e445caf33c6d2511a512fb30a0003fd6"
 ARCHIVES = {
@@ -34,16 +34,20 @@ def sha(data):
 
 def dependency(name, archives):
     version = archives[name][0]
-    return f'{name} = {{ version = "={version}", registry = "candidate" }}'
+    key = name.removeprefix("anarchitects-")
+    return f'{key} = {{ package = "{name}", version = "={version}", registry = "candidate" }}'
 
 
 def prepare(work, candidate, rust_bin, revision, archives, portable, corrected=False):
     registry = work / "registry"
     report = json.loads((candidate / "evidence.json").read_bytes())
     check(report["sourceRevision"], revision, "candidate source")
+    workspace = workspace_at(revision)
+    names = semantic_names(workspace)
+    check(sorted(archives), sorted(names.values()), "archive identities")
     for name, (version, digest) in archives.items():
         filename = f"{name}-{version}.crate"
-        for path in (Path(filename), Path("index/mo/de") / name):
+        for path in (Path(filename), Path("index", name[:2], name[2:4], name)):
             dest = registry / path
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(candidate / "registry" / path, dest)
@@ -76,7 +80,12 @@ def prepare(work, candidate, rust_bin, revision, archives, portable, corrected=F
     # Only the test adapter needs crates.io packages. Prepare its locked tooling
     # once, before the products are installed in isolated homes.
     original_lock = (inputs / ADAPTER / "Cargo.lock").read_bytes()
-    check((REPO / ADAPTER / "Cargo.lock").read_bytes(), original_lock, "adapter vendor lock")
+    # Vendor only external packages. The live workspace may already use new
+    # local crate names while a historical replay still uses the original pair.
+    def external(lock):
+        return [p for p in tomllib.loads(lock.decode())["package"] if "source" in p]
+
+    check(external((REPO / ADAPTER / "Cargo.lock").read_bytes()), external(original_lock), "adapter vendor lock")
     subprocess.run(
         [
             rust_bin / "cargo",
@@ -96,9 +105,10 @@ def prepare(work, candidate, rust_bin, revision, archives, portable, corrected=F
     (inputs / ADAPTER / "Cargo.lock").unlink()
     manifest = inputs / ADAPTER / "Cargo.toml"
     content = manifest.read_text()
-    roots = semantic_roots(workspace_at(revision))
-    for name in archives:
-        old = f'{name} = {{ path = "../../../{roots[name]}" }}'
+    roots = semantic_roots(workspace)
+    for key, name in names.items():
+        alias = f'package = "{name}", ' if key != name else ""
+        old = f'{key} = {{ {alias}path = "../../../{roots[key]}" }}'
         check(content.count(old), 1, "original adapter dependency")
         content = content.replace(old, dependency(name, archives))
     if portable:
@@ -120,7 +130,7 @@ def prepare(work, candidate, rust_bin, revision, archives, portable, corrected=F
         shutil.copyfile(main, app / "src/main.rs")
         (app / "Cargo.toml").write_text(
             f'[package]\nname = "{name}"\nversion = "0.0.0"\nedition = "2024"\n[dependencies]\n'
-            + "".join(dependency(d, archives) + "\n" for d in deps)
+            + "".join(dependency(names[d], archives) + "\n" for d in deps)
         )
     data = dict(json.loads((inputs / FIXTURES / "inputs.json").read_bytes()))
     (inputs / "native-proof/empty.json").write_bytes(bytes.fromhex(data["emptyEnvelopeHex"]))
@@ -152,10 +162,11 @@ def verify_resolution(app, metadata, env, vendor, crate_tools, archives):
         for n in metadata["resolve"]["nodes"]
     }
     root = names[metadata["resolve"]["root"]]
-    expected = {CORE: [], root: [CORE]}
+    core, meta = sorted(archives)
+    expected = {core: [], root: [core]}
     if root != "core-only":
-        expected[META] = [CORE]
-        expected[root].append(META)
+        expected[meta] = [core]
+        expected[root].append(meta)
     if root == "modeling-conformance":
         expected[root].extend(["serde", "serde_json"])
         for name, pkg in crate_tools.items():
@@ -351,7 +362,9 @@ def verify_semantics(pair, candidate, pin):
             )
         for crate in [CORE] if name == CORE else [CORE, META]:
             version = pin["packages"][crate]["cargoVersion"]
-            stem = f"{crate}-{version}"
+            package_name = semantic_names(workspace)[crate]
+            check(pin["packages"][crate].get("cargoName", crate), package_name, "pinned Cargo name")
+            stem = f"{package_name}-{version}"
             path_to_crate = candidate / "registry" / (stem + ".crate")
             check(sha(path_to_crate.read_bytes()), pin["packages"][crate]["cargo"], stem)
             with tarfile.open(path_to_crate) as package:
@@ -385,7 +398,7 @@ def main():
     if args.binding_pair:
         pin = json.loads((args.pin or REPO / "tools/binding-parity/candidate.json").read_bytes())
         revision = pin["source"]
-        archives = {name: (p["cargoVersion"], p["cargo"]) for name, p in pin["packages"].items()}
+        archives = {p.get("cargoName", name): (p["cargoVersion"], p["cargo"]) for name, p in pin["packages"].items()}
     candidate = args.candidate or REPO / "dist/crate-candidates" / revision
     if args.binding_pair:
         verify_semantics(args.binding_pair, candidate, pin)

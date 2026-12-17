@@ -1,4 +1,4 @@
-# modeling-metamodel
+# anarchitects-modeling-metamodel
 
 Use this crate to define a modeling language, validate models against
 selected definitions and prepare edits that your application can review
@@ -7,8 +7,9 @@ The crate includes no particular standard, editor or storage service.
 
 ## Install
 
-Install [modeling-metamodel from crates.io](https://crates.io/crates/modeling-metamodel)
-using the exact versions below.
+**Unpublished preview.** Use this example only with a Cargo registry
+configured to serve the candidate archives. For the published package, see
+[modeling-metamodel on crates.io](https://crates.io/crates/modeling-metamodel/0.0.1).
 Use the matching core package. This example imports both crate roots.
 Metamodel pins one exact version of core.
 
@@ -23,15 +24,15 @@ Create a binary with `cargo new --edition 2024 profiles`. In
 
 ```toml
 [dependencies]
-modeling-core = "=0.0.1"
-modeling-metamodel = "=0.0.1"
+anarchitects-modeling-core = "=0.0.0"
+anarchitects-modeling-metamodel = "=0.0.0"
 ```
 
 Save this as `profiles/src/main.rs`.
 
 ```rust
-use modeling_core::ModelProfile;
-use modeling_metamodel::{
+use anarchitects_modeling_core::ModelProfile;
+use anarchitects_modeling_metamodel::{
     Dimension, PackReference, ProfileDefinition, Selection, compose_modeling_profile,
 };
 
@@ -86,9 +87,9 @@ Reopening resets live undo and redo history.
 
 ## Compatibility and support
 
-See the [versioned API reference](https://docs.rs/modeling-metamodel/0.0.1/modeling_metamodel/)
-and [release notes](https://github.com/anarchitects/anarchitecture-modeling/blob/modeling-metamodel-rust@0.0.1/packages/modeling-metamodel/rust/CHANGELOG.md).
-The package uses a hyphen in Cargo and an underscore in Rust imports.
+The published and preview crates define distinct Rust types.
+Migrate all callers that exchange typed values together. A local dependency
+alias can preserve an import name but cannot convert those values.
 If you see a type mismatch for `ModelProfile`, inspect `cargo tree` for
 a second core package or version. Align every dependency sharing model types.
 

@@ -1,6 +1,6 @@
 //! Strict assessment combines independent model, view, notation and lifecycle results.
 use crate::*;
-use modeling_core::*;
+use anarchitects_modeling_core::*;
 use std::collections::HashSet;
 
 #[derive(Clone, Debug, PartialEq)]

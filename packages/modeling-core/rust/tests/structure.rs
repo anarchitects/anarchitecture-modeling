@@ -1,5 +1,5 @@
 //! Native public-entry regressions for the pinned TS core and view contracts.
-use modeling_core::*;
+use anarchitects_modeling_core::*;
 
 fn model() -> ModelDocument {
     ModelDocument::new(
