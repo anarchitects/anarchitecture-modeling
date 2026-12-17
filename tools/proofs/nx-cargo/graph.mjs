@@ -3,15 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { dirname, relative } from 'node:path';
 
-const core = 'modeling-core';
-const metamodel = 'modeling-metamodel';
-const semantic = [core, metamodel];
-const adapterEdges = {
-  'modeling-core-node': [core],
-  'modeling-core-wasm': [core],
-  'modeling-metamodel-node': semantic,
-  'modeling-metamodel-wasm': semantic,
-};
+import { semanticCrates } from '../../../bindings/cargo-workspace.mjs';
 
 export function readCargoMetadata(cwd, env, metadataFile) {
   const metadata = JSON.parse(
@@ -37,6 +29,15 @@ export function checkCrateEdges(
   const packages = new Map(metadata.packages.map((pkg) => [pkg.id, pkg]));
   const members = new Set(metadata.workspace_members);
   const namesOf = (ids) => ids.map((id) => packages.get(id).name).sort();
+  const pair = semanticCrates(namesOf(metadata.workspace_default_members));
+  const core = pair['modeling-core'];
+  const semantic = [core, pair['modeling-metamodel']];
+  const adapterEdges = {
+    'modeling-core-node': [core],
+    'modeling-core-wasm': [core],
+    'modeling-metamodel-node': semantic,
+    'modeling-metamodel-wasm': semantic,
+  };
   assert.deepEqual(
     namesOf(metadata.workspace_default_members),
     semantic,

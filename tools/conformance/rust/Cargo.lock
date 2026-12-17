@@ -3,6 +3,17 @@
 version = 4
 
 [[package]]
+name = "anarchitects-modeling-core"
+version = "0.0.0"
+
+[[package]]
+name = "anarchitects-modeling-metamodel"
+version = "0.0.0"
+dependencies = [
+ "anarchitects-modeling-core",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -40,21 +51,10 @@ checksum = "f52b00d39961fc5b2736ea853c9cc86238e165017a493d1d5c8eac6bdc4cc273"
 name = "modeling-conformance"
 version = "0.0.0"
 dependencies = [
- "modeling-core",
- "modeling-metamodel",
+ "anarchitects-modeling-core",
+ "anarchitects-modeling-metamodel",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "modeling-core"
-version = "0.0.1"
-
-[[package]]
-name = "modeling-metamodel"
-version = "0.0.1"
-dependencies = [
- "modeling-core",
 ]
 
 [[package]]

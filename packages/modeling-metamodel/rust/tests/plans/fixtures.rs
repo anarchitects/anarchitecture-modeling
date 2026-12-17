@@ -1,5 +1,5 @@
-use modeling_core::*;
-use modeling_metamodel::*;
+use anarchitects_modeling_core::*;
+use anarchitects_modeling_metamodel::*;
 use std::slice::from_ref;
 
 pub struct Fixture {

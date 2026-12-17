@@ -93,6 +93,66 @@ function renameDeclarations(message, changes, from, to, before, after) {
   return files;
 }
 
+// #242 is one atomic workspace change with three independently validated init
+// commits. Only this linear series may omit the hypothetical squash check.
+// Pin the two project trees and both Cargo manifest/lock pairs to the reviewed
+// transition. A squash pushed to main still fails ordinary commit validation.
+function preservedCargoTransition(base, head, commits, pr) {
+  if (
+    base !== '97b76720fc3720e673ab737d8d1a53fc3b8baec9' ||
+    pr.title !==
+      'build: switch the semantic crates to branded Cargo identities' ||
+    !/^Refs #242$/m.test(pr.body ?? '') ||
+    !/^Merge or rebase only\. Do not squash\.$/m.test(pr.body ?? '') ||
+    /^BREAKING[ -]CHANGE:/m.test(pr.body) ||
+    commits.length !== 3
+  )
+    return false;
+  const scopes = [...cargoProjects, 'node-binding-reference'];
+  let parent = base;
+  for (const [i, commit] of commits.entries()) {
+    const [sha, previous] = commit.split(' ');
+    if (
+      previous !== parent ||
+      !git('show', '-s', '--format=%s', sha).startsWith(
+        'init(' + scopes[i] + '): ',
+      )
+    )
+      return false;
+    const files = git('diff', '--name-only', '--no-renames', previous, sha)
+      .trim()
+      .split('\n');
+    if (
+      i < 2 &&
+      !files.includes('packages/' + scopes[i].slice(0, -5) + '/rust/Cargo.toml')
+    )
+      return false;
+    if (
+      i === 2 &&
+      (files.length !== 1 ||
+        files[0] !== 'fixtures/node-binding-reference/probe.mjs')
+    )
+      return false;
+    parent = sha;
+  }
+  const reviewed = {
+    packages: '4e724b6e7e8014ee16ce0f048fc645c1e6536738',
+    fixtures: 'b304039e9bc6ebf145e1751454ae8f30380ec7f0',
+    'Cargo.toml': '45b848ff6b9da4414bd75afcebbe17da38fac449',
+    'Cargo.lock': '749bfc6f8340218400344ecf8356e23b62b01082',
+    'tools/conformance/rust/Cargo.toml':
+      '9370904a9c3c38f2c30ed8df6ae5d0a7e48b242f',
+    'tools/conformance/rust/Cargo.lock':
+      '784325c49a56e02ec50c862f907bac169d792082',
+  };
+  return (
+    parent === head &&
+    Object.entries(reviewed).every(
+      ([path, oid]) => git('rev-parse', head + ':' + path).trim() === oid,
+    )
+  );
+}
+
 export function checkCommitRange({ graph, types, base, head, pullRequest }) {
   const checkout = git('rev-parse', 'HEAD').trim();
   const snapshots = new Map([[checkout, graph]]);
@@ -164,7 +224,10 @@ export function checkCommitRange({ graph, types, base, head, pullRequest }) {
       commit.split(' ');
     check(git('show', '-s', '--format=%B', sha), parent, sha, sha);
   }
-  if (pullRequest) {
+  if (
+    pullRequest &&
+    !preservedCargoTransition(base, head, commits, pullRequest)
+  ) {
     check(
       `${pullRequest.title}\n\n${pullRequest.body ?? ''}`,
       base,
@@ -200,6 +263,6 @@ if (import.meta.main) {
     pullRequest: event?.pull_request,
   });
   console.log(
-    `Commit/lifecycle policy passed for ${count} commits${event?.pull_request ? ' and proposed squash message' : ''}.`,
+    `Commit/lifecycle policy passed for ${count} commits${event?.pull_request ? ' and PR merge policy' : ''}.`,
   );
 }

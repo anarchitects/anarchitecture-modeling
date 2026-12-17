@@ -50,11 +50,18 @@ case "$crate" in
   modeling-core|modeling-metamodel) crate_root="$root/packages/$crate/rust" ;;
   *) exit 2 ;;
 esac
+# Nx targets use the stable capability name. Cargo selects the package owned
+# by that directory, including when replaying the original release.
+package=$(sed -n '/^\[package\]$/,/^\[/s/^name = "\([^"]*\)"$/\1/p' "$crate_root/Cargo.toml")
+case "$package" in
+  "$crate"|"anarchitects-$crate") ;;
+  *) echo "Unexpected Cargo package in $crate_root" >&2; exit 1 ;;
+esac
 case "$action/$profile" in build/dev|build/release|test/test) ;; *) exit 2 ;; esac
 # A cache miss for a changed SDK or toolchain must not reuse Cargo fingerprints
 # or linked objects from the old environment.
 work="$root/tmp/cargo/$crate/$host/$profile/$action/${NX_TASK_HASH:-direct}"
-set -- "$action" --frozen --manifest-path "$root/Cargo.toml" --package "$crate" \
+set -- "$action" --frozen --manifest-path "$root/Cargo.toml" --package "$package" \
   --profile "$profile" --target "$host" --target-dir "$work"
 if [ "$action" = build ] && [ "$crate" = modeling-metamodel ]; then
   set -- "$@" --lib --example binding_probe
@@ -66,8 +73,13 @@ if [ "$action" = build ]; then
   compiled="$work/$host/$directory"
   output="$crate_root/dist/native/$profile"
   mkdir -p "$output"
-  library=lib$(printf '%s' "$crate" | tr '-' '_').rlib
+  library=lib$(printf '%s' "$package" | tr '-' '_').rlib
   cp "$compiled/$library" "$output/$library"
+  # A build over an older checkout must not cache both package identities.
+  stem=$(printf '%s' "$crate" | tr '-' '_')
+  for previous in "lib$stem.rlib" "libanarchitects_$stem.rlib"; do
+    if [ "$previous" != "$library" ]; then rm -f "$output/$previous"; fi
+  done
   if [ "$crate" = modeling-metamodel ]; then
     cp "$compiled/examples/binding_probe" "$output/binding_probe"
   fi

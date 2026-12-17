@@ -10,12 +10,12 @@ distribution candidate, and #23 records separately authorized publication.
 `modeling-core` and `modeling-metamodel` retain their existing npm identities.
 Nx Release computes their versions independently from Conventional Commits.
 There are no version plans or fixed release groups. Existing releases use
-`{projectName}@{version}`. The [planned branded Cargo identities](cargo-release.md#branded-cargo-transition)
-will use `anarchitects-{projectName}@{version}` with the same Nx project names.
+`{projectName}@{version}`. The [branded Cargo identities](cargo-release.md#branded-cargo-transition)
+use `anarchitects-{projectName}@{version}` with the same Nx project names.
 The first official distribution of **each** new package
 is exactly `0.0.1`, with no earlier official prerelease. Package source manifests
-track release versions. They are reconciled to the
-already-published `0.0.1` baseline; Nx writes subsequent versions into source
+track release versions. The unpublished branded crates start at `0.0.0`.
+Nx writes release versions into source
 before the release commit is reviewed. The root workspace stays private `0.0.0`.
 Package `private: true` and `workspace:*` links are retained in development;
 archive preparation changes distribution metadata, never the package version.
@@ -35,9 +35,9 @@ tooling or documentation change may be unscoped. An unreleased project requires
 A released project uses ordinary Conventional Commit intent, including at `0.x`.
 
 For each commit and the proposed squash, CI assigns each changed path to its
-deepest Nx project root. For example, the released `modeling-core-rust` project
-owns `packages/modeling-core/rust/README.md`. A scoped documentation commit
-for that guide uses `docs(modeling-core-rust)`.
+deepest Nx project root. For example, `modeling-core-rust` owns
+`packages/modeling-core/rust/README.md`. Changes to that guide use
+`init(modeling-core-rust)` until the branded crate's first release.
 The npm parent still owns `packages/modeling-core/README.md`. A deletion uses
 the project at the base revision, and a move checks its old and new paths.
 Moving a project with its identity intact therefore keeps the same scope.
@@ -47,6 +47,16 @@ The check compares both revisions and rejects additional project changes under
 this exception. Historical commit scopes are evaluated at their own revisions.
 Split changes that require different lifecycle scopes into separate PRs so
 each squash message also passes.
+
+For the [#242 source transition](https://github.com/anarchitects/anarchitecture-modeling/issues/242)
+only, Johan approved preserving three commits on 17 December 2026.
+Use `init(modeling-core-rust)`, `init(modeling-metamodel-rust)` and
+`init(node-binding-reference)` in order. The last commit changes only
+`fixtures/node-binding-reference/probe.mjs`. The [checker](../tools/release/check-commits.mjs)
+validates each commit and pins the base (`97b76720`), project trees, manifests
+and locks. Only that series with the specified PR title and merge instructions
+can skip the proposed squash check. Merge or rebase to retain all three commits.
+The exception does not apply to release preparation.
 
 PR title/body edits rerun CI. Enforcement starts after
 `db8b76f81144e2e1e3f9c36dca59ffc8dfcd0594`; historical messages are preserved.

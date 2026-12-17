@@ -1,5 +1,5 @@
 //! Exact equality for authored edit guards, generated changes and receipt replay.
-use modeling_core::*;
+use anarchitects_modeling_core::*;
 
 pub(crate) fn subject_reference(s: &PropertySubject) -> ModelEntityReference {
     match s {

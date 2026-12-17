@@ -37,8 +37,8 @@ archives. Archimatrix remains pinned to `0.0.3`.
 
 ### Native Rust
 
-Follow the crate guides to [create a model](packages/modeling-core/rust/README.md)
-or [diagnose a missing pack](packages/modeling-metamodel/rust/README.md).
+Follow the 0.0.1 guides to [create a model](https://github.com/anarchitects/anarchitecture-modeling/blob/97b76720fc3720e673ab737d8d1a53fc3b8baec9/packages/modeling-core/rust/README.md)
+or [diagnose a missing pack](https://github.com/anarchitects/anarchitecture-modeling/blob/97b76720fc3720e673ab737d8d1a53fc3b8baec9/packages/modeling-metamodel/rust/README.md).
 
 In a Rust 2024 application, add the following to `Cargo.toml`. A core-only
 application can omit metamodel. Metamodel requires exactly core 0.0.1.
@@ -54,6 +54,11 @@ Use [modeling_core](https://docs.rs/modeling-core/0.0.1/modeling_core/) and
 in source. Keep the application lock and use `cargo build --locked` on
 reinstalls. The verified native environment used Rust and Cargo 1.100.1
 on Apple Silicon macOS 27.2.1 with SDK 27.2. No JavaScript tooling is required.
+
+The [core](packages/modeling-core/rust/README.md) and
+[metamodel](packages/modeling-metamodel/rust/README.md) guides in this checkout
+cover the unpublished `anarchitects-` crates. Keep the dependencies above
+for applications using the published pair.
 
 ## Contributing and ownership
 

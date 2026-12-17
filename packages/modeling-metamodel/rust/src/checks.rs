@@ -1,5 +1,5 @@
 use crate::{composition::bound_type, definitions::*};
-use modeling_core::Scalar;
+use anarchitects_modeling_core::Scalar;
 use std::collections::HashSet;
 use std::hash::Hash;
 

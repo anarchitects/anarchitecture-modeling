@@ -17,8 +17,8 @@ publish = false
 license = "Apache-2.0"
 
 [workspace.dependencies]
-modeling-core = { path = "packages/modeling-core/rust" }
-modeling-metamodel = { path = "packages/modeling-metamodel/rust" }
+modeling-core = { package = "anarchitects-modeling-core", path = "packages/modeling-core/rust" }
+modeling-metamodel = { package = "anarchitects-modeling-metamodel", path = "packages/modeling-metamodel/rust" }
 napi = { version = "=3.17.0", default-features = false, features = ["napi10"] }
 napi-derive = "=3.8.0"
 napi-build = "=2.7.0"

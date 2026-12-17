@@ -17,6 +17,7 @@ import {
   bindingWorkspace,
   productManifestsByName,
   nodeSourceRoots,
+  semanticCrates as resolveSemanticCrates,
 } from '../../bindings/cargo-workspace.mjs';
 import { digest } from '../boundaries/policy.mjs';
 import { packStage } from '../publishing/prepare.mjs';
@@ -37,6 +38,7 @@ const pin = pins.packages[name];
 const pkg = 'packages/' + name;
 const manifest = read(pkg + '/package.json');
 const manifests = productManifestsByName();
+const semantic = resolveSemanticCrates(Object.keys(manifests));
 const nodeWorkspace = bindingWorkspace(manifests[name + '-node']);
 const wasmWorkspace = bindingWorkspace(pkg + '/bindings/wasm/Cargo.toml');
 const coreVersion = read('packages/modeling-core/package.json').version;
@@ -187,6 +189,7 @@ for (const [platform, triple, root] of platforms) {
 const wasmDir = join('dist/wasm-bindings', name);
 const wasm = buildManifest(join(wasmDir, 'build.json'), pin.wasm.buildManifest);
 assert.equal(wasm.package, manifest.name);
+assert.equal(wasm.semanticCrate, semantic[name]);
 assert.equal(wasm.target, 'wasm32-unknown-unknown');
 git('diff', '--exit-code', sourceRevision, '--', ...Object.keys(wasm.inputs));
 for (const file of [wasmWorkspace.manifest, wasmWorkspace.lock]) {
@@ -273,7 +276,10 @@ try {
     );
     const semanticCrates = Object.fromEntries(
       (name === 'modeling-core' ? [name] : ['modeling-core', name]).map(
-        (crate) => [crate, packages.find((pkg) => pkg.name === crate).version],
+        (id) => [
+          semantic[id],
+          packages.find((pkg) => pkg.name === semantic[id]).version,
+        ],
       ),
     );
     const receipt = {

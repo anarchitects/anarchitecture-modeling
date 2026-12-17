@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkCrateEdges } from './graph.mjs';
+import { semanticCrates } from '../../../bindings/cargo-workspace.mjs';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const base = process.argv[2] ?? '52b81910c33fc8a672e7ffe662694a715a733b3e';
@@ -192,9 +193,18 @@ const sha = (file) =>
   createHash('sha256')
     .update(readFileSync(join(cwd, file)))
     .digest('hex');
+const metadata = JSON.parse(
+  readFileSync(join(evidence, 'cargo-metadata.json')),
+);
+const crates = semanticCrates(
+  metadata.packages
+    .filter((p) => metadata.workspace_members.includes(p.id))
+    .map((p) => p.name),
+);
+const library = (name) => 'lib' + crates[name].replaceAll('-', '_') + '.rlib';
 const outputs = ['dev', 'release'].flatMap((profile) => [
-  coreRoot + '/dist/native/' + profile + '/libmodeling_core.rlib',
-  metaRoot + '/dist/native/' + profile + '/libmodeling_metamodel.rlib',
+  coreRoot + '/dist/native/' + profile + '/' + library('modeling-core'),
+  metaRoot + '/dist/native/' + profile + '/' + library('modeling-metamodel'),
   metaRoot + '/dist/native/' + profile + '/binding_probe',
 ]);
 const digests = () => Object.fromEntries(outputs.map((f) => [f, sha(f)]));
@@ -329,7 +339,7 @@ assert.notEqual(sha(executable), baseline[executable]);
 assert.equal(existsSync(isolated.CARGO_TARGET_DIR), false);
 git('restore', '--', probeFile);
 statuses(profile('original-probe', singleBuild, isolated), []);
-assert.equal(run(join(cwd, executable), []), 'modeling-metamodel');
+assert.equal(run(join(cwd, executable), []), crates['modeling-metamodel']);
 assert.equal(sha(executable), baseline[executable]);
 assert.deepEqual(digests(), baseline);
 console.log(

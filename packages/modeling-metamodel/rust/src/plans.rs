@@ -1,7 +1,7 @@
 //! Bounded, in-memory generation and application. The host supplies the exact rule
 //! registry, authenticates claims and persists the resulting snapshot atomically.
 use crate::*;
-use modeling_core::*;
+use anarchitects_modeling_core::*;
 
 mod apply;
 mod data;

@@ -35,8 +35,8 @@
 //!
 //! A missing module produces a diagnostic at the selection that requested it.
 //! ```
-//! use modeling_core::ModelProfile;
-//! use modeling_metamodel::{compose_modeling_profile, Dimension, PackReference, ProfileDefinition, Selection};
+//! use anarchitects_modeling_core::ModelProfile;
+//! use anarchitects_modeling_metamodel::{compose_modeling_profile, Dimension, PackReference, ProfileDefinition, Selection};
 //!
 //! let profile = ProfileDefinition {
 //!     identity: ModelProfile { id: "example".into(), version: "1".into() },

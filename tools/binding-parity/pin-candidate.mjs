@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { semanticCrates } from '../../bindings/cargo-workspace.mjs';
 import oracle from './oracle.json' with { type: 'json' };
 
 // Run with the canonical pair and an independently selected producer revision.
@@ -18,6 +19,7 @@ const fixtureTree = execFileSync(
 assert.equal(fixtureTree, oracle.fixtureTree);
 const cargo = cargoFile && read(cargoFile);
 if (cargo) assert.equal(cargo.sourceRevision, revision);
+const semantic = cargo && semanticCrates(Object.keys(cargo.packages));
 const packages = {};
 let run;
 for (const name of ['modeling-core', 'modeling-metamodel']) {
@@ -57,10 +59,12 @@ for (const name of ['modeling-core', 'modeling-metamodel']) {
   if (cargo) {
     // Historical 0.0.0 rehearsal receipts predate embedded-version records.
     const crates = name === 'modeling-core' ? [name] : ['modeling-core', name];
+    const crate = semantic[name];
     const expected = Object.fromEntries(
-      crates.map((crate) => [crate, cargo.packages[crate].version]),
+      crates.map((id) => [semantic[id], cargo.packages[semantic[id]].version]),
     );
     if (
+      crate !== name ||
       receipt.semanticCrates !== undefined ||
       Object.values(expected).some((v) => v !== '0.0.0')
     )
@@ -69,8 +73,12 @@ for (const name of ['modeling-core', 'modeling-metamodel']) {
         expected,
         'Embedded semantic crate versions for ' + name,
       );
-    packages[name].cargoVersion = cargo.packages[name].version;
-    packages[name].cargo = cargo.packages[name].sha256;
+    if (crate !== name) {
+      assert.equal(receipt.builders.wasm.semanticCrate, crate);
+      packages[name].cargoName = crate;
+    }
+    packages[name].cargoVersion = cargo.packages[crate].version;
+    packages[name].cargo = cargo.packages[crate].sha256;
   }
 }
 writeFileSync(

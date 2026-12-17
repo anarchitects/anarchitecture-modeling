@@ -1,8 +1,8 @@
 //! Read-only comparison of trusted snapshots within the same model identity.
 use crate::codec::DocumentData;
 use crate::*;
+use anarchitects_modeling_core::*;
 use data::{constraint_path, key, object, text, unordered};
-use modeling_core::*;
 pub(crate) mod data;
 pub(crate) mod definitions;
 mod diff;

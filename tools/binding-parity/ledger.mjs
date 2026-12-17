@@ -26,7 +26,8 @@ const targets = ['darwin-arm64', 'linux-x64-gnu', 'linux-x64-musl', 'safari'];
 const lanes = {};
 const packages = (entry, target) =>
   Object.entries(pin.packages).map(([name, p]) => ({
-    package: entry === 'crate' ? name : '@anarchitects/' + name,
+    package:
+      entry === 'crate' ? (p.cargoName ?? name) : '@anarchitects/' + name,
     entry,
     target,
     source: pin.source,

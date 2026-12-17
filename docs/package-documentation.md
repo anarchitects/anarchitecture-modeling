@@ -18,12 +18,12 @@ artifacts. The private Node-API and WASM adapters ship inside the npm packages.
 
 ## Rust crates
 
-| Consumer question             | [modeling-core](../packages/modeling-core/rust/README.md) | [modeling-metamodel](../packages/modeling-metamodel/rust/README.md) |
-| ----------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------- |
-| What do I install?            | One exact Cargo dependency, no runtime dependencies       | Exact companion pair for the two public imports                     |
-| What can I try?               | Preserve a leading zero and validate a document           | Locate a missing pack and identify the required definition          |
-| What does my application own? | ID allocation, rendering, storage and domain rules        | Trusted registry, authorization, atomic saves and recovery          |
-| How do I upgrade?             | Check the versioned API and test saved data               | Align core types and check strict and draft formats separately      |
+| Consumer question             | [anarchitects-modeling-core](../packages/modeling-core/rust/README.md) | [anarchitects-modeling-metamodel](../packages/modeling-metamodel/rust/README.md) |
+| ----------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| What do I install?            | One exact Cargo dependency, no runtime dependencies                    | Exact companion pair for the two public imports                                  |
+| What can I try?               | Preserve a leading zero and validate a document                        | Locate a missing pack and identify the required definition                       |
+| What does my application own? | ID allocation, rendering, storage and domain rules                     | Trusted registry, authorization, atomic saves and recovery                       |
+| How do I upgrade?             | Check the versioned API and test saved data                            | Align core types and check strict and draft formats separately                   |
 
 Each guide includes a complete Rust 2024 application, its output, error
 handling, tested toolchain, support and security contacts, licensing and
@@ -129,7 +129,7 @@ versioned references after each separately authorized publication.
 
 ### Local verification on 17 December 2026
 
-On Apple Silicon macOS 27.2.1, the examples from the new crate guides ran
+On Apple Silicon macOS 27.2.1, the examples from the [unprefixed crate guides](../README.md#native-rust) ran
 against the [original 0.0.1 archives](../tools/proofs/published/pin.json)
 with Homebrew Rust and Cargo 1.100.1. Core printed `001 valid=true` and
 metamodel printed `missing-pack at profile.selections.method`, as documented.

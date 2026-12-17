@@ -28,6 +28,14 @@ def semantic_roots(workspace):
     return {name: workspace["dependencies"][name]["path"] for name in (CORE, META)}
 
 
+def semantic_names(workspace):
+    deps = workspace.get("dependencies", {})
+    names = {key: deps.get(key, {}).get("package", key) for key in (CORE, META)}
+    if list(names.values()) not in ([CORE, META], ["anarchitects-" + key for key in (CORE, META)]):
+        raise ValueError(f"Unexpected semantic package mapping: {names}")
+    return names
+
+
 def export_source(work, revision, roots):
     paths = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", *roots.values(),
              "fixtures/conformance/v1/inputs.json"]
@@ -41,12 +49,12 @@ def export_source(work, revision, roots):
     return source
 
 
-def consumer(work, name, deps, source, roots):
+def consumer(work, name, deps, source, roots, names):
     directory = work / name
     (directory / "src").mkdir(parents=True)
     manifest = f'[package]\nname = "{name}"\nversion = "0.0.0"\nedition = "2024"\n[dependencies]\n'
     for dep in deps:
-        manifest += f'{dep} = {{ path = "../source/{roots[dep]}" }}\n'
+        manifest += f'{dep} = {{ package = "{names[dep]}", path = "../source/{roots[dep]}" }}\n'
     (directory / "Cargo.toml").write_text(manifest)
     (directory / "src/main.rs").write_text(source)
     return directory
@@ -114,7 +122,10 @@ def main():
     print(f"Foundation {revision}, macOS {platform.mac_ver()[0]} {platform.machine()}", flush=True)
     with tempfile.TemporaryDirectory(prefix="modeling-native-") as temp:
         work = Path(temp).resolve()
-        roots = semantic_roots(workspace_at(revision))
+        workspace = workspace_at(revision)
+        roots = semantic_roots(workspace)
+        names = semantic_names(workspace)
+        core_name, meta_name = names[CORE], names[META]
         source = export_source(work, revision, roots)
         tools = native_tools(work, args.rust_bin)
         # PATH contains only the two Rust tools and the native linker utilities.
@@ -127,12 +138,12 @@ def main():
             print(version.strip(), flush=True)
             if f"release: {pin}" not in version.splitlines():
                 raise RuntimeError(f"{name} must match {pin}")
-        core = consumer(work, "core-only", [CORE], (HERE / "core.rs").read_text(), roots)
-        build(core, env, {"core-only": [CORE], CORE: []})
-        app = consumer(work, "native-proof", [CORE, META], (HERE / "main.rs").read_text(), roots)
+        core = consumer(work, "core-only", [CORE], (HERE / "core.rs").read_text(), roots, names)
+        build(core, env, {"core-only": [core_name], core_name: []})
+        app = consumer(work, "native-proof", [CORE, META], (HERE / "main.rs").read_text(), roots, names)
         data = dict(json.loads((source / "fixtures/conformance/v1/inputs.json").read_text()))
         (app / "empty.json").write_bytes(bytes.fromhex(data["emptyEnvelopeHex"]))
-        binary = build(app, env, {"native-proof": [CORE, META], META: [CORE], CORE: []})
+        binary = build(app, env, {"native-proof": [core_name, meta_name], meta_name: [core_name], core_name: []})
         original = Path.cwd()
         try:
             os.chdir(app)
