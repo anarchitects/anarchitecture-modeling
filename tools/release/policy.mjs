@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { posix } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { cargoProjects } from './cargo-history.mjs';
 
 // Use the same SemVer implementation as the pinned Nx installation.
 const nxRequire = createRequire(import.meta.resolve('nx/package.json'));
@@ -46,9 +47,10 @@ export function validateCommit({
   const touched = [...new Set([...owners(graph, files), ...removedOwners])];
   const isReleased = (name) =>
     released.includes(name) ||
-    (graph.nodes[name] ?? baseGraph.nodes[name]).data.tags?.includes(
-      'lifecycle:released',
-    );
+    (!cargoProjects.includes(name) &&
+      (graph.nodes[name] ?? baseGraph.nodes[name]).data.tags?.includes(
+        'lifecycle:released',
+      ));
   const unreleased = touched.filter((name) => !isReleased(name));
   const breaking = Boolean(bang) || /^BREAKING[ -]CHANGE:\s*\S/m.test(message);
   if (type === 'init') {

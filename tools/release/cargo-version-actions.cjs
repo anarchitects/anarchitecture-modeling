@@ -25,7 +25,7 @@ const metamodel = 'modeling-metamodel-rust';
 const versionField =
   /^version(?:\.workspace = true| = "([0-9]+\.[0-9]+\.[0-9]+)")$/gm;
 const coreField =
-  /^modeling-core(?:\.workspace = true| = \{ path = "([^"]+)", version = "=(\d+\.\d+\.\d+)" \})$/gm;
+  /^((?:anarchitects-)?modeling-core)(?:\.workspace = true| = \{ path = "[^"]+", version = "=(\d+\.\d+\.\d+)" \})$/gm;
 
 module.exports = class ModelingCargoVersions extends VersionActions {
   validManifestFilenames = ['Cargo.toml'];
@@ -106,13 +106,14 @@ module.exports = class ModelingCargoVersions extends VersionActions {
       graph.nodes[core].data.root,
     );
     assert.match(version, /^=\d+\.\d+\.\d+$/);
+    const key = field(tree, this.manifest, 'dependencies', coreField)[1];
     field(
       tree,
       this.manifest,
       'dependencies',
       coreField,
-      'modeling-core = { path = "' + path + '", version = "' + version + '" }',
+      key + ' = { path = "' + path + '", version = "' + version + '" }',
     );
-    return ['Pinning modeling-core to ' + version + ' in ' + this.manifest];
+    return ['Pinning ' + key + ' to ' + version + ' in ' + this.manifest];
   }
 };

@@ -15,37 +15,46 @@ These published identities use `{projectName}@{version}`. Node and WASM adapters
 
 [ADR 0006](adr/0006-capability-first-project-layout.md#branded-cargo-identities-approved-17-december-2026)
 records Johan's #240 decision. The [offline rehearsal](proofs/branded-240/README.md)
-uses unpublished archives. **The current driver still targets the unprefixed
-crates.** Its `next` preview cannot prepare this transition.
+uses unpublished archives. [#242](https://github.com/anarchitects/anarchitecture-modeling/issues/242)
+tracks implementation. The release driver reads the crate names from Cargo
+metadata. **The checked-in manifests still select the original crates.**
+Running `next` on this checkout will only preview their existing histories.
 
 | Existing Nx owner         | New crates.io package             | New Rust import                   | First version |
 | ------------------------- | --------------------------------- | --------------------------------- | ------------- |
 | `modeling-core-rust`      | `anarchitects-modeling-core`      | `anarchitects_modeling_core`      | `0.0.1`       |
 | `modeling-metamodel-rust` | `anarchitects-modeling-metamodel` | `anarchitects_modeling_metamodel` | `0.0.1`       |
 
-Before any production operation, Modeling maintainers must complete these steps.
+### Selecting the release history
 
-1. **Separate release histories.** Update the Cargo-only Nx Release configuration
-   and tag readers to use `anarchitects-{projectName}@{version}` for the new
-   identities. Keep the two existing Rust tags at
-   `a01e503120a8d1aa76431a17e8b3507bab79a0b8`, the prior changelogs and
-   [#208 receipts](https://github.com/anarchitects/anarchitecture-modeling/issues/208#issuecomment-7766757661).
-   Key history by distribution and registry. Start a distinct changelog for
-   each new crate. Preserve the npm histories, tags and current 0.1.0 releases.
-2. **Prepare the new pair.** Teach [identity resolution](../tools/release/distribution-identities.mjs),
-   [Cargo version actions](../tools/release/cargo-version-actions.cjs),
-   [the driver](../tools/release/cargo-version.mjs) and commit and release
-   checks about the transition before switching manifests. Check scoped
-   `init` against the new unreleased distribution while retaining the actual
-   Nx scope. An old tag alone cannot classify the new distribution. Use Nx
-   first-release mode from a reviewed unreleased baseline, verify the explicit
-   0.0.1 results and commit the prepared versions before packaging. Preserve
-   independent Conventional Commit bumps thereafter. Test a no-op, a normal
-   subsequent preview, exact dependent propagation and refusal of old tags.
-3. **Rebuild and qualify.** Switch both semantic names, imports, metamodel's
+The [identity check](../tools/release/distribution-identities.mjs) matches
+each semantic manifest to its Nx root and rejects a mixed pair. Review the
+`distributions` in the preview receipt alongside the source revision, tag
+list and patch. The [Cargo driver](../tools/release/cargo-version.mjs)
+uses a separate Nx Release configuration for the selected pair.
+
+| Manifest pair | Tag pattern                            | Changelog under each Rust root |
+| ------------- | -------------------------------------- | ------------------------------ |
+| Original      | `{projectName}@{version}`              | `CHANGELOG.md`                 |
+| Branded       | `anarchitects-{projectName}@{version}` | `CHANGELOG.anarchitects.md`    |
+
+The first branded notes start after the #241 merge at `a7032943`. Both
+original Rust tags remain at `a01e503120a8d1aa76431a17e8b3507bab79a0b8`.
+Keep their changelogs, [#208 receipts](https://github.com/anarchitects/anarchitecture-modeling/issues/208#issuecomment-7766757661)
+and the npm 0.1.0 histories intact.
+
+### Remaining release steps
+
+1. **Switch the source pair.** Update both semantic names, imports, metamodel's
    exact core requirement, adapter paths and the independent conformance
-   workspace together. Resolve both locks with Cargo. Update archive checks,
-   index paths, native targets, binding receipts and the production controller.
+   workspace. Resolve both locks with Cargo. Update archive checks, index
+   paths, native targets, binding receipts and the production controller.
+2. **Prepare the new pair.** Use Nx `first` from the reviewed unreleased
+   baseline. Confirm the branded tags, both 0.0.1 versions and the exact
+   metamodel dependency. Commit the reviewed result before packaging.
+   Use `prepared-first` to check the committed versions. Both first-release
+   modes reject existing tags for the selected identities.
+3. **Rebuild and qualify.**
    Repeat the [README checks](#next-cargo-release-prerequisite) and clean
    consumer and binding proofs against the final source and bytes. Reassess
    npm version impact separately before distributing any rebuilt payload.
@@ -89,7 +98,7 @@ NX_NO_CLOUD=true node tools/release/distribution-identities.mjs
 python3 tools/release/cargo-release.py preview tmp/cargo-next.json next
 ```
 
-Use `first` only after confirming the crate has no previous distribution. It requests the policy’s initial `0.0.1` from Nx. Use `next` with release tags for subsequent releases. An optional trailing list selects exact Rust Nx project names. Selecting core includes the dependent metamodel patch when core advances. Source versions must match the history Nx resolved.
+Use `first` only after confirming the crate has no previous distribution. It requests the policy’s initial `0.0.1` from Nx. For `next`, each source version must match its latest reachable release tag and that tag's manifest. A matching version under the old name cannot establish a branded release. An optional trailing list selects exact Rust Nx project names. Selecting core includes the dependent metamodel patch when core advances.
 
 Inspect the receipt’s source SHA, selected projects, proposed tags and full patch. The patch includes each selected crate’s version and changelog, metamodel’s exact path-and-version dependency, and both the product and conformance lockfiles when affected. Each semantic crate gains its own explicit version on first release. Private adapters keep their workspace version and publication restrictions. Cargo changelog headings omit the rehearsal date so a preview can be applied on a later day.
 
@@ -110,10 +119,21 @@ and frozen lockfiles. That mode applies only to first publication.
 
 ## Rehearsal evidence
 
-The fixture starts from the merged #218 semantic-project rename at `e23a0e6f6dcd95adeca4ab644bb53b238228bce5` and uses local commits and tags inside a disposable repository. Run the following to replay the release matrix, retain the preview patches and failure receipts, check the affected binding candidates and replay interrupted publication on the retained #183 archives. Use a new evidence directory on each run.
+The [release rehearsal](../tools/release/prove-cargo-release.py) uses two
+disposable repositories. The #242 case starts from the #241 merge, imports
+the four original release tags and simulates branded manifests at 0.0.0.
+It checks the initial 0.0.1 pair, refusal of the old tags for `next`, refusal
+of a repeated first release, a no-op and independent subsequent fixes.
+It exercises version and lock resolution only. Archive and binding qualification
+must run on the eventual source.
+
+The historical matrix below starts from #218 at
+`e23a0e6f6dcd95adeca4ab644bb53b238228bce5`. The first command runs both
+release rehearsals. Use a new evidence directory each time. The remaining
+commands check binding selection and replay recovery on retained #183 archives.
 
 ```sh
-python3 tools/release/prove-cargo-release.py --evidence tmp/205/release-proof
+python3 tools/release/prove-cargo-release.py --evidence tmp/242/release-proof
 NX_NO_CLOUD=true node tools/binding-candidates/graph-check.mjs
 python3 tools/release/rehearse-binding-recovery.py --post-move tmp/183/producer/npm-binding-candidates tmp/183/cargo/registry
 ```

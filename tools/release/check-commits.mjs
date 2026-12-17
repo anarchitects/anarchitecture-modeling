@@ -2,8 +2,33 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { validateCommit } from './policy.mjs';
+import {
+  cargoHistory,
+  cargoProjects,
+  cargoPackageAt,
+  latestCargoTag,
+} from './cargo-history.mjs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
+
+// Evaluate the manifest in the commit being checked, even if a later commit
+// changed the package name again. A future tag cannot release an earlier edit.
+function releasedProjects(from, to, before, after) {
+  const tags = git('tag', '--list', '*@*').trim().split('\n').filter(Boolean);
+  const released = tags
+    .map((tag) => tag.slice(0, tag.lastIndexOf('@')))
+    .filter((name) => !cargoProjects.includes(name));
+  for (const project of cargoProjects) {
+    const node = after.nodes[project] ?? before.nodes[project];
+    if (!node) continue;
+    const revision = after.nodes[project] ? to : from;
+    const root = node.data.root;
+    const { name } = cargoPackageAt(revision, root);
+    const { tagPrefix } = cargoHistory(project, name);
+    if (latestCargoTag({ name, root, tagPrefix }, from)) released.push(project);
+  }
+  return released;
+}
 
 function changesBetween(base, head, ...paths) {
   // Both ends of a move count, regardless of Git's rename similarity threshold.
@@ -98,10 +123,6 @@ export function checkCommitRange({ graph, types, base, head, pullRequest }) {
     snapshots.set(revision, snapshot);
     return snapshot;
   }
-  const released = git('tag', '--list', '*@*')
-    .trim()
-    .split('\n')
-    .map((tag) => tag.slice(0, tag.lastIndexOf('@')));
   function check(message, from, to, label) {
     try {
       const changes = changesBetween(from, to);
@@ -122,7 +143,7 @@ export function checkCommitRange({ graph, types, base, head, pullRequest }) {
         baseGraph: before,
         graph: after,
         types,
-        released,
+        released: releasedProjects(from, to, before, after),
       });
     } catch (error) {
       throw new Error(`${label}: ${error.message}`, { cause: error });
