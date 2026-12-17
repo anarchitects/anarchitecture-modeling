@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createProjectGraphAsync } from '@nx/devkit';
 import { ReleaseClient } from 'nx/release';
+import { brandedBaseline, latestCargoTag } from './cargo-history.mjs';
 import { distributionIdentities } from './distribution-identities.mjs';
 import { assertSourceVersions } from './versioning.mjs';
 
@@ -29,6 +30,7 @@ const units = distributionIdentities(graph, metadata()).filter(
   (unit) => unit.registry === 'crates.io',
 );
 const names = units.map((unit) => unit.project);
+const [core, metamodel] = units;
 const prepared = mode === 'prepared-first';
 assert.ok(['first', 'next', 'prepared-first'].includes(mode));
 assert.ok(
@@ -37,14 +39,29 @@ assert.ok(
     new Set(projects).size === projects.length,
 );
 const config = JSON.parse(readFileSync('nx.json')).release;
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+// Nx can fall back to the source version without a matching tag. That would
+// let the original 0.0.1 look like the first branded release.
+if (mode === 'next') {
+  for (const unit of units) {
+    const tag = unit.tagPrefix + unit.sourceVersion;
+    assert.equal(
+      latestCargoTag(unit, 'HEAD'),
+      tag,
+      'Missing reachable Cargo tag ' + tag,
+    );
+  }
+}
 const client = new ReleaseClient(
   {
     ...config,
     projects: names,
+    releaseTag: { ...config.releaseTag, pattern: core.tagPattern },
     changelog: {
       ...config.changelog,
       projectChangelogs: {
         ...config.changelog.projectChangelogs,
+        file: '{projectRoot}/' + core.changelog,
         renderOptions: {
           versionTitleDate: false,
           applyUsernameToAuthors: false,
@@ -83,7 +100,9 @@ assertSourceVersions(
 const tags = [];
 for (const [name, data] of Object.entries(projectsVersionData)) {
   if (!data.newVersion) continue;
+  const unit = units.find((item) => item.project === name);
   if (mode !== 'next') {
+    assert.equal(data.newVersion, '0.0.1');
     assert.equal(
       data.currentVersion,
       prepared ? '0.0.1' : '0.0.0',
@@ -92,16 +111,14 @@ for (const [name, data] of Object.entries(projectsVersionData)) {
         : 'First release requires an unreleased source',
     );
     assert.equal(
-      execFileSync('git', ['tag', '--list', name + '@*'], { encoding: 'utf8' }),
+      git('tag', '--list', unit.tagPrefix + '*'),
       '',
       'Existing Cargo tag',
     );
   }
-  const tag = config.releaseTag.pattern
-    .replace('{projectName}', name)
-    .replace('{version}', data.newVersion);
+  const tag = unit.tagPrefix + data.newVersion;
   assert.equal(
-    execFileSync('git', ['tag', '--list', tag], { encoding: 'utf8' }),
+    git('tag', '--list', tag),
     '',
     'Proposed release tag already exists',
   );
@@ -115,6 +132,10 @@ if (tags.length && !prepared) {
   );
   await client.releaseChangelog({
     ...options,
+    // Start the new distribution's notes after the accepted #240 plan.
+    ...(mode === 'first' && core.name === 'anarchitects-modeling-core'
+      ? { from: brandedBaseline }
+      : {}),
     projects: selected,
     versionData: projectsVersionData,
     dryRun: false,
@@ -129,20 +150,24 @@ if (tags.length) {
     ]),
   );
   assertSourceVersions(projectsVersionData, actual, 'after');
-  const metamodel = after.packages.find((p) => p.name === 'modeling-metamodel');
-  if (metamodel.version !== '0.0.0')
+  const meta = after.packages.find((p) => p.name === metamodel.name);
+  if (meta.version !== '0.0.0')
     assert.equal(
-      metamodel.dependencies.find((d) => d.name === 'modeling-core').req,
-      '=' + actual['modeling-core-rust'].version,
+      meta.dependencies.find((d) => d.name === core.name).req,
+      '=' + actual[core.project].version,
       'Metamodel requires the exact source core',
     );
 }
 const changedManifests = units
   .filter((unit) => !prepared && projectsVersionData[unit.project]?.newVersion)
   .flatMap((unit) =>
-    ['Cargo.toml', 'CHANGELOG.md'].map((file) => unit.root + '/' + file),
+    ['Cargo.toml', unit.changelog].map((file) => unit.root + '/' + file),
   );
 writeFileSync(
   output,
-  JSON.stringify({ projectsVersionData, tags, changedManifests }, null, 2),
+  JSON.stringify(
+    { distributions: units, projectsVersionData, tags, changedManifests },
+    null,
+    2,
+  ),
 );

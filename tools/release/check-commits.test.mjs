@@ -13,6 +13,79 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { checkCommitRange } from './check-commits.mjs';
 
+test('Cargo lifecycle follows the crate at each revision with unchanged Nx scopes', (t) => {
+  const checkout = process.cwd();
+  const dir = mkdtempSync(join(tmpdir(), 'cargo-histories-'));
+  t.after(() => {
+    process.chdir(checkout);
+    rmSync(dir, { recursive: true, force: true });
+  });
+  process.chdir(dir);
+  const git = (...args) =>
+    execFileSync('git', args, { encoding: 'utf8' }).trim();
+  git('init', '--quiet');
+  git('config', 'user.name', 'Policy fixture');
+  git('config', 'user.email', 'fixture@example.invalid');
+  git('config', 'commit.gpgsign', 'false');
+  git('config', 'tag.gpgsign', 'false');
+  const project = 'modeling-core-rust';
+  const root = 'packages/modeling-core/rust';
+  const graph = {
+    nodes: { [project]: { data: { root, tags: ['lifecycle:released'] } } },
+  };
+  mkdirSync(root, { recursive: true });
+  const commit = (title, name, version) => {
+    writeFileSync(
+      root + '/Cargo.toml',
+      `[package]\nname = "${name}"\nversion = "${version}"\n`,
+    );
+    writeFileSync(root + '/README.md', title);
+    git('add', '.');
+    git('commit', '--quiet', '-m', title);
+    return git('rev-parse', 'HEAD');
+  };
+  const check = (base, head, title) =>
+    checkCommitRange({
+      graph,
+      base,
+      head,
+      types: { init: {}, fix: {} },
+      pullRequest: { title },
+    });
+  const original = commit('original', 'modeling-core', '0.0.1');
+  git('tag', project + '@0.0.1');
+  const fix = 'fix(modeling-core-rust): correct core';
+  const old = commit(fix, 'modeling-core', '0.0.1');
+  const init = 'init(modeling-core-rust): introduce branded core';
+  const name = 'anarchitects-modeling-core';
+  const renamed = commit(init, name, '0.0.0');
+  assert.equal(check(original, old, fix), 1);
+  assert.equal(check(old, renamed, init), 1);
+  assert.throws(
+    () => check(old, renamed, fix),
+    /Proposed squash message: Unreleased/,
+  );
+  const prepared = commit(
+    'init(modeling-core-rust): prepare branded core',
+    name,
+    '0.0.1',
+  );
+  const branded = 'anarchitects-' + project + '@0.0.1';
+  git('tag', branded);
+  const next = commit(fix, name, '0.0.1');
+  assert.equal(check(old, prepared, init), 2);
+  assert.equal(check(prepared, next, fix), 1);
+  assert.throws(
+    () => check(prepared, next, init),
+    /init requires an unreleased/,
+  );
+  git('tag', 'anarchitects-' + project + '@0.0.2', original);
+  assert.throws(
+    () => check(prepared, next, fix),
+    /Cargo tag does not match its manifest/,
+  );
+});
+
 test('commit and squash checks follow owners across nested project moves and deletions', (t) => {
   const checkout = process.cwd();
   const dir = mkdtempSync(join(tmpdir(), 'nested-ownership-'));
@@ -129,6 +202,10 @@ test('the atomic semantic rename permits only the approved project declaration s
     const root = 'packages/' + capability;
     project(root, capability, rust);
     project(root + '/rust', rust, 'rust-modeling-core');
+    writeFileSync(
+      root + '/rust/Cargo.toml',
+      '[package]\nname = "' + capability + '"\n',
+    );
     for (const [host, suffix] of [
       ['napi', 'node'],
       ['wasm', 'wasm'],

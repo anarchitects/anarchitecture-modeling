@@ -50,14 +50,20 @@ each squash message also passes.
 
 PR title/body edits rerun CI. Enforcement starts after
 `db8b76f81144e2e1e3f9c36dca59ffc8dfcd0594`; historical messages are preserved.
-Lifecycle tags plus fetched package tags govern commit checks. Release candidates
-also require fresh registry/channel checks.
-After the verified 20 November 2026 publication, both projects carry
-`lifecycle:released`. Subsequent changes use ordinary Conventional Commit intent;
-`init` is no longer valid. Release tags supply the published baseline; checked-in
-package manifests now
-reflect that baseline or a reviewed next release version. See the
-[0.0.1 release record](consumer/release-notes.md).
+The two npm projects carry `lifecycle:released` after their
+[first publication](consumer/release-notes.md). Use ordinary Conventional
+Commits for these projects. Their package names and release histories stay
+the same during the Cargo transition.
+
+For the two semantic Rust projects, the checker reads the package name from
+the commit's Cargo manifest using Python 3.11 or later. It checks the
+[corresponding tag history](cargo-release.md#selecting-the-release-history)
+reachable from the parent, or from the base for a proposed squash. The tag
+must identify the same crate and version in its own manifest. A project
+label or an earlier distribution's tag cannot mark a new crate as released.
+Use `init(modeling-core-rust)` or `init(modeling-metamodel-rust)` for that
+project's unreleased crate. Release candidates still require fresh checks
+of registries and other distribution channels.
 
 `adjustSemverBumpsForZeroMajorVersion: true` gives fixes and compatible features
 a patch increment on `0.x`; breaking changes increment minor. For `1.x` and

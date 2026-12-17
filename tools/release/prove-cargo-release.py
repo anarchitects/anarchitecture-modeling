@@ -10,12 +10,13 @@ import sys
 import tempfile
 
 BASELINE = "e23a0e6f6dcd95adeca4ab644bb53b238228bce5"
+TRANSITION = "a70329431a61f88ce84b8ea4969ea2f5a3abf0d4"
 ROOT = Path(__file__).resolve().parents[2]
 CORE = "modeling-core-rust"
 META = "modeling-metamodel-rust"
 
 
-def rehearse(temp, evidence):
+def rehearse(temp, evidence, *, branded=False):
     work = temp / "workspace"
     subprocess.run(
         ["git", "clone", "--quiet", "--no-tags", "--no-hardlinks", str(ROOT), str(work)], check=True
@@ -44,9 +45,11 @@ def rehearse(temp, evidence):
             raise AssertionError(result.stdout)
         return result.stdout.strip()
 
-    run("git", "checkout", "--quiet", "--detach", BASELINE)
-    for project in ("modeling-core", "modeling-metamodel"):
-        tag = project + "@0.0.4"
+    run("git", "checkout", "--quiet", "--detach", TRANSITION if branded else BASELINE)
+    tags = ["modeling-core@0.0.4", "modeling-metamodel@0.0.4"]
+    if branded:
+        tags = [CORE + "@0.0.1", META + "@0.0.1", "modeling-core@0.1.0", "modeling-metamodel@0.1.0"]
+    for tag in tags:
         run(
             "git",
             "fetch",
@@ -61,10 +64,6 @@ def rehearse(temp, evidence):
     run("git", "config", "commit.gpgsign", "false")
     run("git", "config", "tag.gpgsign", "false")
     # Use the current entry points against the pinned post-migration history.
-    for path in ("tools/cargo/stage-candidates.py", "tools/release/version.mjs"):
-        shutil.copyfile(ROOT / path, work / path)
-        run("git", "add", path)
-
     def fixture_readme(name, version):
         # Replay the historical versions even after the real guides move on.
         path = Path("packages") / name / "rust/README.md"
@@ -77,9 +76,13 @@ def rehearse(temp, evidence):
         (work / path).write_text(text)
         run("git", "add", str(path))
 
-    for name in ("modeling-core", "modeling-metamodel"):
-        fixture_readme(name, "0.0.1")
-    run("git", "commit", "--allow-empty", "--quiet", "-m", "chore: prepare disposable fixture")
+    if not branded:
+        for path in ("tools/cargo/stage-candidates.py", "tools/release/version.mjs"):
+            shutil.copyfile(ROOT / path, work / path)
+            run("git", "add", path)
+        for name in ("modeling-core", "modeling-metamodel"):
+            fixture_readme(name, "0.0.1")
+        run("git", "commit", "--allow-empty", "--quiet", "-m", "chore: prepare disposable fixture")
     driver = [sys.executable, str(ROOT / "tools/release/cargo-release.py")]
 
     def release(label, mode, projects, expected):
@@ -115,6 +118,9 @@ def rehearse(temp, evidence):
             out.write("\n")
         run("git", "add", path)
         run("git", "commit", "--quiet", "-m", message)
+
+    if branded:
+        return rehearse_transition(work, temp, run, driver, release, change)
 
     # Exercise the unchanged npm entry points at the same layout and history.
     npm_names = ["modeling-core", "modeling-metamodel"]
@@ -229,6 +235,68 @@ def rehearse(temp, evidence):
     release("retry", "next", [CORE], [CORE + "@0.0.2", META + "@0.0.2"])
 
 
+def rehearse_transition(work, temp, run, driver, release, change):
+    """Keep the original release tags reachable while exercising the new namespaces."""
+    original = run("git", "show-ref", "--tags").splitlines()
+    roots = [work / "packages" / name / "rust" for name in ("modeling-core", "modeling-metamodel")]
+    for root in roots:
+        name = root.parent.name
+        manifest = root / "Cargo.toml"
+        text = manifest.read_text().replace(f'name = "{name}"', f'name = "anarchitects-{name}"')
+        text = text.replace('version = "0.0.1"', 'version = "0.0.0"')
+        text = text.replace('modeling-core = { path', 'anarchitects-modeling-core = { path')
+        manifest.write_text(text.replace('version = "=0.0.1"', 'version = "=0.0.0"'))
+        for path in (work / "Cargo.toml", work / "tools/conformance/rust/Cargo.toml"):
+            path.write_text(path.read_text().replace(
+                name + ' = { path', name + ' = { package = "anarchitects-' + name + '", path'
+            ))
+    for manifest in ("Cargo.toml", "tools/conformance/rust/Cargo.toml"):
+        run("cargo", "metadata", "--offline", "--format-version", "1", "--manifest-path", manifest)
+    run("git", "add", ".")
+    run("git", "commit", "--quiet", "-m", "chore: simulate the approved crate identities")
+    first_tags = ["anarchitects-" + project + "@0.0.1" for project in (CORE, META)]
+    first = release("branded-first", "first", [], first_tags)
+    for root in roots:
+        assert (root / "CHANGELOG.anarchitects.md").read_text().startswith("## 0.0.1")
+        assert "rename the core semantic Nx project" not in (root / "CHANGELOG.anarchitects.md").read_text()
+    assert [u["name"] for u in first["distributions"]] == [
+        "anarchitects-modeling-core", "anarchitects-modeling-metamodel"
+    ]
+    run("git", "add", ".")
+    run("git", "commit", "--quiet", "-m", "chore: simulate prepared branded releases")
+    prepared = temp / "branded-prepared.json"
+    run(*driver, "preview", str(prepared), "prepared-first")
+    receipt = json.loads(prepared.read_bytes())
+    assert sorted(receipt["tags"]) == sorted(first_tags) and receipt["patch"] == ""
+    # Same 0.0.1 source versions, but only the unprefixed 0.0.1 tags exist.
+    refused = temp / "wrong-history.json"
+    run(*driver, "preview", str(refused), "next", expected_error="Missing reachable Cargo tag")
+    assert not refused.exists() and run("git", "show-ref", "--tags").splitlines() == original
+    for tag in first_tags:
+        run("git", "tag", tag)
+    run(*driver, "preview", str(refused), "prepared-first", expected_error="Existing Cargo tag")
+    assert not refused.exists()
+    release("branded-no-op", "next", [], [])
+    baseline = run("git", "rev-parse", "HEAD")
+    change("packages/modeling-metamodel/rust/src/lib.rs", "fix(modeling-metamodel-rust): correct profiles")
+    meta = release("branded-metamodel", "next", [META], ["anarchitects-" + META + "@0.0.2"])
+    assert not any("modeling-core/rust/" in path for path in meta["changedManifests"])
+    run("git", "checkout", "--quiet", "--force", baseline)
+    change("packages/modeling-core/rust/src/lib.rs", "fix(modeling-core-rust): correct branded core")
+    release("branded-core", "next", [CORE], [
+        "anarchitects-" + project + "@0.0.2" for project in (CORE, META)
+    ])
+    assert 'anarchitects-modeling-core = { path = "../../modeling-core/rust", version = "=0.0.2" }' in (
+        roots[1] / "Cargo.toml"
+    ).read_text()
+    for root in roots:
+        assert (root / "CHANGELOG.anarchitects.md").read_text().startswith("## 0.0.2")
+        assert not run("git", "diff", TRANSITION, "--", str(root / "CHANGELOG.md"),
+                       str(root.parent / "package.json"), str(root.parent / "CHANGELOG.md"))
+    assert set(original) <= set(run("git", "show-ref", "--tags").splitlines())
+    print("Original Cargo and npm histories preserved", flush=True)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -238,4 +306,5 @@ if __name__ == "__main__":
     if args.evidence:
         args.evidence.mkdir(parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory(prefix="cargo-release-proof-") as directory:
+        rehearse(Path(directory).resolve() / "branded", args.evidence, branded=True)
         rehearse(Path(directory).resolve(), args.evidence)
