@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import shutil
 import sys
@@ -63,6 +64,21 @@ def rehearse(temp, evidence):
     for path in ("tools/cargo/stage-candidates.py", "tools/release/version.mjs"):
         shutil.copyfile(ROOT / path, work / path)
         run("git", "add", path)
+
+    def fixture_readme(name, version):
+        # Replay the historical versions even after the real guides move on.
+        path = Path("packages") / name / "rust/README.md"
+        text = (ROOT / path).read_text()
+        for dep in ("modeling-core", "modeling-metamodel"):
+            pin = version if dep == name else "0.0.1"
+            text = re.sub(rf'^{dep} = "=[^"]+"$', f'{dep} = "={pin}"', text, flags=re.M)
+        text = re.sub(rf"https://docs\.rs/{name}/[^/]+/", f"https://docs.rs/{name}/{version}/", text)
+        text = re.sub(rf"/{name}-rust@[^/]+/", f"/{name}-rust@{version}/", text)
+        (work / path).write_text(text)
+        run("git", "add", str(path))
+
+    for name in ("modeling-core", "modeling-metamodel"):
+        fixture_readme(name, "0.0.1")
     run("git", "commit", "--allow-empty", "--quiet", "-m", "chore: prepare disposable fixture")
     driver = [sys.executable, str(ROOT / "tools/release/cargo-release.py")]
 
@@ -154,9 +170,17 @@ def rehearse(temp, evidence):
     )
     release("metamodel-only", "next", [META], [META + "@0.0.2"])
     run("git", "add", ".")
+    run("git", "commit", "--quiet", "-m", "chore: simulate stale README pins")
+    run(sys.executable, "tools/cargo/stage-candidates.py", "--output", str(temp / "stale"),
+        expected_error="modeling-metamodel README dependencies")
+    assert not (temp / "stale").exists()
+    fixture_readme("modeling-metamodel", "0.0.2")
+    run("git", "add", ".")
     run("git", "commit", "--quiet", "-m", "chore: prepare disposable archive proof")
     run(sys.executable, "tools/cargo/stage-candidates.py", "--output", str(temp / "cargo"))
     archives = json.loads((temp / "cargo/evidence.json").read_bytes())["packages"]
+    assert archives["modeling-core"]["readmeOutput"] == "001 valid=true"
+    assert archives["modeling-metamodel"]["readmeOutput"] == "missing-pack at profile.selections.method"
     assert {k: v["version"] for k, v in archives.items()} == {
         "modeling-core": "0.0.1",
         "modeling-metamodel": "0.0.2",

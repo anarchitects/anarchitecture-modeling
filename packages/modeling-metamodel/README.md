@@ -10,9 +10,13 @@ modeling standard, editor UI or database adapter.
 
 ## Install
 
-Requires **Node.js 24** and **ES modules**. TypeScript declarations are included.
-Install both packages when your application imports model constructors as in the
-example below. Metamodel declares its compatible core dependency.
+Use **Node.js 24** and ES modules for the quick start. TypeScript declarations
+are included. The package ships prebuilt Rust bindings. You need neither a
+Rust toolchain nor a JavaScript compiler to run the example.
+
+The example imports both packages. Metamodel pins its core dependency to an
+exact version. Install the matching pair and keep your application lockfile.
+Run these commands in an empty directory to install the current npm release.
 
 <!-- quickstart:registry-install -->
 
@@ -20,6 +24,25 @@ example below. Metamodel declares its compatible core dependency.
 npm init -y
 npm install --save-exact @anarchitects/modeling-core @anarchitects/modeling-metamodel
 ```
+
+## Choose a runtime
+
+- **Node.js** loads the prebuilt Node-API addon synchronously on import.
+  The package root and `/native` select the same implementation. Keep the
+  entire `native/` directory in the deployed package. No initialization is needed.
+  Verified with Node 24.24.0 on Apple Silicon macOS, Ubuntu 24.04 x64 (glibc)
+  and Alpine 3.24.4 x64 (musl).
+- **Browser** imports use WebAssembly. Map the package root to the installed
+  `wasm/index.mjs` or select the `/wasm` export. Serve the adjacent binary
+  over HTTP with `application/wasm`. Call and await `init()` on each package
+  before using its synchronous operations. See the
+  [complete browser example](../../docs/consumer/README.md#browser), tested
+  in Safari 27.2 on Apple Silicon macOS.
+
+The [installation guide](../../docs/consumer/README.md#installation-and-compatibility)
+lists the tested versions and exact installation commands. Other browsers,
+bundlers and embedded runtimes require their own checks. There is no CommonJS
+build or TypeScript runtime fallback. Use `NodeNext` for TypeScript ESM projects.
 
 ## Require a definition for every Customer
 
@@ -121,12 +144,11 @@ example performs no file I/O or network requests.
 | Save and reopen              | `encodeDocument` and `decodeDocument` handle a versioned byte representation; your application performs storage.                                                                  |
 
 The [additive profile example](../../docs/consumer/examples/additive-profiles.mts)
-shows contract 1.1 in metamodel 0.0.4. An independently versioned
+shows how contract 1.1 works. An independently versioned
 profile contributes a classification, local role reference and constraint to
 two existing types. Use the exact pack pins when reopening the model.
 
-Metamodel 0.0.4 adds contract 1.2 for typed external reference
-properties. Metamodel 0.0.3 supports ordinary contract-1 modules. The host
+Contract 1.2 supports typed external reference properties. The host
 supplies trusted observations and freshness policy for each assessment. Offline
 reopen preserves the reference and reports partial coverage. See the
 [external reference example](../../docs/consumer/examples/external-references.mts).
@@ -170,6 +192,8 @@ for policy selection, commands and persistence requirements.
 
 | Problem                                | What to check                                                                                                                                 |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Native addon fails to load             | Check Node version, CPU and C library. Restore the complete package from the lockfile on a supported host and restart.                        |
+| WASM fails to initialize               | Check module and binary URLs, MIME type and matching versions. Repair the assets and retry `init()` before calling operations.                |
 | Import or dependency error             | Use ESM and run `npm ls @anarchitects/modeling-core @anarchitects/modeling-metamodel`; match core to metamodel's declared dependency.         |
 | `missing-pack` or incompatible profile | Supply exactly one definition for every selected ID/version/contract, including its dependencies.                                             |
 | `unsupported` validation               | Inspect coverage and diagnostics; provide the missing supported definitions or retain the document without editing it.                        |
@@ -177,8 +201,6 @@ for policy selection, commands and persistence requirements.
 | A retry conflicts                      | Keep the original command ID and content for an exact retry; use a new command after reviewing changed intent.                                |
 | Encoding or decoding is refused        | Preserve the current checkpoint and original bytes. Inspect the reason and limits; do not discard receipts or unknown fields to force a save. |
 
-The package is ESM-only. Browser/bundler and other runtime environments are not
-currently verified. TypeScript consumers can use `NodeNext` module resolution.
 No renderer, automatic data migration, universal transformation engine or
 executable rule scripting is provided. Readonly types do not freeze caller data.
 
@@ -198,3 +220,5 @@ security issues privately to [johan@anarchitects.dev](mailto:johan@anarchitects.
 Licensed under [Apache-2.0](../../LICENSE); see [NOTICE](../../NOTICE).
 The runtime helper `tslib` is separately licensed under 0BSD. The examples are
 synthetic and do not claim conformance to a modeling standard.
+See `THIRD-PARTY-NOTICES.txt` and `docs/rust/COPYRIGHT-library.html` in the
+published package for bundled dependency notices.

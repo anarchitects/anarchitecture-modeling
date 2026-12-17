@@ -20,24 +20,6 @@ const guides = [
 
 // The archive is self-contained. GitHub's source reference is supplementary and
 // pinned; its public accessibility is a separate #22/#23 live check.
-export function rustRootReadme(packageName) {
-  return [
-    '',
-    '## Rust-backed package imports',
-    '',
-    'On supported Node 24 hosts, import named operations directly from `' +
-      packageName +
-      '`. The root and `./native` load the same prebuilt Node-API addon on Apple Silicon macOS and Linux x64 (glibc or musl). Other targets and unloadable addons fail at import.',
-    '',
-    'In a browser, import `init` and the named operations from `' +
-      packageName +
-      '`. Configure your bundler for browser resolution, or map the package name to its installed `wasm/index.mjs` in an import map. Serve the adjacent WASM assets over HTTP. Await `init()` before calling modeling functions. The explicit `./wasm` entry uses the same module.',
-    '',
-    'Bundled dependency notices are in THIRD-PARTY-NOTICES.txt and docs/rust/COPYRIGHT-library.html.',
-    '',
-  ].join('\n');
-}
-
 export function documentationFiles(
   name,
   version,
@@ -174,8 +156,6 @@ export function verifyDocumentation(
     repository,
     manifest.dependencies?.['@anarchitects/modeling-core'],
   );
-  if (manifest.exports?.['.']?.node)
-    expected.files['README.md'] += rustRootReadme(manifest.name);
   assert.equal(
     manifest.homepage,
     expected.homepage,

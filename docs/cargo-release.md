@@ -9,19 +9,73 @@ Modeling maintains a local adapter for its two semantic crates. It uses the publ
 | `modeling-core`           | `@anarchitects/modeling-core` on npm      | Existing npm release wrapper |
 | `modeling-metamodel`      | `@anarchitects/modeling-metamodel` on npm | Existing npm release wrapper |
 
-Each tag takes the form `{projectName}@{version}`. Node and WASM adapters contribute payloads to their owning npm package. The assembly receipt records the semantic versions, builder identities, payload digests and enclosing tarball digest. Metamodel records both semantic crates. The CI producer compares these versions with separately staged crate evidence.
+These published identities use `{projectName}@{version}`. Node and WASM adapters contribute payloads to their owning npm package. The assembly receipt records the semantic versions, builder identities, payload digests and enclosing tarball digest. Metamodel records both semantic crates. The CI producer compares these versions with separately staged crate evidence.
+
+## Branded Cargo transition
+
+[ADR 0006](adr/0006-capability-first-project-layout.md#branded-cargo-identities-approved-17-december-2026)
+records Johan's #240 decision. The [offline rehearsal](proofs/branded-240/README.md)
+uses unpublished archives. **The current driver still targets the unprefixed
+crates.** Its `next` preview cannot prepare this transition.
+
+| Existing Nx owner         | New crates.io package             | New Rust import                   | First version |
+| ------------------------- | --------------------------------- | --------------------------------- | ------------- |
+| `modeling-core-rust`      | `anarchitects-modeling-core`      | `anarchitects_modeling_core`      | `0.0.1`       |
+| `modeling-metamodel-rust` | `anarchitects-modeling-metamodel` | `anarchitects_modeling_metamodel` | `0.0.1`       |
+
+Before any production operation, Modeling maintainers must complete these steps.
+
+1. **Separate release histories.** Update the Cargo-only Nx Release configuration
+   and tag readers to use `anarchitects-{projectName}@{version}` for the new
+   identities. Keep the two existing Rust tags at
+   `a01e503120a8d1aa76431a17e8b3507bab79a0b8`, the prior changelogs and
+   [#208 receipts](https://github.com/anarchitects/anarchitecture-modeling/issues/208#issuecomment-7766757661).
+   Key history by distribution and registry. Start a distinct changelog for
+   each new crate. Preserve the npm histories, tags and current 0.1.0 releases.
+2. **Prepare the new pair.** Teach [identity resolution](../tools/release/distribution-identities.mjs),
+   [Cargo version actions](../tools/release/cargo-version-actions.cjs),
+   [the driver](../tools/release/cargo-version.mjs) and commit and release
+   checks about the transition before switching manifests. Check scoped
+   `init` against the new unreleased distribution while retaining the actual
+   Nx scope. An old tag alone cannot classify the new distribution. Use Nx
+   first-release mode from a reviewed unreleased baseline, verify the explicit
+   0.0.1 results and commit the prepared versions before packaging. Preserve
+   independent Conventional Commit bumps thereafter. Test a no-op, a normal
+   subsequent preview, exact dependent propagation and refusal of old tags.
+3. **Rebuild and qualify.** Switch both semantic names, imports, metamodel's
+   exact core requirement, adapter paths and the independent conformance
+   workspace together. Resolve both locks with Cargo. Update archive checks,
+   index paths, native targets, binding receipts and the production controller.
+   Repeat the [README checks](#next-cargo-release-prerequisite) and clean
+   consumer and binding proofs against the final source and bytes. Reassess
+   npm version impact separately before distributing any rebuilt payload.
+4. **Recheck ownership and authorize separately.** Verify both intended names,
+   all prior channels, new tag protections, first-publish eligibility for
+   `vrxj81` and protected credentials. Stop for unexpected ownership or history.
+   Obtain fresh readiness and publication decisions for the exact versions,
+   tags and digests under the [operator runbook](production-registry-controls.md#subsequent-releases).
+   Publish branded core first. Verify owner, index, checksum and installation
+   before metamodel. A partial attempt requires readback before any further
+   write. Configure and verify routine trust for each new identity.
+5. **Notify consumers after verification.** Publish a release note with both
+   names, the exact dependency, imports, rollback instructions and registry
+   receipts. Update the public guide and send the relevant evidence to the
+   maintainers in the [handoff index](proofs/published-209/README.md#consumer-handoff-index)
+   through separately approved communications. Record delivery links on the
+   release issue. Preserve old versions and receipts. Any deprecation or yank
+   needs a separate Modeling decision. Consumers own their upgrades.
 
 ## Next Cargo release prerequisite
 
-The [0.0.1 registry checks](https://github.com/anarchitects/anarchitecture-modeling/issues/209) found that both crate READMEs contain only a description, source link and notice pointer. The published archives remain immutable. Johan deferred correction to the next release. Modeling maintainers must complete the first two checks for each affected crate before marking its candidate ready.
+The [0.0.1 registry checks](https://github.com/anarchitects/anarchitecture-modeling/issues/209) found short README stubs in both published crates. Those archives remain immutable. The [core](../packages/modeling-core/rust/README.md) and [metamodel](../packages/modeling-metamodel/rust/README.md) guides now live with the Rust sources. Modeling maintainers must complete the first two checks for each affected crate before marking its next candidate ready.
 
-1. Replace the stub generated by `tools/cargo/stage-candidates.py` with package-specific guidance. Cover exact installation and core compatibility, tested prerequisites, public imports, a complete example and output, diagnostics, persistence and recovery limits, upgrades, support, security and notices.
-2. Extract the final archive. Check the README against its manifest, intended version, license and notices. Run its documented example in an independent Cargo application against those packed bytes. Record tool versions and expected and actual output. Reject missing, replaced, stale or unusable guidance.
+1. Review the [documentation checklist](package-documentation.md#rust-crates). Update dependency pins and versioned API links with the versions calculated by Nx. For the planned rename, replace preview instructions with public installation steps and check imports and links against the final identities.
+2. Run `tools/cargo/stage-candidates.py` on the prepared source. It checks each packed README against the source, runs its example in an independent application with the exact archived dependencies and records the matching output in `evidence.json`. Review the toolchain, license, notices and output alongside the archive hashes. Rebuild and repeat after any change.
 3. After separately approved publication, verify the rendered crates.io README, versioned docs.rs API and public links, and repeat the example from the public registry. Retain the results with the release evidence.
 
 ## Preview and apply
 
-Both crates have published versions. Use `next` and follow the
+Both unprefixed crates have published versions. For those identities use `next` and follow the
 [subsequent release runbook](production-registry-controls.md#subsequent-releases)
 before preparing production artifacts.
 

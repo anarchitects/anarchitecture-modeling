@@ -60,6 +60,22 @@ test('public installation has no hardcoded package versions; engineering proof i
   assert.throws(() => fixture('modeling-metamodel', '0.2.3', '^0.1.7'));
 });
 for (const name of ['modeling-core', 'modeling-metamodel']) {
+  test(`${name}: binding archives carry one set of runtime instructions and bundled notice paths`, () => {
+    const { files, manifest } = fixture(name);
+    manifest.exports = { '.': { node: './native/index.mjs' } };
+    verifyDocumentation(name, manifest, (path) => files[path], sha, repository);
+    const readme = files['README.md'];
+    assert.equal(readme.match(/^## Choose a runtime$/gm)?.length, 1);
+    assert.doesNotMatch(readme, /## Rust-backed package imports/);
+    for (const entry of [
+      '/native',
+      '/wasm',
+      'init()',
+      'THIRD-PARTY-NOTICES.txt',
+      'docs/rust/COPYRIGHT-library.html',
+    ])
+      assert.ok(readme.includes(entry), entry);
+  });
   test(`${name}: pinned offline documentation and exactly one executable quick start`, () => {
     const { files, manifest } = fixture(name);
     const result = verifyDocumentation(
