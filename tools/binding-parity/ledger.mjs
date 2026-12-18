@@ -82,7 +82,7 @@ assert.deepEqual(
   corpus.map((r) => [r.suite, r.id, 'passed']),
 );
 for (const [name, p] of Object.entries(pin.packages))
-  assert.equal(native.archives[name].sha256, p.cargo);
+  assert.equal(native.archives[p.cargoName ?? name].sha256, p.cargo);
 lanes.rust = {
   packages: packages('crate', native.target),
   runtime: {

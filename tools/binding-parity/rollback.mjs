@@ -30,7 +30,7 @@ for (const file of receipts) {
   assert.equal(r.sourceRevision ?? r.source, pin.source);
   if (r.baseline) {
     for (const [name, id] of Object.entries(pin.packages))
-      assert.equal(r.archives[name].sha256, id.cargo);
+      assert.equal(r.archives[id.cargoName ?? name].sha256, id.cargo);
     encodings.rust = r.envelopes;
     if (corrected) {
       assert.deepEqual(r.envelopes, oracle.envelopes);

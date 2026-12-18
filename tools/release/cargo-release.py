@@ -124,6 +124,7 @@ def main():
     reviewed = json.loads(args.receipt.read_bytes()) if args.operation == "apply" else None
     result = calculate(root, args.mode, projects)
     if args.operation == "preview":
+        args.receipt.parent.mkdir(parents=True, exist_ok=True)
         with args.receipt.open("x") as output:
             json.dump(result, output, indent=2)
             output.write("\n")
