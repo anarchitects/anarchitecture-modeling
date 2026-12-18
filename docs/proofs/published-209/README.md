@@ -1,5 +1,13 @@
 # Published registry installs for #209
 
+> **18 December 2026** · The owner removed both unprefixed crates from
+> crates.io after publishing the [branded pair](../published-242/README.md).
+> The evidence below describes the original release. Replaying it requires
+> retained Cargo archives. The [Linux consumer workflow](../../../.github/workflows/published-consumers.yml)
+> still [fetches the old crates](../../../tools/proofs/published/npm.mjs)
+> before verifying npm, so a fresh run cannot reproduce this result.
+> The npm packages remain available at 0.1.0.
+
 On 16 December 2026 both crates at **0.0.1** and both scoped npm packages at
 **0.1.0** passed independent installation on Apple Silicon macOS 27.2.1.
 Metamodel resolved exactly the matching core on each registry.
@@ -75,8 +83,10 @@ over loopback HTTP. The browser check used the rendered page after a
 WebDriver session timed out. These checks cover the source guide. The
 published archives retain the documentation bundled at release time.
 
-The [0.0.1 crate documentation gap](../../cargo-release.md#next-cargo-release-prerequisite)
-remains a prerequisite for the next affected release. The accepted rollback
+The original 0.0.1 archives retain their short README files. The
+[18 December branded release](../published-242/README.md#public-verification)
+passed the [Cargo documentation checks](../../cargo-release.md#next-cargo-release-prerequisite).
+The accepted rollback
 used the 0.0.4 application lock. Version 0.0.3 refused the tested draft.
 Archimatrix retains its 0.0.3 pins.
 

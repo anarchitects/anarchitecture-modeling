@@ -31,6 +31,10 @@ This amends the 15 December tag decision only for the new Cargo distributions. K
 
 The branded metamodel must depend on exactly the matching branded core. Migrate callers sharing typed values together. The [migration rehearsal](../proofs/branded-240/README.md) checks both canonical Rust imports and local aliases. The [Cargo release guide](../cargo-release.md#branded-cargo-transition) separates this plan from implementation and publication. This decision authorizes no release, deprecation or consumer change.
 
+### Distribution update on 18 December 2026
+
+After both branded crates were published, Johan Vrolix removed the two unprefixed 0.0.1 crates from crates.io and selected the branded pair as the only Cargo distribution for [#242](https://github.com/anarchitects/anarchitecture-modeling/issues/242). This supersedes the requirement above to keep the original crates available. Retain the original tags, checksums and receipts for historical verification. Use [the migration guide](../proofs/published-242/README.md#migrate-a-rust-application) for new installs and recovery. The npm packages, project names and tag histories are unchanged.
+
 ## Root imports in the first Rust-backed release
 
 On 15 December 2026 Johan selected a versioned cutover for both `@anarchitects/modeling-core` and `@anarchitects/modeling-metamodel`. Each keeps its npm name, version history, named modeling exports, declarations and `./package.json` subpath. The two Rust semantic crates supply all runtime modeling behavior. The npm packages ship the host adapters and their payloads, with no TypeScript semantic implementation or fallback. This amends the TypeScript root described in the original layout decision. [Cutover issue #222](https://github.com/anarchitects/anarchitecture-modeling/issues/222) · [Release epic #204](https://github.com/anarchitects/anarchitecture-modeling/issues/204)

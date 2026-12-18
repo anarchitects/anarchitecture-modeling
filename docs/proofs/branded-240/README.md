@@ -2,12 +2,12 @@
 
 [Decision](../../adr/0006-capability-first-project-layout.md#branded-cargo-identities-approved-17-december-2026)
 · [Operator plan](../../cargo-release.md#branded-cargo-transition)
-· [Published pair and handoffs](../published-209/README.md#consumer-handoff-index)
+· [Original release and handoffs](../published-209/README.md#consumer-handoff-index)
 
 On 17 December 2026 Johan approved the planned names and `vrxj81` as
-intended initial owner. **The branded crates are unpublished.** Use the
-unprefixed packages in production until a separately approved release.
-No existing package, tag, lockfile or application needs to change now.
+intended initial owner. The observations and preview archives below belong
+to that rehearsal. For the 18 December release, use the
+[published crates, migration guide and receipts](../published-242/README.md).
 
 ## Registry evidence
 
@@ -19,20 +19,23 @@ eligibility. Recheck all three sources immediately before release.
 Read `https://crates.io/api/v1/crates/{name}` and its `/owners` endpoint,
 then check the listed path at `https://index.crates.io`.
 
-| Package                                                                 | Sparse index path                       | Observed version and owner |
-| ----------------------------------------------------------------------- | --------------------------------------- | -------------------------- |
-| `anarchitects-modeling-core`                                            | `an/ar/anarchitects-modeling-core`      | Absent                     |
-| `anarchitects-modeling-metamodel`                                       | `an/ar/anarchitects-modeling-metamodel` | Absent                     |
-| [modeling-core](https://crates.io/crates/modeling-core/0.0.1)           | `mo/de/modeling-core`                   | 0.0.1, `vrxj81`, available |
-| [modeling-metamodel](https://crates.io/crates/modeling-metamodel/0.0.1) | `mo/de/modeling-metamodel`              | 0.0.1, `vrxj81`, available |
+| Package                           | Sparse index path                       | Observed version and owner                |
+| --------------------------------- | --------------------------------------- | ----------------------------------------- |
+| `anarchitects-modeling-core`      | `an/ar/anarchitects-modeling-core`      | Absent                                    |
+| `anarchitects-modeling-metamodel` | `an/ar/anarchitects-modeling-metamodel` | Absent                                    |
+| `modeling-core`                   | `mo/de/modeling-core`                   | 0.0.1, `vrxj81`, available on 17 December |
+| `modeling-metamodel`              | `mo/de/modeling-metamodel`              | 0.0.1, `vrxj81`, available on 17 December |
 
 The original downloads matched the [published hashes](../../../tools/proofs/published/pin.json).
 Both `modeling-core-rust@0.0.1` and `modeling-metamodel-rust@0.0.1` identify
-`a01e503120a8d1aa76431a17e8b3507bab79a0b8`. Neither branded tag exists.
+`a01e503120a8d1aa76431a17e8b3507bab79a0b8`. Neither branded tag existed at the time.
 Keep those original tags and their [publication receipts](https://github.com/anarchitects/anarchitecture-modeling/issues/208#issuecomment-7766757661)
 as the rollback reference.
 
 ## Upgrade a Rust application
+
+These were the steps for the isolated rehearsal. For the published pair,
+use the [current procedure](../published-242/README.md#migrate-a-rust-application).
 
 1. Save the working application and build, `Cargo.toml`, `Cargo.lock`, original
    documents and retry inputs. Confirm a clean `cargo test --locked` passes.
@@ -119,16 +122,16 @@ Repeat those checks after the real manifest and controller changes.
 ## Reproduce
 
 From the repository root, use Python 3.12 or later and the pinned toolchains.
-Fetch the original archives and index records once. A retained local registry
-from the verified first release can supply the same files.
+Use a retained local registry from the first release. The original archives
+and index records can no longer be fetched from crates.io. The script checks
+the archives against the original pins. Without those files, use the
+[public branded checks](../published-242/README.md#public-verification) instead.
 
 ```sh
 cargo fetch --locked
 legacy=tmp/240/legacy
-mkdir -p "$legacy/index/mo/de"
 for name in modeling-core modeling-metamodel; do
-  curl -fsS "https://index.crates.io/mo/de/$name" -o "$legacy/index/mo/de/$name"
-  curl -fsS "https://static.crates.io/crates/$name/$name-0.0.1.crate" -o "$legacy/$name-0.0.1.crate"
+  test -s "$legacy/index/mo/de/$name" && test -s "$legacy/$name-0.0.1.crate" || exit 1
 done
 ```
 

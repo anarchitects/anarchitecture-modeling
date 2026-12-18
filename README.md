@@ -37,28 +37,28 @@ archives. Archimatrix remains pinned to `0.0.3`.
 
 ### Native Rust
 
-Follow the 0.0.1 guides to [create a model](https://github.com/anarchitects/anarchitecture-modeling/blob/97b76720fc3720e673ab737d8d1a53fc3b8baec9/packages/modeling-core/rust/README.md)
-or [diagnose a missing pack](https://github.com/anarchitects/anarchitecture-modeling/blob/97b76720fc3720e673ab737d8d1a53fc3b8baec9/packages/modeling-metamodel/rust/README.md).
-
+Use the published guides to [create a model](https://crates.io/crates/anarchitects-modeling-core/0.0.1)
+or [diagnose a missing pack](https://crates.io/crates/anarchitects-modeling-metamodel/0.0.1).
 In a Rust 2024 application, add the following to `Cargo.toml`. A core-only
-application can omit metamodel. Metamodel requires exactly core 0.0.1.
+application can omit metamodel. Metamodel requires branded core at exactly 0.0.1.
 
 ```toml
 [dependencies]
-modeling-core = "=0.0.1"
-modeling-metamodel = "=0.0.1"
+anarchitects-modeling-core = "=0.0.1"
+anarchitects-modeling-metamodel = "=0.0.1"
 ```
 
-Use [modeling_core](https://docs.rs/modeling-core/0.0.1/modeling_core/) and
-[modeling_metamodel](https://docs.rs/modeling-metamodel/0.0.1/modeling_metamodel/)
-in source. Keep the application lock and use `cargo build --locked` on
-reinstalls. The verified native environment used Rust and Cargo 1.100.1
-on Apple Silicon macOS 27.2.1 with SDK 27.2. No JavaScript tooling is required.
+Import [anarchitects_modeling_core](https://docs.rs/anarchitects-modeling-core/0.0.1/anarchitects_modeling_core/)
+and [anarchitects_modeling_metamodel](https://docs.rs/anarchitects-modeling-metamodel/0.0.1/anarchitects_modeling_metamodel/).
+Keep the application lockfile and use `cargo build --locked` on reinstalls.
+Both examples passed with Rust and Cargo 1.100.1 on Apple Silicon macOS 27.2.1.
+No JavaScript tooling is required.
 
-The [core](packages/modeling-core/rust/README.md) and
-[metamodel](packages/modeling-metamodel/rust/README.md) guides in this checkout
-cover the unpublished `anarchitects-` crates. Keep the dependencies above
-for applications using the published pair.
+**Already using `modeling-core` or `modeling-metamodel`?** The original
+0.0.1 crates were removed from crates.io. A lockfile alone cannot restore
+them on a clean machine. The branded crates define distinct Rust types.
+Upgrade callers that exchange those types together. See the
+[release notes, migration steps and rollback instructions](docs/proofs/published-242/README.md).
 
 ## Contributing and ownership
 

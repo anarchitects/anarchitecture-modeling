@@ -1,0 +1,58 @@
+{
+  "operation": "cargo-first",
+  "sourceSha": "fd3de60bfb3fff82df0f5001be733bbb65ef5db1",
+  "producerRun": 50274949333,
+  "projectsVersionData": {
+    "modeling-core-rust": {
+      "currentVersion": "0.0.1",
+      "newVersion": "0.0.1",
+      "dependentProjects": [
+        {
+          "source": "modeling-metamodel-rust",
+          "target": "modeling-core-rust",
+          "type": "static",
+          "dependencyCollection": "dependencies",
+          "rawVersionSpec": "=0.0.1"
+        }
+      ]
+    },
+    "modeling-metamodel-rust": {
+      "currentVersion": "0.0.1",
+      "newVersion": "0.0.1",
+      "dependentProjects": []
+    }
+  },
+  "archives": [
+    {
+      "registry": "https://crates.io",
+      "name": "anarchitects-modeling-core",
+      "project": "modeling-core-rust",
+      "version": "0.0.1",
+      "tag": "anarchitects-modeling-core-rust@0.0.1",
+      "channel": null,
+      "history": [],
+      "sha256": "c86888625b11750ad377765ee717a6c9a0b873f82ee52bd5429300ce83198c9b",
+      "file": "anarchitects-modeling-core-0.0.1.crate"
+    },
+    {
+      "registry": "https://crates.io",
+      "name": "anarchitects-modeling-metamodel",
+      "project": "modeling-metamodel-rust",
+      "version": "0.0.1",
+      "tag": "anarchitects-modeling-metamodel-rust@0.0.1",
+      "channel": null,
+      "history": [],
+      "sha256": "db68c7ef1aa643e2fb899fbd86047d645733ec8786de6ad2a3b56865ca01cc83",
+      "file": "anarchitects-modeling-metamodel-0.0.1.crate"
+    }
+  ],
+  "evidence": {
+    "evidence/cargo-versions.json": "eacd476945ba2f8b581d66591b53e1e307d00a49e341d61dfb2b06e6ac081ff5",
+    "evidence/cargo-build.json": "3a87bf0231e96a7321b4b7f59d47293a17229cd864e69a24575d6571863dc763",
+    "evidence/cargo-staging.patch": "b46fad114fb597b0d8e99c4fe6969f2702baf7a4b7311bfcd0b341ba839d28c5",
+    "evidence/Cargo.lock": "5ba23f852944d1c689754b4d20f4effe16ea672f2b7c15d32eeb519bc74dfd8e",
+    "evidence/anarchitects-modeling-core-index.json": "6e367c5102ca2f0540fb1c0dbb75e64b307d8f324b848120e5ba93292a41eefe",
+    "evidence/anarchitects-modeling-metamodel-index.json": "c36cb6565275b0425882fa3634646eae47bb210c51997c5ab111ee49d0b6392c"
+  },
+  "registryCheckedAt": "2026-12-18T10:28:59.984Z"
+}
