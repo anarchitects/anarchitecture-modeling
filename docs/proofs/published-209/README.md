@@ -3,10 +3,8 @@
 > **18 December 2026** · The owner removed both unprefixed crates from
 > crates.io after publishing the [branded pair](../published-242/README.md).
 > The evidence below describes the original release. Replaying it requires
-> retained Cargo archives. The [Linux consumer workflow](../../../.github/workflows/published-consumers.yml)
-> still [fetches the old crates](../../../tools/proofs/published/npm.mjs)
-> before verifying npm, so a fresh run cannot reproduce this result.
-> The npm packages remain available at 0.1.0.
+> retained Cargo archives for the Rust portion. The npm packages remain
+> available at 0.1.0 and can be verified independently.
 
 On 16 December 2026 both crates at **0.0.1** and both scoped npm packages at
 **0.1.0** passed independent installation on Apple Silicon macOS 27.2.1.
@@ -34,24 +32,18 @@ upload. A failed read calls for read-only investigation. Never republish these v
 
 ## Reproduce the checks
 
-Use a fresh output directory for each run. The scripts need public network
-access and write disposable consumers outside the checkout. No credentials,
-retained CI artifacts, workspace builds or Yarn install are required.
-
-On Apple Silicon, put Node 24.24.0 and npm 11.19.1 on PATH. Use Python 3.11+
-and point `--rust-bin` at the native Cargo and rustc executables. The Node
-command opens Safari against a temporary loopback server.
+Use a fresh output directory for each run. On Apple Silicon, put Node
+24.24.0 and npm 11.19.1 on PATH. The [npm proof](../../../tools/proofs/published/npm.mjs)
+uses the public npm registry and opens Safari against a temporary loopback
+server. It requires no Rust installation, stored archives or workspace build.
 
 ```sh
 out=$(mktemp -d)
-DEVELOPER_DIR=/Library/Developer/CommandLineTools python3 -B tools/proofs/native-consumer/published.py \
-  --rust-bin /opt/homebrew/bin --report "$out/rust.json"
 node tools/proofs/published/npm.mjs darwin-arm64 "$out/mac"
 ```
 
-The native proof resolves the crates.io lock from scratch, downloads the crates
-twice and runs both builds frozen with only native tools on PATH. The npm proof
-also checks the crates.io sparse index and static downloads. It verifies npm
+The new install report covers npm only. The original [install report](install.json)
+also recorded the two crates while they were still available. The npm proof verifies
 tarballs independently of `npm ci`, disables lifecycle scripts, inspects the
 installed payloads and declarations, then repeats the runtime tests offline
 in a separate application. A third installation checks signatures, strict
@@ -62,7 +54,29 @@ The [read-only workflow](../../../.github/workflows/published-consumers.yml)
 runs the same Node proof on native Ubuntu 24.04 x64 with glibc 2.39 and in
 Alpine 3.24.4 x64 with musl 1.2.6. Download the two
 `published-consumer-<lane>` artifacts for their install, example and recovery reports.
-Use the [complete replay commands](recovery.md#repeat-the-proof) to include native Rust checkpoints in the reader tests.
+The [branded Cargo check](../published-242/README.md#repeat-the-branded-consumer-check)
+runs in a separate job with its own ledger and report.
+
+### Replay the original Rust pair offline
+
+Use Python 3.11+ and Homebrew Rust and Cargo 1.100.1 on Apple Silicon. Set
+`legacy` to a retained local registry with `<name>-0.0.1.crate` and
+`index/mo/de/<name>` for each of `modeling-core` and `modeling-metamodel`.
+The [replay](../../../tools/proofs/native-consumer/published.py) checks both
+archives and the original index entries against the #209 pins, builds twice
+in separate offline Cargo homes and compares the lock and checkpoint hashes
+with the historical results. Reports identify the source as `retained-offline`.
+
+```sh
+out=$(mktemp -d)
+legacy=tmp/240/legacy
+DEVELOPER_DIR=/Library/Developer/CommandLineTools python3 -B tools/proofs/native-consumer/published.py \
+  --legacy-registry "$legacy" --rust-bin /opt/homebrew/bin --report "$out/rust.json"
+```
+
+Without those retained inputs, only the live npm and branded Cargo checks
+can run. Use the [complete replay commands](recovery.md#repeat-the-proof)
+to include the historical Rust checkpoints in the reader tests.
 
 ## Verification decision
 

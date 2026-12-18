@@ -94,12 +94,19 @@ consumer data, editor integration or a downstream upgrade.
 From the repository root on Apple Silicon with the [installation prerequisites](README.md#reproduce-the-checks),
 use a new output directory. The Mac run opens the packed examples and failure
 tests in Safari. The native report contains the synthetic checkpoint bytes
-needed by the historical reader harness.
+needed by the historical reader harness. This optional replay requires the
+[retained registry](README.md#replay-the-original-rust-pair-offline) and the
+Git object for the original source `a01e5031` to restore the fixture manifest
+and lock. Populate the cache of third-party fixture dependencies once with
+`cargo fetch --locked --manifest-path tools/conformance/rust/Cargo.toml`.
+The native replay then runs offline. The npm checks require network access.
 
 ```sh
 out=$(mktemp -d)
+legacy=tmp/240/legacy
 DEVELOPER_DIR=/Library/Developer/CommandLineTools python3 -B tools/proofs/native-consumer/published.py \
-  --rust-bin /opt/homebrew/bin --report "$out/rust.json" --recovery "$out/native.json"
+  --legacy-registry "$legacy" --rust-bin /opt/homebrew/bin \
+  --report "$out/rust.json" --recovery "$out/native.json"
 node tools/proofs/published/npm.mjs darwin-arm64 "$out/mac" "$out/native.json"
 ```
 

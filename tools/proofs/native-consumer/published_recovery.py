@@ -10,14 +10,21 @@ from run import CORE, META, REPO
 PARITY = REPO / "tools/binding-parity"
 
 
-def stage(root, packages):
+def stage(root, pin):
     # Copy only the test adapter, projection and data. Neither product source
     # directory exists in this application.
     app = root / ADAPTER
     for path in (ADAPTER / "src", Path("bindings/portable"), FIXTURES):
         shutil.copytree(REPO / path, root / path)
-    manifest = (REPO / ADAPTER / "Cargo.toml").read_text()
-    lock = (REPO / ADAPTER / "Cargo.lock").read_text()
+    # The current harness uses branded aliases. Replay the exact #209 inputs.
+    def original(file):
+        return subprocess.check_output(
+            ["git", "show", f'{pin["source"]}:{ADAPTER}/{file}'], cwd=REPO, text=True
+        )
+
+    manifest = original("Cargo.toml")
+    lock = original("Cargo.lock")
+    packages = pin["packages"]
     for name in (CORE, META):
         version = packages[name]["cargoVersion"]
         local = f'{name} = {{ path = "../../../packages/{name}/rust" }}'
@@ -46,22 +53,44 @@ def verify(work, tools, pin, archives, destination):
     check(sha(oracle), accepted["oracleSha256"], "reference observations")
     check(pin["fixtureTree"], accepted["fixtureTree"], "fixture revision")
     root = work / "recovery"
-    app = stage(root, pin["packages"])
+    app = stage(root, pin)
+    historical = json.loads((REPO / "docs/proofs/published-209/recovery.json").read_bytes())
+    check(
+        sha((app / "Cargo.lock").read_bytes()),
+        historical["nativeChecks"]["lockSha256"],
+        "#209 fixture lock",
+    )
+    # Add the locked fixture tools to the verified offline consumer's vendor tree.
+    vendor = work / "vendor"
+    subprocess.run(
+        [
+            tools / "cargo", "vendor", "--frozen", "--no-delete",
+            "--manifest-path", REPO / ADAPTER / "Cargo.toml", vendor,
+        ],
+        cwd=REPO,
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
     home = root / "home"
     home.mkdir()
     cargo_home = home / "cargo"
+    cargo_home.mkdir()
+    (cargo_home / "config.toml").write_text(
+        '[source.crates-io]\nreplace-with = "retained"\n'
+        f'[source.retained]\ndirectory = {json.dumps(str(vendor))}\n'
+    )
     env = {**native_environment(home, tools), "CARGO_HOME": str(cargo_home)}
 
     def run(*args, data=None):
         return subprocess.check_output(args, cwd=app, env=env, input=data, timeout=180)
 
-    run("cargo", "fetch", "--locked")
+    run("cargo", "fetch", "--frozen")
     metadata = json.loads(run("cargo", "metadata", "--frozen", "--format-version", "1"))
     for pkg in metadata["packages"]:
         if pkg["name"] == "modeling-conformance":
             continue
         path = Path(pkg["manifest_path"]).resolve(strict=True)
-        check(path.is_relative_to(cargo_home / "registry/src"), True, pkg["name"])
+        check(path.is_relative_to(vendor), True, pkg["name"])
     run("cargo", "build", "--bins", "--frozen")
     binaries = app / "target/debug"
     cases = replay(binaries / "modeling-conformance", app, env, root / FIXTURES)
@@ -77,6 +106,7 @@ def verify(work, tools, pin, archives, destination):
         check(sha(value), accepted["lanes"]["rust-typed"]["envelopes"][kind]["sha256"], kind)
     report = {
         "source": pin["source"],
+        "archiveSource": "retained-offline",
         "archives": archives,
         "fixtureTree": pin["fixtureTree"],
         "oracleSha256": sha(oracle),
