@@ -135,6 +135,27 @@ error (`E0308`). Restoring the original source, manifest and lock in a fresh
 build directory with that registry passed `cargo build --frozen` and produced
 the same diagnostic without changing the lock.
 
+### Repeat the branded consumer check
+
+With Node 24.24.0, Rust and Cargo 1.100.1 on PATH, run from the repository root.
+
+```sh
+out=$(mktemp -d)
+node tools/proofs/published/cargo.mjs "$out/cargo.json"
+```
+
+The [Cargo proof](../../../tools/proofs/published/cargo.mjs) verifies the
+ledger digest, both public sparse index entries, the exact core dependency
+and both archive hashes. A separate application with an empty Cargo home
+resolves the branded pair under local aliases and verifies its own lock
+before the frozen run. It compares the 16-element and 1,000-element checkpoint
+hashes with the [original results](../published-209/rust.json). The check
+does not download the original crates or require npm packages.
+
+The [workflow](../../../.github/workflows/published-consumers.yml) uploads
+`cargo.json` as `published-consumer-branded-cargo` independently of the two
+[npm jobs](../published-209/README.md#reproduce-the-checks).
+
 ## Consumer handoffs
 
 Modeling followed up on the [seven earlier threads](../published-209/README.md#consumer-handoff-index)

@@ -1,4 +1,4 @@
-// Read-only proof of the #208 publications, independent of the candidate build.
+// Read-only proof of the #208 npm publications, independent of Cargo availability.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -18,7 +18,6 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { verifyNpmProvenance } from '../../publishing/npm-provenance.mjs';
 import { verifyPublishedArtifact } from '../../publishing/registry.mjs';
-import { verifyPublishedCrate } from '../../publishing/cargo-readback.mjs';
 import { recover, saveReader } from './recovery.mjs';
 
 const [lane, destination, native] = process.argv.slice(2);
@@ -109,14 +108,6 @@ function checkLock() {
 
 async function verifyDownloads(dir, short) {
   const expected = pin.packages[short];
-  const crate = await verifyPublishedCrate({
-    name: short,
-    version: expected.cargoVersion,
-    sha256: expected.cargo,
-    ...(short === 'modeling-metamodel' && {
-      coreVersion: pin.packages['modeling-core'].cargoVersion,
-    }),
-  });
   const name = '@anarchitects/' + short;
   const { version, integrity, resolved } = locked(name);
   const entry = { name, version, integrity, sha256: expected.npm };
@@ -157,7 +148,6 @@ async function verifyDownloads(dir, short) {
   return {
     packed,
     evidence: {
-      crate,
       npm: { ...entry, resolved, invocation, payloads: expected.payloads },
     },
   };

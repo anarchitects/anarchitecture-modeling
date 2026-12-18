@@ -6,6 +6,11 @@ on:
     paths:
       - '.github/workflows/published-consumers.yml'
       - 'tools/proofs/published/**'
+      - 'tools/proofs/native-consumer/**'
+      - 'docs/proofs/published-242/ledger.json'
+      - 'docs/proofs/published-209/rust.json'
+      - 'tools/publishing/cargo-first.mjs'
+      - 'tools/release/cargo-history.mjs'
       - 'tools/proofs/binding-public-examples.mjs'
       - 'tools/binding-candidates/installed.mjs'
       - 'tools/binding-candidates/restored-reader.mjs'
@@ -26,6 +31,27 @@ permissions:
   contents: read
 
 jobs:
+  branded-cargo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Verify the branded Cargo release and run a frozen consumer
+        run: node tools/proofs/published/cargo.mjs "$RUNNER_TEMP/cargo.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: published-consumer-branded-cargo
+          path: ${{ runner.temp }}/cargo.json
+          if-no-files-found: error
+
   installed:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -42,7 +68,7 @@ jobs:
         with:
           node-version: 24.24.0
           package-manager-cache: false
-      - name: Verify the public pair on native x64
+      - name: Verify the public npm pair on native x64
         env:
           LANE: ${{ matrix.lane }}
         run: |
