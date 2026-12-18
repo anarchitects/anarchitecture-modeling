@@ -14,7 +14,8 @@ There are no version plans or fixed release groups. Existing releases use
 use `anarchitects-{projectName}@{version}` with the same Nx project names.
 The first official distribution of **each** new package
 is exactly `0.0.1`, with no earlier official prerelease. Package source manifests
-track release versions. The unpublished branded crates start at `0.0.0`.
+track release versions. Both [branded crates](proofs/published-242/README.md)
+were first published at `0.0.1` on 18 December 2026.
 Nx writes release versions into source
 before the release commit is reviewed. The root workspace stays private `0.0.0`.
 Package `private: true` and `workspace:*` links are retained in development;
@@ -36,8 +37,8 @@ A released project uses ordinary Conventional Commit intent, including at `0.x`.
 
 For each commit and the proposed squash, CI assigns each changed path to its
 deepest Nx project root. For example, `modeling-core-rust` owns
-`packages/modeling-core/rust/README.md`. Changes to that guide use
-`init(modeling-core-rust)` until the branded crate's first release.
+`packages/modeling-core/rust/README.md`. A documentation-only change
+to that guide now uses `docs(modeling-core-rust)`.
 The npm parent still owns `packages/modeling-core/README.md`. A deletion uses
 the project at the base revision, and a move checks its old and new paths.
 Moving a project with its identity intact therefore keeps the same scope.
@@ -59,7 +60,8 @@ can skip the proposed squash check. Merge or rebase to retain all three commits.
 That approval was limited to the source transition in #244.
 
 Johan separately approved two preserved commits for the first branded
-versions in #242. Starting at `294debf3`, use `init(modeling-core-rust)`
+versions in #242. [PR #246](https://github.com/anarchitects/anarchitecture-modeling/pull/246)
+started at `294debf3` and used `init(modeling-core-rust)`
 for the core manifest, guide and generated changelog, then
 `init(modeling-metamodel-rust)` for the companion changes, both locks,
 the release guides and the bounded policy check. The checker verifies the
@@ -75,9 +77,10 @@ Refs #242
 Merge or rebase only. Do not squash.
 ```
 
-Review the two commits together. The intermediate core version cannot
-resolve with the previous exact metamodel pin. This approval covers source
-preparation only. Release tags and publication need separate decisions.
+The intermediate core version could not resolve with the previous exact
+metamodel pin. That approval covered source preparation only. The
+[release record](proofs/published-242/README.md#publication-receipts)
+links the separate decisions for the tags and publications.
 
 PR title/body edits rerun CI. Enforcement starts after
 `db8b76f81144e2e1e3f9c36dca59ffc8dfcd0594`; historical messages are preserved.
@@ -111,8 +114,8 @@ hide a required dependent release by narrowing a project filter.
 
 ## Source versioning and release sequence
 
-Use the [first branded Cargo procedure](production-registry-controls.md#first-branded-cargo-release)
-for #242. For updates to an already published identity, use the
+The [first branded Cargo procedure](production-registry-controls.md#first-branded-cargo-release)
+was used for #242. For updates to an already published identity, use the
 [subsequent release runbook](production-registry-controls.md#subsequent-releases).
 The npm version and preview steps below still apply. **Stop before tagging
 or publishing** until the production controller supports existing Cargo

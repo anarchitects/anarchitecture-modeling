@@ -127,9 +127,20 @@ in the npm archives. The updated sources apply to future packages. Repeat
 the installed examples and inspect rendered pages, asset links, notices and
 versioned references after each separately authorized publication.
 
+### Public Cargo verification on 18 December 2026
+
+The [branded 0.0.1 release record](proofs/published-242/README.md#public-verification)
+covers both rendered READMEs, tagged changelogs, versioned APIs, public
+archive hashes and fresh Cargo installations. Both examples reproduced
+their documented output. After the owner removed the unprefixed crates,
+the compatibility sections in both published guides still linked to their
+old crates.io pages. For each crate's next release, replace that link with
+the [migration guide](proofs/published-242/README.md#migrate-a-rust-application)
+and verify the link in the packaged README.
+
 ### Local verification on 17 December 2026
 
-On Apple Silicon macOS 27.2.1, the examples from the [unprefixed crate guides](../README.md#native-rust) ran
+On Apple Silicon macOS 27.2.1, the examples from the unprefixed crate guides ran
 against the [original 0.0.1 archives](../tools/proofs/published/pin.json)
 with Homebrew Rust and Cargo 1.100.1. Core printed `001 valid=true` and
 metamodel printed `missing-pack at profile.selections.method`, as documented.

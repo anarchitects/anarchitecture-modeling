@@ -1,17 +1,36 @@
 # Registry and publisher controls
 
 [The first four Rust-backed releases](https://github.com/anarchitects/anarchitecture-modeling/issues/208#issuecomment-7766757661)
-are published. The [verification record](proofs/published-209/README.md#verification-decision)
+included the two unprefixed crates and the npm 0.1.0 pair. The [verification record](proofs/published-209/README.md#verification-decision)
 links the reviewed archive identities, installation results and recovery limits.
 The [first four-archive release](#first-release-record) remains historical evidence.
 
 ## First branded Cargo release
 
+Both branded 0.0.1 crates were published on 18 December 2026.
+[Release receipts and public verification](proofs/published-242/README.md#publication-receipts)
+identify the two deployments. The procedure below records the first publication.
+Use [subsequent releases](#subsequent-releases) for any further version.
+
+Johan confirmed the GitHub Actions trusted publisher for **each** new crate
+on 18 December. Both settings specify `anarchitects/anarchitecture-modeling`,
+`publish.yml` and `cargo-release`. These settings were owner-verified.
+The API returned HTTP 403 for the settings lookup. Each first publication used a separate
+bootstrap credential. Both environment secrets were removed after use and
+Johan confirmed both tokens were revoked.
+
+The [Cargo job](../.github/workflows/publish.yml) still uses bootstrap
+authentication. Before the next release, Modeling must implement and test the
+routine OIDC path and verify the live bindings again. Neither deployment
+exercised OIDC.
+
 The `cargo-first` operation covers only the first 0.0.1 of
 `anarchitects-modeling-core` followed by `anarchitects-modeling-metamodel`.
 Use [#242](https://github.com/anarchitects/anarchitecture-modeling/issues/242)
-for both owner decisions. The original Cargo releases, npm publications and
-consumer installations stay unchanged.
+for both owner decisions. After publication the owner removed the original
+crates from crates.io. Keep their tags and receipts for audit. Use only the
+[branded pair](proofs/published-242/README.md) for new Cargo installations.
+The npm releases and consumer pins did not change.
 
 ### Prepare and review
 

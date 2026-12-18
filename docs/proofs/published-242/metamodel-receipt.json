@@ -1,0 +1,26 @@
+{
+  "sourceSha": "fd3de60bfb3fff82df0f5001be733bbb65ef5db1",
+  "controllerSha": "fd3de60bfb3fff82df0f5001be733bbb65ef5db1",
+  "ledgerSha256": "3a66ff3a784a942dc2899032e17a4e071819df39c5217df3524f628b3d3ba718",
+  "actor": "vrxj81",
+  "run": 50279222314,
+  "authorization": "https://github.com/anarchitects/anarchitecture-modeling/issues/242#issuecomment-7838061837",
+  "readiness": "https://github.com/anarchitects/anarchitecture-modeling/issues/242#issuecomment-7837766928",
+  "producerRun": 50274949333,
+  "artifactId": 17216597806,
+  "name": "anarchitects-modeling-metamodel",
+  "version": "0.0.1",
+  "registry": "https://crates.io",
+  "channel": null,
+  "sha256": "db68c7ef1aa643e2fb899fbd86047d645733ec8786de6ad2a3b56865ca01cc83",
+  "operation": "cargo-first",
+  "project": "modeling-metamodel-rust",
+  "tag": "anarchitects-modeling-metamodel-rust@0.0.1",
+  "core": {
+    "name": "anarchitects-modeling-core",
+    "version": "0.0.1",
+    "sha256": "c86888625b11750ad377765ee717a6c9a0b873f82ee52bd5429300ce83198c9b"
+  },
+  "status": "available-verified",
+  "at": "2026-12-18T10:49:58.776Z"
+}

@@ -1,0 +1,21 @@
+{
+  "sourceSha": "fd3de60bfb3fff82df0f5001be733bbb65ef5db1",
+  "controllerSha": "fd3de60bfb3fff82df0f5001be733bbb65ef5db1",
+  "ledgerSha256": "3a66ff3a784a942dc2899032e17a4e071819df39c5217df3524f628b3d3ba718",
+  "actor": "vrxj81",
+  "run": 50278580963,
+  "authorization": "https://github.com/anarchitects/anarchitecture-modeling/issues/242#issuecomment-7837930437",
+  "readiness": "https://github.com/anarchitects/anarchitecture-modeling/issues/242#issuecomment-7837766928",
+  "producerRun": 50274949333,
+  "artifactId": 17216597806,
+  "name": "anarchitects-modeling-core",
+  "version": "0.0.1",
+  "registry": "https://crates.io",
+  "channel": null,
+  "sha256": "c86888625b11750ad377765ee717a6c9a0b873f82ee52bd5429300ce83198c9b",
+  "operation": "cargo-first",
+  "project": "modeling-core-rust",
+  "tag": "anarchitects-modeling-core-rust@0.0.1",
+  "status": "available-verified",
+  "at": "2026-12-18T10:44:03.825Z"
+}
