@@ -264,10 +264,14 @@ def rehearse_transition(work, temp, run, driver, release, change):
     ]
     run("git", "add", ".")
     run("git", "commit", "--quiet", "-m", "chore: simulate prepared branded releases")
-    prepared = temp / "branded-prepared.json"
+    # The retention job starts from a fresh checkout without an ignored tmp/ tree.
+    prepared = work / "tmp/cargo-first.json"
+    assert not prepared.parent.exists()
     run(*driver, "preview", str(prepared), "prepared-first")
     receipt = json.loads(prepared.read_bytes())
     assert sorted(receipt["tags"]) == sorted(first_tags) and receipt["patch"] == ""
+    run(*driver, "preview", str(prepared), "prepared-first", expected_error="Choose a new preview receipt")
+    assert json.loads(prepared.read_bytes()) == receipt
     # Same 0.0.1 source versions, but only the unprefixed 0.0.1 tags exist.
     refused = temp / "wrong-history.json"
     run(*driver, "preview", str(refused), "next", expected_error="Missing reachable Cargo tag")
