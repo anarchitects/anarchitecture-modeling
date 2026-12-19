@@ -1,0 +1,13 @@
+cdd47cd65ca8822592dce72fb2f6da6df22c80e04ae2b27a1d61966a50ddf070  npm-binding-candidates/pin.json
+27ab71ec8644155c686c870b9fd50e6e8765308c4e594d0d04b867b277bcdaba  npm-binding-candidates/modeling-core/anarchitects-modeling-core-0.1.0.tgz
+54938aae4db29c7f2708ddcf0102faaf01a8c5af41599119e8ead84895ccbb13  npm-binding-candidates/modeling-core/assembly.json
+3120018e983790370ea57e310b66e7b143b1e9a03d34ea9aba8444f0ebf04185  npm-binding-candidates/modeling-metamodel/anarchitects-modeling-metamodel-0.1.0.tgz
+7cf5c9157e836734923b530990db4680da3c70949f518f705a572d30b5f81b2e  npm-binding-candidates/modeling-metamodel/assembly.json
+88de42771e6906aa36ac3eb5c7e5beb9d115fb35205ec1f050114924a2c85f05  npm-binding-receipt-darwin-x64/darwin-x64-rollback.json
+c11915801aced199d83402eafa98c529b6e9954a081053761cc3c4e42ea029a6  npm-binding-receipt-darwin-x64/darwin-x64.json
+48551e851a0ec4cd8b01657e05447c7cdd1d3bcd50af2d34d501e2a56d081452  npm-binding-receipt-linux-arm64-gnu/linux-arm64-gnu-rollback.json
+9d9177f8ffcafd12ccb14f1e0a2fa2b61ab256c530cd0bbb938fd2825004b808  npm-binding-receipt-linux-arm64-gnu/linux-arm64-gnu.json
+cfb21772c28adc35fd5e9acfeccf6fb4d6bb50a37b584bdee8182ae5f85d1a0b  npm-binding-receipt-linux-x64-gnu/linux-x64-gnu-rollback.json
+e17899518af71a14b18c726d85b1606130342ab5a4e589cb6af66b5d8e4c173e  npm-binding-receipt-linux-x64-gnu/linux-x64-gnu.json
+bed242f6e867c2cc6e07c2ae2c0660be382f1151971ab0e8beeb5c2f9dd1e3c2  npm-binding-receipt-linux-x64-musl/linux-x64-musl-rollback.json
+a5fed209c2e682300aabe8f9e6b4263aed18b651ab720c511003c98a530ea0b4  npm-binding-receipt-linux-x64-musl/linux-x64-musl.json

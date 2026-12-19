@@ -8,6 +8,10 @@ the original baseline observations below remain historical evidence.
 
 ## Capability-first binding CI
 
+The [five-host Node verification record](proofs/node-platforms-252/README.md)
+links the native jobs and shows how to verify their artifacts and replay the
+same pair on Apple Silicon.
+
 Changes under `packages/modeling-*/**` cover the npm roots, nested Rust semantics and private adapter sources. The [binding workflow](../.github/workflows/node-bindings.yml) also watches shared binding code, product Cargo manifests/lock and proof inputs.
 Ubuntu x64, Alpine x64, Debian ARM64 and Intel macOS build and exercise both addons on native runners. The Debian job uses Bookworm images on an ARM64 runner so the build and offline install use glibc 2.36. Apple Silicon macOS collects the four receipts per package, stages the semantic crates and builds the fifth addon. Assembly checks each binary’s architecture and packs all five addons alongside WASM and the TypeScript declarations.
 
