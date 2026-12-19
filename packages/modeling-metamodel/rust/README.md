@@ -9,8 +9,8 @@ The crate includes no particular standard, editor or storage service.
 
 Add [anarchitects-modeling-metamodel](https://crates.io/crates/anarchitects-modeling-metamodel/0.0.1)
 and [anarchitects-modeling-core](https://crates.io/crates/anarchitects-modeling-core/0.0.1)
-to your application using the exact versions below. Metamodel requires core
-0.0.1. The example imports both crates directly.
+to your application. Metamodel requires exactly the core version pinned
+below. The example imports both crates directly.
 
 Tested with the Rust 2024 edition, Cargo and rustc 1.100.1 on Apple Silicon
 macOS. These are native Rust calls. No JavaScript tooling, service, runtime
@@ -97,19 +97,28 @@ Reopening resets live undo and redo history.
 See the [versioned API reference](https://docs.rs/anarchitects-modeling-metamodel/0.0.1/anarchitects_modeling_metamodel/)
 and [release notes](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-metamodel-rust@0.0.1/packages/modeling-metamodel/rust/CHANGELOG.anarchitects.md).
 
-If you use [modeling-metamodel](https://crates.io/crates/modeling-metamodel/0.0.1)
-and `modeling-core`, replace both dependencies with the pair above. Change
-Rust imports to `anarchitects_modeling_metamodel` and `anarchitects_modeling_core`.
-The original and branded crates define distinct types even at the same version.
-Migrate all callers that exchange typed values together. A local dependency
-alias can preserve an import name but cannot convert those values.
-If you see a type mismatch for `ModelProfile`, inspect `cargo tree` for
-a second core package or version. Align every dependency sharing model types.
+The original `modeling-metamodel` and `modeling-core` crates were removed
+from crates.io. Follow the [Rust migration guide](https://github.com/anarchitects/anarchitecture-modeling/blob/65e549ab1fb7b09be8fccec04bbf03cbdc1b535c/docs/proofs/published-242/README.md#migrate-a-rust-application)
+and use the exact `anarchitects-modeling-metamodel` and
+`anarchitects-modeling-core` pins in the install example above. Change
+imports from `modeling_metamodel` to `anarchitects_modeling_metamodel`
+and from `modeling_core` to `anarchitects_modeling_core`.
 
-Before a 0.x upgrade, save the previous application, manifest, lockfile and
-representative documents. Inspect dependency changes and run `cargo test --locked`.
-If behavior regresses, restore the previous build and lock, then verify copies
-of saved data before resuming writes. A crate downgrade cannot undo file changes.
+Upgrade all callers that exchange model types together. The two core
+crates define distinct Rust types even at the same version. A Cargo
+alias can preserve an import name but cannot convert an original
+`ModelProfile` into the type metamodel expects. If you see a type
+mismatch, inspect `cargo tree` for a second core package or version.
+
+Before upgrading, save the working application build, source, manifest,
+lockfile and copies of representative documents. To rebuild with the
+removed crates, retain verified cached or vendored dependencies too.
+A lockfile alone cannot restore those crates on a clean machine.
+
+Review the dependency changes and run `cargo test --locked`. If behavior
+regresses, restore the saved build or rebuild with `cargo build --frozen`
+using the saved inputs. Test the document copies before resuming writes.
+A downgrade cannot undo file changes.
 
 [Report a bug or ask a question](https://github.com/anarchitects/anarchitecture-modeling/issues)
 with the package version, toolchain and a small reproduction. Report security

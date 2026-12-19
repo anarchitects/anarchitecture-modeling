@@ -120,12 +120,42 @@ README/references/examples/migration information in the same PR as consumer-visi
 changes, or record why no change is needed. Missing or materially unusable docs
 block the affected candidate's readiness.
 
-The [published artifact checks](proofs/published-209/README.md) cover Rust
-0.0.1 and npm 0.1.0. The published crate READMEs remain short stubs. The
+The [published artifact checks](proofs/published-209/README.md) cover
+the original unprefixed Rust 0.0.1 and npm 0.1.0 releases. Those original
+crate archives contained short README stubs. The
 [npm release notes](consumer/release-notes.md) describe the older guidance
 in the npm archives. The updated sources apply to future packages. Repeat
 the installed examples and inspect rendered pages, asset links, notices and
 versioned references after each separately authorized publication.
+
+### Packaged Rust guide rehearsal on 19 December 2026
+
+For [#251](https://github.com/anarchitects/anarchitecture-modeling/issues/251),
+a disposable clone of `626d9ada` included both guide corrections with
+`fix` intent. Nx proposed 0.0.2 for both crates. The rehearsal applied
+that preview, updated the guide pins and versioned links in the clone,
+then verified the prepared source with `prepared-next`. The versions
+below are local rehearsal results only.
+
+On Apple Silicon macOS 27.2.1 with Homebrew Cargo and rustc 1.100.1,
+`python3 tools/cargo/stage-candidates.py --registry crates-io` produced
+two identical builds. Both packaged READMEs matched their prepared sources
+byte for byte. Independent consumers ran the archived examples offline
+with fresh Cargo homes, verified checksums and unchanged lockfiles.
+
+| Crate                             | Output                                      | Archive SHA-256                                                    | README SHA-256                                                     |
+| --------------------------------- | ------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `anarchitects-modeling-core`      | `001 valid=true`                            | `4bc3ef593ac53a637d8ccb436ae7053cbb7dca925499a710b944cabd8305fcea` | `1219c146343fe09d35d45ce61938c161f81d53985494a408b848b4101ced9631` |
+| `anarchitects-modeling-metamodel` | `missing-pack at profile.selections.method` | `30877fa4a82438ef574f97371883720791de5539ca07305f0dc8f5f1cb36276c` | `6ed5241dcd2f1b50f0bab3f4b4eef37def156d3556b9008e17f989338e01bd74` |
+
+From each extracted README outside the checkout, an anonymous request
+to the [migration guide](https://github.com/anarchitects/anarchitecture-modeling/blob/65e549ab1fb7b09be8fccec04bbf03cbdc1b535c/docs/proofs/published-242/README.md#migrate-a-rust-application)
+returned HTTP 200 and the rendered `migrate-a-rust-application` anchor.
+Both guides used the branded imports and exact example pins. Metamodel's
+packaged manifest required core `=0.0.2`. The crates.io and docs.rs URLs
+matched the calculated versions. Each changelog URL used the proposed
+branded tag and matched a local file with the expected version heading.
+Live checks for these new versions await publication.
 
 ### Public Cargo verification on 18 December 2026
 
@@ -134,9 +164,10 @@ covers both rendered READMEs, tagged changelogs, versioned APIs, public
 archive hashes and fresh Cargo installations. Both examples reproduced
 their documented output. After the owner removed the unprefixed crates,
 the compatibility sections in both published guides still linked to their
-old crates.io pages. For each crate's next release, replace that link with
-the [migration guide](proofs/published-242/README.md#migrate-a-rust-application)
-and verify the link in the packaged README.
+old crates.io pages. Those published archives remain unchanged. Follow the
+[migration guide](proofs/published-242/README.md#migrate-a-rust-application)
+and repeat the [release checks](cargo-release.md#next-cargo-release-prerequisite)
+for each new candidate.
 
 ### Local verification on 17 December 2026
 
