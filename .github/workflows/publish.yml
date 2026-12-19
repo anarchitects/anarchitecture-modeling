@@ -6,7 +6,16 @@ on:
       operation:
         description: Preview is read-only; publication requires separate owner authorization
         type: choice
-        options: [preview, publish, recover, production, cargo-first]
+        options:
+          [
+            preview,
+            publish,
+            recover,
+            production,
+            cargo-first,
+            cargo-auth-check,
+            cargo-next,
+          ]
         default: preview
       version_mode:
         description: Verify committed source versions against Nx release history (apply versions before preview)
@@ -37,10 +46,10 @@ on:
             '@anarchitects/modeling-metamodel',
           ]
       authorization_comment:
-        description: Owner authorization comment ID (242 for cargo-first, 208 for production, 23 for historical releases)
+        description: Owner approval ID (250 for cargo-auth-check, release issue for cargo-next)
         type: string
       readiness_comment:
-        description: Owner readiness comment ID (242 for cargo-first, 207 for production, 22 for historical releases)
+        description: Owner readiness ID (same release issue for cargo-next, omit for cargo-auth-check)
         type: string
 
 permissions:
@@ -52,7 +61,7 @@ concurrency:
 
 jobs:
   publisher-toolchain:
-    if: inputs.operation != 'cargo-first' && (inputs.operation != 'production' || startsWith(inputs.coordinate, '@anarchitects/'))
+    if: startsWith(inputs.operation, 'cargo-') == false && (inputs.operation != 'production' || startsWith(inputs.coordinate, '@anarchitects/'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -102,7 +111,7 @@ jobs:
   prepare:
     needs: binding-preview
     if: >-
-      ${{ !cancelled() && inputs.operation != 'production' && inputs.operation != 'cargo-first' &&
+      ${{ !cancelled() && inputs.operation != 'production' && startsWith(inputs.operation, 'cargo-') == false &&
       (inputs.operation != 'preview' || needs.binding-preview.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
@@ -185,6 +194,7 @@ jobs:
     if: >-
       ${{ github.ref == 'refs/heads/main' && github.actor == 'vrxj81' &&
       ((inputs.operation == 'production' && !startsWith(inputs.coordinate, 'anarchitects-')) ||
+      inputs.operation == 'cargo-auth-check' || inputs.operation == 'cargo-next' ||
       (inputs.operation == 'cargo-first' && inputs.authentication == 'bootstrap' &&
       (inputs.coordinate == 'anarchitects-modeling-core' || inputs.coordinate == 'anarchitects-modeling-metamodel'))) }}
     runs-on: ubuntu-24.04
@@ -195,6 +205,7 @@ jobs:
     outputs:
       ledger: ${{ steps.inspection.outputs.ledger }}
     env: &production-inputs
+      AUTHENTICATION: ${{ inputs.authentication }}
       OPERATION: ${{ inputs.operation }}
       GH_TOKEN: ${{ github.token }}
       CANDIDATE_RUN: ${{ inputs.candidate_run }}
@@ -214,6 +225,7 @@ jobs:
         run: node tools/publishing/production-dispatch.mjs intake
 
       - uses: actions/download-artifact@v8
+        if: inputs.operation != 'cargo-auth-check'
         with:
           artifact-ids: ${{ inputs.candidate_artifact }}
           run-id: ${{ inputs.candidate_run }}
@@ -226,6 +238,7 @@ jobs:
           yarn install --immutable --mode=skip-build
           npm install --global npm@11.19.1 --ignore-scripts
       - name: Check exact archives, version policy, tags and current registry state
+        if: inputs.operation != 'cargo-auth-check'
         id: inspection
         run: |
           node tools/publishing/production-dispatch.mjs inspect
@@ -270,10 +283,79 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  cargo-oidc:
+    needs: production-intake
+    if: >-
+      ${{ inputs.authentication == 'oidc' && github.ref == 'refs/heads/main' &&
+      github.actor == 'vrxj81' && (inputs.operation == 'cargo-next' || inputs.operation == 'cargo-auth-check') }}
+    environment: cargo-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+      id-token: write
+    env:
+      AUTHENTICATION: ${{ inputs.authentication }}
+      OPERATION: ${{ inputs.operation }}
+      CANDIDATE_RUN: ${{ inputs.candidate_run }}
+      CANDIDATE_ARTIFACT: ${{ inputs.candidate_artifact }}
+      READINESS_COMMENT: ${{ inputs.readiness_comment }}
+      AUTHORIZATION_COMMENT: ${{ inputs.authorization_comment }}
+      COORDINATE: ${{ inputs.coordinate }}
+      INSPECTED_LEDGER: ${{ needs.production-intake.outputs.ledger }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        if: inputs.operation == 'cargo-next'
+        with:
+          artifact-ids: ${{ inputs.candidate_artifact }}
+          run-id: ${{ inputs.candidate_run }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: tmp/production-input
+      - name: Recheck owner, environment and run before requesting credentials
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/publishing/production-dispatch.mjs authorize
+      - name: Exchange GitHub OIDC for a temporary crates.io credential
+        if: inputs.operation == 'cargo-auth-check' || steps.gate.outputs.publish == 'true'
+        id: crates
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      - name: Confirm authentication without accessing or uploading any archives
+        if: inputs.operation == 'cargo-auth-check'
+        env:
+          AUTHENTICATED: ${{ steps.crates.outputs.token != '' }}
+        run: |
+          test "$AUTHENTICATED" = true
+          echo "Cargo OIDC exchange succeeded. Check the post-job revocation result." >> "$GITHUB_STEP_SUMMARY"
+      - name: Transfer one approved routine version
+        if: inputs.operation == 'cargo-next' && steps.gate.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CARGO_OIDC_TOKEN: ${{ steps.crates.outputs.token }}
+        run: node tools/publishing/production-dispatch.mjs transfer
+      - uses: actions/upload-artifact@v7
+        if: always() && inputs.operation == 'cargo-next'
+        with:
+          name: production-publication-receipt
+          path: tmp/production-receipt.json
+          if-no-files-found: ignore
+          retention-days: 7
+
   publish:
     needs: [prepare, publisher-toolchain, production-intake]
     if: >-
-      ${{ !cancelled() && inputs.operation != 'cargo-first' && needs.publisher-toolchain.result == 'success' &&
+      ${{ !cancelled() && startsWith(inputs.operation, 'cargo-') == false && needs.publisher-toolchain.result == 'success' &&
       github.ref == 'refs/heads/main' && github.actor == 'vrxj81' &&
       ((inputs.operation == 'production' && startsWith(inputs.coordinate, '@anarchitects/') && needs.production-intake.result == 'success') ||
       ((inputs.operation == 'publish' || inputs.operation == 'recover') && needs.prepare.result == 'success' && needs.prepare.outputs.enabled == 'true')) }}

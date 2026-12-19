@@ -19,10 +19,9 @@ The API returned HTTP 403 for the settings lookup. Each first publication used a
 bootstrap credential. Both environment secrets were removed after use and
 Johan confirmed both tokens were revoked.
 
-The [Cargo job](../.github/workflows/publish.yml) still uses bootstrap
-authentication. Before the next release, Modeling must implement and test the
-routine OIDC path and verify the live bindings again. Neither deployment
-exercised OIDC.
+Neither first deployment exercised OIDC. For later versions use
+[routine Cargo dispatch](#routine-cargo-dispatch). The steps below describe
+the historical procedure only.
 
 The `cargo-first` operation covers only the first 0.0.1 of
 `anarchitects-modeling-core` followed by `anarchitects-modeling-metamodel`.
@@ -99,13 +98,60 @@ does not apply. Verify public documentation and clean installs after publication
 
 ## Subsequent releases
 
-**Stop before production dispatch for an existing Cargo identity.** The
-branded route uses `prepared-first`. The historical
+Use `cargo-next` for subsequent branded versions. The historical
 [four-archive verifier](../tools/publishing/production-candidate.mjs) and
 `production` operation require the original first-release records. The
 [recovery exception](../tools/publishing/check-production-review.mjs) applies
 only to the interrupted first release. Never reuse these approvals, override
 the history checks or create replacement tags for published versions.
+
+### Protected Cargo authentication check
+
+Before the first routine upload, run this check from the reviewed
+[publish.yml](../.github/workflows/publish.yml) on `main`. It requests a
+real, temporary publishing credential. It cannot download a candidate or
+invoke the transfer step. Obtain permission for the protected check first.
+
+1. As owner, open Trusted Publishing in each crate's settings. Check the
+   provider, repository, workflow and environment against both entries
+   below. Stop on any difference or missing access. A successful exchange
+   alone cannot establish that both individual bindings are correct.
+2. On [#250](https://github.com/anarchitects/anarchitecture-modeling/issues/250),
+   Johan records the verified settings and approves this check using a fresh
+   fenced block like the one below. Replace the source with the full current
+   commit. Initially omit `runId`.
+
+```foundation-cargo-auth-check
+{
+  "operation": "cargo-auth-check",
+  "authentication": "oidc",
+  "sourceSha": "<current main SHA>",
+  "bindings": {
+    "anarchitects-modeling-core": {
+      "provider": "github",
+      "repository": "anarchitects/anarchitecture-modeling",
+      "workflow": "publish.yml",
+      "environment": "cargo-release"
+    },
+    "anarchitects-modeling-metamodel": {
+      "provider": "github",
+      "repository": "anarchitects/anarchitecture-modeling",
+      "workflow": "publish.yml",
+      "environment": "cargo-release"
+    }
+  }
+}
+```
+
+3. Johan dispatches `cargo-auth-check` with `oidc` and the numeric
+   `authorization_comment`. No artifact or readiness record is needed.
+   Add numeric `runId` to that comment before reviewing the `cargo-release`
+   deployment. The owner check expires after 24 hours. Never rerun a failed job.
+4. Confirm the exchange and post-job revocation both succeeded. Retain the
+   run URL, SHA, review reference and outcome. Never copy credentials,
+   JWTs or step outputs. If either step fails, stop and reconcile with the
+   owner. The [pinned action](https://github.com/rust-lang/crates-io-auth-action/tree/3268eb413133e2960fa4ae0e963ca76380c54cd9)
+   masks the short-lived token and requests revocation during cleanup.
 
 ### 1. Determine the release set
 
@@ -139,7 +185,7 @@ resolved the published 0.0.1 crates and 0.1.0 npm pair and selected no updates.
   for npm changes. Each tool expects its own clean baseline. If the baseline
   changes, preview again and review the new result. Merge the reviewed
   manifest, dependency, lock and changelog changes before packaging.
-- Before any tag or write, review and test an updated controller that handles
+- Before any tag or write, review and test the controller against
   existing registry histories, the actual release set and unchanged companions.
   Bind it to fresh issue records and the intended controller and producer
   revisions. Verify trusted publishing for each existing crate and npm
@@ -170,6 +216,47 @@ tags at the reviewed source, restore the tag freeze immediately and verify it.
 Use the protected environment and individual deployment review for each
 authorized coordinate.
 
+### Routine Cargo dispatch
+
+1. Before tagging, run [production-candidate.yml](../.github/workflows/production-candidate.yml)
+   on the reviewed `main` version commit. It uses `prepared-next` and retains
+   both branded archives, Nx data, prior versions and build evidence in
+   `foundation-branded-cargo`. Review the ledger and proofs as above. A
+   metamodel-only release must reproduce the published core bytes. A new
+   core requires a new metamodel with the exact dependency and lock checksum.
+2. Use two fresh Johan-authored comments on the same Modeling release issue.
+   Follow the [record format](#record-and-dispatch) with these changes.
+   Both blocks use `operation` set to `cargo-next`. Readiness includes the
+   freshly verified `bindings` map above. Authorization sets
+   `authentication` to `{"cargo":"oidc"}` and `selected` to the ordered
+   branded crate names with a non-null Nx `newVersion`. Set `remaining` to
+   the missing subset in dependency order and `coordinate` to its first
+   entry. For a fully verified retry set `remaining` to `[]` and choose a
+   selected coordinate. Only the selected projects receive new tags.
+3. Check both records and the downloaded artifact before dispatch.
+
+```sh
+node tools/publishing/check-production-review.mjs "$bundle/ledger.json" "$bundle" \
+  "$readiness_id" "$authorization_id" cargo-next
+```
+
+4. After the separate tag approval and freeze restoration, Johan dispatches
+   `publish.yml` on `main` with `cargo-next`, `oidc`, the coordinate, candidate
+   run and artifact IDs and both comment IDs. Bind numeric `runId` to this
+   authorization before reviewing the individual deployment. The source,
+   producer and controller must agree. Any change requires fresh evidence.
+5. Intake has read-only access. The protected job checks the reviewed bytes,
+   tags, registry history, exact dependencies and approval again before
+   exchange. A complete matching set skips exchange and upload. Otherwise
+   the controller rechecks the decision and transfers one archive, then
+   verifies the index, download and GitHub publisher source and run.
+   Require a verified receipt and successful credential cleanup before
+   authorizing the next coordinate. Never supply a bootstrap or stored token.
+6. On ambiguity preserve the receipt. Reconcile the original run and
+   bytes, including any pending API or index propagation, before issuing a
+   fresh decision for the verified missing set. Never infer absence from a
+   timeout. Stop on conflicting digests, provenance, dependencies or tags.
+
 ### 4. Publish and reconcile
 
 Process only the approved changes in dependency order, verifying unchanged
@@ -187,6 +274,30 @@ verify distribution pages and documentation links, repeat the locked
 installs and recovery checks, and compare the results with the candidate.
 Record the owner disposition, outstanding limits and version-specific
 consumer handoffs. Publication does not change downstream applications.
+
+### Cargo verification evidence for #250
+
+On 19 December 2026 Johan rechecked both crates in the owner settings and
+confirmed all four fields above for each. Read-only GitHub API checks showed
+only the `main` branch, required reviewer `vrxj81`, self-review allowed and
+administrator bypass disabled. Public index and download checks matched both
+[branded 0.0.1 digests](proofs/published-242/README.md#publication-receipts)
+and the exact core pin.
+
+In a disposable clone based on `c3dc079f`, Nx selected only metamodel
+`0.0.2` for a rehearsal. Two offline builds agreed and the retained
+core matched the public digest. The paired version rehearsal also passed.
+With simulated endpoints and synthetic credentials, the pinned action
+exercised exchange, masking, refusal and revocation. The
+[controller tests](../tools/publishing/cargo-next.test.mjs) simulated
+interrupted writes at both coordinates and verified zero duplicate uploads.
+The controller also processed the rehearsed archives through intake, inspection,
+authorization and transfer with simulated GitHub and registry responses. The
+receipt recorded `available-verified` and contained no test credential.
+
+The protected authentication check remains pending on merged `main`.
+The first live upload and reconciliation require a separately approved
+release. No release version or tag was reserved by these rehearsals.
 
 ## First release record
 

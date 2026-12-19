@@ -318,13 +318,17 @@ test('publisher job cannot install dependencies or run candidate builds with OID
   for (const [name, job] of Object.entries(workflow.jobs)) {
     const scripts = (job.steps ?? []).map((s) => s.run ?? '').join('\n');
     if (job.permissions?.['id-token'] === 'write') {
-      assert.equal(name, 'publish');
-      assert.equal(job.environment, 'npm-release');
+      assert.ok(['publish', 'cargo-oidc'].includes(name));
+      assert.equal(
+        job.environment,
+        name === 'publish' ? 'npm-release' : 'cargo-release',
+      );
       assert.doesNotMatch(
         scripts,
         /(?:yarn|npm|pnpm)\s+(?:install|ci|exec)|nx\s+(?:run|build|test)/,
       );
-      assert.match(scripts, /sha256sum --check --strict/);
+      if (name === 'publish')
+        assert.match(scripts, /sha256sum --check --strict/);
     }
   }
   assert.equal(

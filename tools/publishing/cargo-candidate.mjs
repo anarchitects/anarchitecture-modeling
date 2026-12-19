@@ -1,4 +1,4 @@
-// Unprivileged #242 producer. Binding proofs are separate CI artifacts.
+// Unprivileged branded Cargo producer. Binding proofs are separate CI artifacts.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
@@ -16,11 +16,14 @@ import { fileURLToPath } from 'node:url';
 import { digest } from '../boundaries/policy.mjs';
 import {
   cargoFirst,
+  cargoNext,
   cargoNames,
   cargoUnits,
   checkCargoLedger,
 } from './cargo-first.mjs';
 import { inspectCargoName } from './registry-readiness.mjs';
+import { cargoHistoryRows } from './cargo-next.mjs';
+import { verifyPublishedCrate } from './cargo-readback.mjs';
 
 export async function retainCargo(
   cargo,
@@ -46,7 +49,8 @@ export async function retainCargo(
   );
   assert.deepEqual(Object.keys(native.packages).sort(), cargoNames);
   assert.equal(nx.source, sourceSha);
-  assert.equal(nx.mode, 'prepared-first');
+  const next = nx.mode === 'prepared-next';
+  if (!next) assert.equal(nx.mode, 'prepared-first');
   assert.equal(nx.patch, '');
   assert.deepEqual(
     nx.distributions.map(({ name, project, tagPrefix }) => ({
@@ -57,11 +61,16 @@ export async function retainCargo(
     cargoUnits,
   );
   assert.deepEqual(
-    nx.tags,
-    cargoUnits.map((unit) => unit.tagPrefix + '0.0.1'),
+    [...nx.tags].sort(),
+    cargoUnits
+      .flatMap(({ project, tagPrefix }) => {
+        const { newVersion } = nx.projectsVersionData[project];
+        return newVersion ? [tagPrefix + newVersion] : [];
+      })
+      .sort(),
   );
   const ledger = {
-    operation: cargoFirst,
+    operation: next ? cargoNext : cargoFirst,
     sourceSha,
     producerRun,
     projectsVersionData: nx.projectsVersionData,
@@ -88,9 +97,11 @@ export async function retainCargo(
       ledger.evidence['evidence/Cargo.lock'],
       native.workspaceLockSha256,
     );
-    for (const [i, { name, project }] of cargoUnits.entries()) {
+    for (const [i, { name, project, tagPrefix }] of cargoUnits.entries()) {
       const { version, sha256, readmeOutput } = native.packages[name];
-      assert.equal(version, '0.0.1');
+      const history = next
+        ? (await cargoHistoryRows(name, request)).map((row) => row.num)
+        : [];
       assert.equal(nx.distributions[i].registry, 'crates.io');
       assert.equal(nx.distributions[i].sourceVersion, version);
       assert.ok(readmeOutput?.trim(), 'Missing packed README output');
@@ -100,9 +111,9 @@ export async function retainCargo(
         name,
         project,
         version,
-        tag: nx.tags[i],
+        tag: tagPrefix + version,
         channel: null,
-        history: [],
+        history,
         sha256,
         file,
       };
@@ -129,8 +140,14 @@ export async function retainCargo(
         { input: JSON.stringify([entry, ledger.archives[0]]) },
       );
     }
-    checkCargoLedger(ledger);
-    for (const name of cargoNames) {
+    checkCargoLedger(ledger, ledger.operation);
+    for (const entry of ledger.archives) {
+      const { name, project } = entry;
+      if (next) {
+        if (!nx.projectsVersionData[project].newVersion)
+          await verifyPublishedCrate(entry, request);
+        continue;
+      }
       const history = await inspectCargoName(name, request);
       assert.ok(
         history.every((row) => row.api === 404 && row.index === 404),

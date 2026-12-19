@@ -292,7 +292,10 @@ test('cargo-first excludes both npm jobs, OIDC and the npm publication toolchain
     /inputs\.authentication == 'bootstrap'/,
   );
   for (const name of ['prepare', 'publisher-toolchain', 'publish'])
-    assert.match(jobs[name].if, /inputs\.operation != 'cargo-first'/);
+    assert.match(
+      jobs[name].if,
+      /startsWith\(inputs\.operation, 'cargo-'\) == false/,
+    );
   for (const name of ['production-intake', 'cargo-bootstrap']) {
     const job = jobs[name];
     assert.match(job.if, /inputs\.operation == 'cargo-first'/);
