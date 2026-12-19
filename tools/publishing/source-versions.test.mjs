@@ -18,7 +18,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hostTarget } from '../../bindings/node/loader.mjs';
 import { digest } from '../boundaries/policy.mjs';
-import { stageBindingPackage } from '../binding-candidates/stage.mjs';
+import {
+  assertNativePayload,
+  stageBindingPackage,
+} from '../binding-candidates/stage.mjs';
 import { packStage } from './prepare.mjs';
 
 const source = fileURLToPath(new URL('../../', import.meta.url));
@@ -42,8 +45,13 @@ function createBindingFixture(workspace, temporary, revision) {
       ]),
     );
     const payloads = {};
+    const currentHost = hostTarget();
+    const addon = files['native/' + name + '-' + currentHost + '.node'];
+    assertNativePayload(currentHost, addon);
     for (const host of [
       'darwin-arm64',
+      'darwin-x64',
+      'linux-arm64-gnu',
       'linux-x64-gnu',
       'linux-x64-musl',
       'wasm',
@@ -52,8 +60,14 @@ function createBindingFixture(workspace, temporary, revision) {
         host === 'wasm'
           ? 'wasm/backend_bg.wasm'
           : 'native/' + name + '-' + host + '.node';
-      if (host !== hostTarget())
+      if (host !== currentHost) {
+        if (host !== 'wasm')
+          assert.throws(
+            () => assertNativePayload(host, addon),
+            assert.AssertionError,
+          );
         files[file] = Buffer.from('release-policy fixture ' + host);
+      }
       payloads[host] = digest(files[file]);
     }
     files['wasm/index.mjs'] = Buffer.from('export {};');
@@ -257,6 +271,20 @@ test(
           ]),
         /archive digest/,
       );
+      for (const host of ['linux-arm64-gnu', 'darwin-x64']) {
+        const incomplete = structuredClone(correct);
+        delete incomplete.packages['modeling-core'].payloads[host];
+        writeFileSync(pinPath, JSON.stringify(incomplete));
+        assert.throws(
+          () =>
+            run(process.execPath, [
+              'tools/publishing/prepare.mjs',
+              join(temporary, 'missing-' + host),
+              'next',
+            ]),
+          /binding payload set/,
+        );
+      }
       writeFileSync(pinPath, JSON.stringify(correct));
       const candidateDirectory = join(temporary, 'candidate');
       run(process.execPath, [

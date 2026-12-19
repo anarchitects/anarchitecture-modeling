@@ -13,6 +13,7 @@ import {
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { nativeTargets } from '../../bindings/node/loader.mjs';
 import {
   bindingWorkspace,
   productManifestsByName,
@@ -21,7 +22,7 @@ import {
 } from '../../bindings/cargo-workspace.mjs';
 import { digest } from '../boundaries/policy.mjs';
 import { packStage } from '../publishing/prepare.mjs';
-import { stageBindingPackage } from './stage.mjs';
+import { assertNativePayload, stageBindingPackage } from './stage.mjs';
 import { verifyLegalFiles } from '../publishing/legal.mjs';
 
 const read = (f) => JSON.parse(readFileSync(f));
@@ -65,19 +66,17 @@ const wasmFiles = [
     ? ['arguments.mjs', 'codec-input.mjs', 'results.mjs', 'constants.mjs']
     : []),
 ].sort();
-const platforms = [
-  ['darwin-arm64', 'aarch64-apple-darwin', 'dist/node-bindings'],
-  [
-    'linux-x64-gnu',
-    'x86_64-unknown-linux-gnu',
-    'dist/binding-inputs/node-addons-ubuntu-x64',
-  ],
-  [
-    'linux-x64-musl',
-    'x86_64-unknown-linux-musl',
-    'dist/binding-inputs/node-addons-alpine-x64',
-  ],
-];
+const producers = {
+  'darwin-arm64': 'dist/node-bindings',
+  'darwin-x64': 'dist/binding-inputs/node-addons-macos-x64',
+  'linux-arm64-gnu': 'dist/binding-inputs/node-addons-debian-arm64',
+  'linux-x64-gnu': 'dist/binding-inputs/node-addons-ubuntu-x64',
+  'linux-x64-musl': 'dist/binding-inputs/node-addons-alpine-x64',
+};
+// A replay uses the original pinned inputs. Every new CI pair needs the full matrix.
+const platforms = canonical
+  ? Object.keys(nativeTargets)
+  : Object.keys(pin).filter((key) => key !== 'wasm');
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const checked = (file, hash) => {
   const bytes = readFileSync(file);
@@ -140,15 +139,15 @@ function add(path, bytes) {
     assert.deepEqual(files.get(path), bytes, 'Different producers for ' + path);
   else files.set(path, bytes);
 }
-for (const [platform, triple, root] of platforms) {
-  const dir = join(root, name);
+for (const platform of platforms) {
+  const dir = join(producers[platform], name);
   const meta = buildManifest(
     join(dir, 'build-' + platform + '.json'),
-    pin[platform].buildManifest,
+    pin[platform]?.buildManifest,
   );
   assert.equal(meta.package, name);
   assert.equal(meta.platform, platform);
-  assert.equal(meta.target, triple);
+  assert.equal(meta.target, nativeTargets[platform]);
   assert.equal(meta.nodeApi, '10');
   assert.equal(meta.node, 'v24.24.0');
   assert.equal(
@@ -165,21 +164,7 @@ for (const [platform, triple, root] of platforms) {
   assert.equal(meta.binary, name + '-' + platform + '.node');
   if (!canonical) assert.equal(meta.sha256, pin[platform].binary);
   const binary = checked(join(dir, meta.binary), meta.sha256);
-  if (platform === 'darwin-arm64') {
-    assert.equal(binary.readUInt32LE(0), 0xfeedfacf);
-    assert.equal(binary.readUInt32LE(4), 0x0100000c);
-  } else {
-    assert.equal(binary.subarray(0, 6).toString('hex'), '7f454c460201');
-    assert.equal(binary.readUInt16LE(18), 62);
-    assert.ok(
-      binary.includes(
-        Buffer.from(
-          platform.endsWith('musl') ? 'libc.musl-x86_64.so.1\0' : 'libc.so.6\0',
-        ),
-      ),
-    );
-  }
-  assert.ok(binary.includes(Buffer.from('napi_register_module_v1\0')));
+  assertNativePayload(platform, binary);
   add('native/' + meta.binary, binary);
   assert.deepEqual(Object.keys(meta.glue).sort(), nativeGlue);
   for (const f of nativeGlue)

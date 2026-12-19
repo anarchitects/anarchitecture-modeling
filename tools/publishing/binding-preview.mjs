@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { nativeTargets } from '../../bindings/node/loader.mjs';
 import { checkManifest, digest } from '../boundaries/policy.mjs';
 
 // Adopt bytes from the same revision's verified multi-host producer.
@@ -75,12 +76,13 @@ export function copyBindingPreview(
       files.includes('package/' + entry.slice(2)),
       name + ': missing ' + entry,
     );
-  for (const host of [
-    'darwin-arm64',
-    'linux-x64-gnu',
-    'linux-x64-musl',
-    'wasm',
-  ]) {
+  const hosts = [...Object.keys(nativeTargets), 'wasm'].sort();
+  assert.deepEqual(
+    Object.keys(pin.packages[name].payloads).sort(),
+    hosts,
+    name + ': binding payload set',
+  );
+  for (const host of hosts) {
     const file =
       host === 'wasm'
         ? 'wasm/backend_bg.wasm'

@@ -25,12 +25,22 @@ declarations. Both packages depend on `tslib`. Running the examples requires
 neither a compiler nor Nx. Use ES modules. No CommonJS build or TypeScript
 runtime fallback is supplied.
 
-| Verified host              | Runtime and prerequisites                                |
+| Verified host in 0.1.0     | Runtime and prerequisites                                |
 | -------------------------- | -------------------------------------------------------- |
 | Apple Silicon macOS 27.2.1 | Node 24.24.0, Node-API 10, npm 11.19.1                   |
 | Ubuntu 24.04 x64           | Same Node and npm versions, glibc 2.39                   |
 | Alpine 3.24.4 x64          | Same Node and npm versions, musl 1.2.6                   |
 | Apple Silicon macOS 27.2.1 | Safari 27.2, ES modules, import map and HTTP-served WASM |
+
+The next candidate adds Debian 12 ARM64 (glibc 2.36) and Intel macOS 26
+with Node 24.24.0 and Node-API 10. The published 0.1.0 pair has no binaries
+for these hosts. Check the [platform verification record](https://github.com/anarchitects/anarchitecture-modeling/issues/252)
+for the first verified release. Linux ARM64 musl remains unsupported.
+
+On Linux, Node must be able to read `/proc/self/maps` to identify its active
+loader. If import reports an unknown target, check that access and the
+container's architecture and libc. For a missing addon, reinstall the matching
+pair and preserve the complete `native/` directories when bundling.
 
 The Node engine range is 24.x. These are the tested combinations. Other
 browsers, bundlers, Electron applications, extensions and deployment targets

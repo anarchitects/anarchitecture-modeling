@@ -15,6 +15,27 @@ for (const maps of ['', gnu + musl]) {
     /linux-x64-unknown/,
   );
 }
+const armGnu = '/usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1\n';
+const armMusl = '/lib/ld-musl-aarch64.so.1\n';
+assert.equal(selectTarget('linux', 'arm64', '10', armGnu), 'linux-arm64-gnu');
+assert.equal(selectTarget('darwin', 'x64', '10', ''), 'darwin-x64');
+for (const maps of ['', gnu, musl, armGnu + armMusl, armGnu.trim() + '.bak']) {
+  assert.throws(
+    () => selectTarget('linux', 'arm64', '10', maps),
+    /linux-arm64-unknown/,
+  );
+}
+for (const maps of [armMusl, '/lib/libc.musl-aarch64.so.1']) {
+  assert.throws(
+    () => selectTarget('linux', 'arm64', '10', maps),
+    /linux-arm64-musl/,
+  );
+}
+assert.throws(
+  () => selectTarget('linux', 'x64', '10', armGnu),
+  /linux-x64-unknown/,
+);
+assert.throws(() => selectTarget('linux', 'arm64', '9', armGnu), /Node-API 9/);
 assert.throws(() => selectTarget('darwin', 'arm64', '9', ''), /Node-API 9/);
 assert.throws(() => selectTarget('win32', 'x64', '10', ''), /win32-x64/);
 

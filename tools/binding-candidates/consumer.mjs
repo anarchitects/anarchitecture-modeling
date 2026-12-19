@@ -16,6 +16,7 @@ import {
 import { basename, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { parseArgs } from 'node:util';
+import { nativeTargets } from '../../bindings/node/loader.mjs';
 import { savePublishedReader } from './root-rollback.mjs';
 
 const {
@@ -51,10 +52,7 @@ if (rollbackReaders)
     'Rollback needs a verified Rust root pair',
   );
 if (record) assert.ok(parity, 'Recording differences requires a parity oracle');
-assert.ok(
-  ['darwin-arm64', 'linux-x64-gnu', 'linux-x64-musl'].includes(lane),
-  'Supply an explicit test lane',
-);
+assert.ok(Object.hasOwn(nativeTargets, lane), 'Supply an explicit test lane');
 assert.equal(
   process.platform + '-' + process.arch,
   lane.split('-').slice(0, 2).join('-'),
@@ -62,7 +60,8 @@ assert.equal(
 assert.equal(process.version, 'v24.24.0');
 assert.equal(process.versions.napi, '10');
 const glibc = process.report.getReport().header.glibcVersionRuntime;
-if (lane.endsWith('gnu')) assert.equal(glibc, '2.39');
+if (lane === 'linux-x64-gnu') assert.equal(glibc, '2.39');
+if (lane === 'linux-arm64-gnu') assert.equal(glibc, '2.36');
 if (lane.endsWith('musl')) {
   assert.equal(glibc, undefined);
   assert.equal(readFileSync('/etc/alpine-release', 'utf8').trim(), '3.24.4');

@@ -158,10 +158,11 @@ The reconciliation to `0.0.1` is metadata alignment, not another release.
    applying versions, committing source or obtaining passing CI.
 
 For the Rust-backed npm packages, the manual preview runs the binding producer on
-Ubuntu, Alpine and Apple Silicon. It adopts the two resulting tarballs byte for
-byte after checking the source revision, versions, package entries and payload
-digests. The independent consumer installs those archives, and the Nx publication
-check verifies exact repacking. For the first Rust-backed release, #207 recorded
+Ubuntu and Alpine x64, Debian ARM64, and both Apple Silicon and Intel macOS.
+It adopts the two resulting tarballs byte for byte after checking the source
+revision, versions, package entries and digests for five native addons and
+one WASM binary per package. The independent consumer installs those archives.
+The Nx publication check verifies exact repacking. For the first Rust-backed release, #207 recorded
 verification of the versioned pair and #208 recorded publication authorization.
 
 CI separately checks **private, host-only packaging snapshots** at the current source

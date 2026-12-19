@@ -78,7 +78,7 @@ jobs:
       - name: Build and execute Alpine x64 addons
         run: |
           test "$(uname -m)" = x86_64
-          docker build --build-arg MODELING_SOURCE_REVISION --file bindings/node/alpine.Dockerfile --tag modeling-node-proof .
+          docker build --build-arg MODELING_SOURCE_REVISION --file bindings/node/linux.Dockerfile --tag modeling-node-proof .
           docker run --env CI=true --name alpine-proof modeling-node-proof sh -ec '
             test "$(cat /etc/alpine-release)" = 3.24.4
             apk list --installed musl | grep -E "^musl-1\.2\.6-r[0-9]+ "
@@ -94,8 +94,57 @@ jobs:
           name: node-addons-alpine-x64
           path: dist/node-bindings/modeling-*
           if-no-files-found: error
+  debian:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Build and execute Debian ARM64 addons
+        run: |
+          test "$(uname -m)" = aarch64
+          docker build --build-arg MODELING_SOURCE_REVISION \
+            --build-arg NODE_IMAGE=node:24.24.0-bookworm-slim@sha256:d7c0d0e26a08caae4633b9be54935402065f0fa12746fbeabc4ce59a2e19c365 \
+            --build-arg RUST_IMAGE=rust:1.100.1-bookworm@sha256:348bbd81d9ca743b08e1093f830fb4c0460cedbf34e99689bb8f68872a33efd8 \
+            --file bindings/node/linux.Dockerfile --tag modeling-node-proof .
+          docker run --env CI=true --network none --name debian-proof modeling-node-proof sh -ec '
+            test "$(uname -m)" = aarch64
+            test "$(getconf GNU_LIBC_VERSION)" = "glibc 2.36"
+            node bindings/node/check.mjs linux-arm64-gnu
+          '
+          docker cp debian-proof:/work/dist ./dist
+          readelf --version-info dist/node-bindings/modeling-*/*.node
+      - uses: actions/upload-artifact@v7
+        with:
+          name: node-addons-debian-arm64
+          path: dist/node-bindings/modeling-*
+          if-no-files-found: error
+  intel:
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Build and execute Intel macOS addons
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.1
+        run: |
+          test "$(uname -m)" = x86_64
+          node bindings/node/build.mjs
+          node bindings/node/check.mjs darwin-x64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: node-addons-macos-x64
+          path: dist/node-bindings/modeling-*
+          if-no-files-found: error
   assemble:
-    needs: [ubuntu, alpine]
+    needs: [ubuntu, alpine, debian, intel]
     runs-on: macos-26
     env:
       NX_NO_CLOUD: 'true'
@@ -115,7 +164,7 @@ jobs:
           python-version: '3.13'
       - uses: actions/download-artifact@v8
         with:
-          pattern: node-addons-*-x64
+          pattern: node-addons-*
           path: dist/binding-inputs
       - name: Prepare the locked Apple and WASM builders
         run: |
@@ -156,12 +205,27 @@ jobs:
           path: dist/binding-candidates/
           if-no-files-found: error
   installed:
+    name: installed (${{ matrix.lane }})
     needs: assemble
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
-        lane: [linux-x64-gnu, linux-x64-musl]
+        include:
+          - lane: linux-x64-gnu
+            runner: ubuntu-24.04
+            machine: x86_64
+          - lane: linux-x64-musl
+            runner: ubuntu-24.04
+            machine: x86_64
+            image: node:24.24.0-alpine3.24@sha256:87993125b8cd7eb49d7e75b257f0070f652111199a624f561e199f742eb21e6d
+          - lane: linux-arm64-gnu
+            runner: ubuntu-24.04-arm
+            machine: aarch64
+            image: node:24.24.0-bookworm-slim@sha256:d7c0d0e26a08caae4633b9be54935402065f0fa12746fbeabc4ce59a2e19c365
+          - lane: darwin-x64
+            runner: macos-26-intel
+            machine: x86_64
     steps:
       - uses: actions/checkout@v7
         with:
@@ -176,23 +240,24 @@ jobs:
           path: dist/binding-candidates
       - name: Fetch pinned consumer support and rollback readers
         run: |
-          test "$(uname -m)" = x86_64
+          test "$(uname -m)" = "${{ matrix.machine }}"
           mkdir -p dist/binding-inputs/support dist/binding-parity/readers dist/binding-receipts
           npm pack --ignore-scripts --pack-destination dist/binding-inputs/support tslib@2.9.1 typescript@6.0.3
           npm pack --ignore-scripts --pack-destination dist/binding-parity/readers @anarchitects/modeling-core@0.0.2 @anarchitects/modeling-metamodel@0.0.2 @anarchitects/modeling-core@0.0.3 @anarchitects/modeling-metamodel@0.0.3 @anarchitects/modeling-core@0.0.4 @anarchitects/modeling-metamodel@0.0.4
       - name: Verify installed parity and rollback
         env:
           LANE: ${{ matrix.lane }}
+          IMAGE: ${{ matrix.image }}
           MODELING_PARITY_PIN: dist/binding-candidates/pin.json
         run: |
           receipt="dist/binding-receipts/$LANE.json"
           args=(node tools/binding-candidates/consumer.mjs --rust-roots --rollback-readers dist/binding-parity/readers --lane "$LANE" --examples --parity tools/binding-parity/oracle.json --report "$receipt")
-          if [ "$LANE" = linux-x64-gnu ]; then
+          if [ -z "$IMAGE" ]; then
             "${args[@]}"
           else
             docker run --rm --network none -e MODELING_SOURCE_REVISION -e MODELING_PARITY_PIN \
               -v "$PWD:/proof:ro" -v "$PWD/dist/binding-receipts:/proof/dist/binding-receipts" -w /proof \
-              node:24.24.0-alpine3.24@sha256:87993125b8cd7eb49d7e75b257f0070f652111199a624f561e199f742eb21e6d "${args[@]}"
+              "$IMAGE" "${args[@]}"
           fi
           node tools/binding-parity/rollback.mjs dist/binding-parity/readers "dist/binding-receipts/$LANE-rollback.json" "$receipt"
       - uses: actions/upload-artifact@v7

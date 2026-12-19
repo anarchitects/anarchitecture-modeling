@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { nativeTargets } from '../../bindings/node/loader.mjs';
 import { pin, corrected } from './pin.mjs';
 
 const [output, nativeFile, rollbackFile, ...files] = process.argv.slice(2);
@@ -22,7 +23,15 @@ assert.equal(
   sha(readFileSync('tools/binding-parity/recovery.rs')),
 );
 assert.equal(rollback.source, pin.source);
+// Preserve the original three-host proof when replaying a historical pin.
 const targets = ['darwin-arm64', 'linux-x64-gnu', 'linux-x64-musl', 'safari'];
+for (const lane of Object.keys(nativeTargets)) {
+  if (
+    !targets.includes(lane) &&
+    Object.values(pin.packages).some((p) => Object.hasOwn(p.payloads, lane))
+  )
+    targets.push(lane);
+}
 const lanes = {};
 const packages = (entry, target) =>
   Object.entries(pin.packages).map(([name, p]) => ({

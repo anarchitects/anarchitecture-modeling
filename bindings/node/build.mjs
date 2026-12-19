@@ -13,15 +13,10 @@ import {
   productManifestsByName,
   nodeSourceRoots,
 } from '../cargo-workspace.mjs';
-import { hostTarget } from './loader.mjs';
+import { hostTarget, nativeTargets } from './loader.mjs';
 
-const targets = {
-  'darwin-arm64': 'aarch64-apple-darwin',
-  'linux-x64-gnu': 'x86_64-unknown-linux-gnu',
-  'linux-x64-musl': 'x86_64-unknown-linux-musl',
-};
 const platform = hostTarget();
-const triple = targets[platform];
+const triple = nativeTargets[platform];
 const targetDir = resolve('dist/node-bindings/build');
 const env = { ...process.env };
 if (platform === 'linux-x64-musl') {
