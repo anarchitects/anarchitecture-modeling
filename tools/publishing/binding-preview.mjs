@@ -6,6 +6,14 @@ import { join } from 'node:path';
 import { nativeTargets } from '../../bindings/node/loader.mjs';
 import { checkManifest, digest } from '../boundaries/policy.mjs';
 
+export function checkBindingManifest(manifest, name, coreVersion) {
+  checkManifest(manifest, name, { packed: true, binding: true, coreVersion });
+  assert.equal(manifest.main, './native/index.mjs');
+  assert.equal(manifest.module, manifest.main);
+  assert.equal(manifest.browser, './wasm/index.mjs');
+  assert.equal(manifest.private, false);
+}
+
 // Adopt bytes from the same revision's verified multi-host producer.
 export function copyBindingPreview(
   directory,
@@ -45,14 +53,10 @@ export function copyBindingPreview(
     execFileSync('tar', ['-xOf', archive, 'package/package.json']),
   );
   assert.deepEqual(manifest, artifact.manifest);
-  checkManifest(manifest, name, { packed: true, binding: true, coreVersion });
+  checkBindingManifest(manifest, name, coreVersion);
   assert.equal(manifest.version, version);
   assert.equal(artifact.artifactVersion, version);
   assert.equal(artifact.manifestVersion, version);
-  assert.equal(manifest.main, './native/index.mjs');
-  assert.equal(manifest.module, manifest.main);
-  assert.equal(manifest.browser, './wasm/index.mjs');
-  assert.equal(manifest.private, false);
   const files = execFileSync('tar', ['-tf', archive], { encoding: 'utf8' })
     .trim()
     .split('\n')

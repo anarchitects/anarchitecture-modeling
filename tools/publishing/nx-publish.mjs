@@ -5,6 +5,7 @@ import { join, resolve, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { digest } from '../boundaries/policy.mjs';
 import { config } from './prepare.mjs';
+import { verifyPublicationArchives } from './publication-archives.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const json = (path, value) =>
@@ -205,6 +206,7 @@ if (
     'Candidate directory and new workspace required',
   );
   const report = JSON.parse(readFileSync(join(directory, 'candidate.json')));
+  verifyPublicationArchives(directory, report, 'publish');
   createPublishWorkspace(
     directory,
     workspace,

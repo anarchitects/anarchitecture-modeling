@@ -67,14 +67,22 @@ retains the fail-before-network stop switch.
 
 ## Candidate artifacts
 
-Use Node 24, Yarn 4.18.1, installed Nx 24.0.6 and npm 11.19.1. First apply and
-commit the [Nx source-version changes](releases.md#source-versioning-and-release-sequence).
-From that clean release commit, build through Nx and prepare into a new ignored
-or external directory:
+For a byte-for-byte replay, use the official Node.js 24.24.0 build used by
+the preview job, Yarn 4.18.1, the workspace's pinned Nx and npm 11.19.1.
+Check `node -p process.versions.zlib` if repacking changes the digest.
+Homebrew Node can compress identical tar contents differently. Keep the
+exact archive hash check in place.
+
+First apply and commit the [Nx source-version changes](releases.md#source-versioning-and-release-sequence).
+Run the manual **preview / next** workflow on the merged commit. To replay
+preparation locally, use a clean checkout of that commit and extract its
+`npm-binding-candidates` artifact into `dist/binding-candidates/`. Use fresh
+output directories for each run.
 
 ```sh
 NX_NO_CLOUD=true yarn nx run-many -t build
 NX_NO_CLOUD=true node tools/publishing/prepare.mjs tmp/candidate-next next
+NX_NO_CLOUD=true node tools/publishing/nx-publish.mjs tmp/candidate-next tmp/repack-check
 node --test tools/publishing/*.test.mjs
 NX_NO_CLOUD=true node tools/publishing/verify-archives.mjs
 ```
@@ -91,15 +99,15 @@ versions. Only publish metadata and exact dependency resolution are staged with
 built outputs; the archive retains the source package version. Development
 privacy and Yarn workspace links remain intact. Each tarball contains:
 
-- Existing ESM entry points and declarations under `dist/`, Node `^24.0.0`
-  engine support and the same exports. There is no CommonJS build.
+- The package root selects the Node-API entry on Node `^24.0.0` and the
+  WASM entry by default. Explicit `/native` and `/wasm` imports select the
+  same entries. The `dist/` directory contains only declarations.
 - A package-specific description, repository URL and package directory,
   consumer documentation URL pinned to the source commit and issue URL.
-- Only the accepted runtime JavaScript/declaration inventory, `package.json`,
-  README, LICENSE, NOTICE and a bounded `docs/` bundle (consumer guide, API,
-  migration/release notes and the executable lifecycle example). No source maps
-  are emitted or referenced; runtime source,
-  tests, fixtures, credentials, build state and lifecycle scripts are excluded.
+- Five prebuilt Node addons, the WASM binary, runtime modules, declarations,
+  `package.json`, README, LICENSE, NOTICE, third-party notices and a bounded
+  `docs/` bundle with consumer guides and executable examples. The archive
+  excludes source maps, tests, fixtures, credentials and lifecycle scripts.
 - An exact core dependency in the metamodel manifest, using the core candidate
   version or its Nx baseline. `workspace:`, `file:`, `link:` and private-source
   references do not escape into runtime dependencies.
@@ -116,7 +124,13 @@ the independent consumer but never republished. An empty Nx release set is refus
 `candidate.json` records source SHA, lockfile SHA-256, toolchain, actual Nx version
 data, package versions/intended tags, each archive's SHA-256/npm integrity, packed
 and unpacked sizes, file inventory and complete manifest. It contains no authority
-to release. `verify-archives.mjs` prepares twice and compares the actual tarballs,
+to release. The preview runs the [publisher's archive checks](../tools/publishing/publication-archives.mjs)
+before repacking. The protected job repeats them on the downloaded bytes
+before authorization. Both require the binding exports and exact core pin.
+Only the [original recovery](publication-recovery.md) uses the legacy export map.
+The `nx-publish.mjs` command above checks repacking without uploading anything.
+
+For private host snapshots, `verify-archives.mjs` prepares twice and compares the tarballs,
 reads their manifests/entry points, compares legal files byte-for-byte with this
 checkout and checks the tar inventory. Installed consumer copies and the guarded
 publisher use the same legal-file comparison, rejecting stale placeholders or

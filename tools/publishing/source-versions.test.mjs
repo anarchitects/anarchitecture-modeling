@@ -293,6 +293,45 @@ test(
         'next',
       ]);
       const candidate = json(join(candidateDirectory, 'candidate.json'));
+      // Exercise the protected publisher's archive checks without credentials.
+      // Only metamodel advances here, so its pin must use the previous core.
+      run(process.execPath, [
+        'tools/publishing/nx-publish.mjs',
+        candidateDirectory,
+        join(temporary, 'repack'),
+      ]);
+      assert.deepEqual(
+        json(join(candidateDirectory, 'nx-publication-check.json')).artifacts,
+        { 'modeling-metamodel': correct.packages['modeling-metamodel'].npm },
+      );
+      // Even a matching report and tarball must fail if the public root
+      // points back to the old JavaScript runtime.
+      const invalid = join(temporary, 'invalid-exports');
+      mkdirSync(invalid);
+      const stage = join(temporary, 'modeling-metamodel');
+      const manifest = json(join(stage, 'package.json'));
+      manifest.exports = json(
+        join(workspace, 'packages/modeling-metamodel/package.json'),
+      ).exports;
+      writeFileSync(join(stage, 'package.json'), JSON.stringify(manifest));
+      writeFileSync(
+        join(invalid, 'candidate.json'),
+        JSON.stringify({
+          ...candidate,
+          artifacts: {
+            'modeling-metamodel': packStage(stage, invalid, manifest),
+          },
+        }),
+      );
+      assert.throws(
+        () =>
+          run(process.execPath, [
+            'tools/publishing/nx-publish.mjs',
+            invalid,
+            join(temporary, 'invalid-repack'),
+          ]),
+        /built public exports only/,
+      );
       assert.equal(candidate.sourceSha, git('rev-parse', 'HEAD'));
       assert.deepEqual(Object.keys(candidate.artifacts), [
         'modeling-metamodel',
