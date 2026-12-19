@@ -32,10 +32,12 @@ runtime fallback is supplied.
 | Alpine 3.24.4 x64          | Same Node and npm versions, musl 1.2.6                   |
 | Apple Silicon macOS 27.2.1 | Safari 27.2, ES modules, import map and HTTP-served WASM |
 
-The next candidate adds Debian 12 ARM64 (glibc 2.36) and Intel macOS 26
-with Node 24.24.0 and Node-API 10. The published 0.1.0 pair has no binaries
-for these hosts. Check the [platform verification record](https://github.com/anarchitects/anarchitecture-modeling/issues/252)
-for the first verified release. Linux ARM64 musl remains unsupported.
+**Debian ARM64 and Intel macOS require a newer release than 0.1.0.**
+The [unpublished candidate](https://github.com/anarchitects/anarchitecture-modeling/pull/264)
+passed clean installs on Debian 12 ARM64 (glibc 2.36) and Intel macOS 26.7.3
+with Node 24.24.0 and Node-API 10. Check [#252](https://github.com/anarchitects/anarchitecture-modeling/issues/252)
+for the first verified npm release before installing on either host.
+Linux ARM64 musl remains unsupported.
 
 On Linux, Node must be able to read `/proc/self/maps` to identify its active
 loader. If import reports an unknown target, check that access and the
