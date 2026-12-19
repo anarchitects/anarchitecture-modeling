@@ -1,0 +1,184 @@
+{
+  "darwin-arm64": {
+    "sha256": "15c5c9c62e71ddbebc0d004ed17b6d2556641ba2b3448df293cc762b148370df",
+    "system": "Darwin 27.2.0 arm64",
+    "node": "v24.24.0",
+    "npm": "11.21.3",
+    "parity": 112,
+    "recovery": [
+      {
+        "producer": "darwin-arm64",
+        "kind": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "revision": "next",
+        "receipt": "rename",
+        "replay": "replayed",
+        "strictReader": "decoded"
+      },
+      {
+        "producer": "darwin-arm64",
+        "kind": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "revision": "next",
+        "receipt": "import",
+        "replay": "authoring-replayed",
+        "strictReader": "unsupported-format",
+        "admission": "incomplete"
+      }
+    ],
+    "lock": "b380e7da47d8111e49b234935bde05d761531466fd7a80aaea4de52b85672c74",
+    "historical": 5
+  },
+  "safari": {
+    "sha256": "15c5c9c62e71ddbebc0d004ed17b6d2556641ba2b3448df293cc762b148370df",
+    "system": "Darwin 27.2.0 arm64",
+    "node": "v24.24.0",
+    "npm": "11.21.3",
+    "parity": 112,
+    "recovery": [
+      {
+        "producer": "safari",
+        "kind": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "revision": "next",
+        "receipt": "rename",
+        "replay": "replayed",
+        "strictReader": "decoded"
+      },
+      {
+        "producer": "safari",
+        "kind": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "revision": "next",
+        "receipt": "import",
+        "replay": "authoring-replayed",
+        "strictReader": "unsupported-format",
+        "admission": "incomplete"
+      }
+    ],
+    "lock": "b380e7da47d8111e49b234935bde05d761531466fd7a80aaea4de52b85672c74",
+    "historical": 5
+  },
+  "linux-arm64-gnu": {
+    "sha256": "f4530137220468ced59ecbf173ba71ec3c50f371894807a05e604b0e23d857a0",
+    "system": "Linux 7.0.0-1020-azure aarch64",
+    "node": "v24.24.0",
+    "npm": "11.21.3",
+    "glibc": "2.36",
+    "parity": 112,
+    "recovery": [
+      {
+        "producer": "linux-arm64-gnu",
+        "kind": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "revision": "next",
+        "receipt": "rename",
+        "replay": "replayed",
+        "strictReader": "decoded"
+      },
+      {
+        "producer": "linux-arm64-gnu",
+        "kind": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "revision": "next",
+        "receipt": "import",
+        "replay": "authoring-replayed",
+        "strictReader": "unsupported-format",
+        "admission": "incomplete"
+      }
+    ],
+    "lock": "b380e7da47d8111e49b234935bde05d761531466fd7a80aaea4de52b85672c74",
+    "historical": 5
+  },
+  "darwin-x64": {
+    "sha256": "d7cd0f0426f3d38dd8f8fbf0030192d733d07b06c8fe6a93e16839b6ffd9edd4",
+    "system": "Darwin 25.6.0 x86_64",
+    "node": "v24.24.0",
+    "npm": "11.21.3",
+    "parity": 112,
+    "recovery": [
+      {
+        "producer": "darwin-x64",
+        "kind": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "revision": "next",
+        "receipt": "rename",
+        "replay": "replayed",
+        "strictReader": "decoded"
+      },
+      {
+        "producer": "darwin-x64",
+        "kind": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "revision": "next",
+        "receipt": "import",
+        "replay": "authoring-replayed",
+        "strictReader": "unsupported-format",
+        "admission": "incomplete"
+      }
+    ],
+    "lock": "b380e7da47d8111e49b234935bde05d761531466fd7a80aaea4de52b85672c74",
+    "historical": 5
+  },
+  "linux-x64-gnu": {
+    "sha256": "8ced48e8528a18194da937cd3207f3951faa01d1aeff56f173481d8b6939db3d",
+    "system": "Linux 7.0.0-1018-aws x86_64",
+    "node": "v24.24.0",
+    "npm": "11.21.3",
+    "glibc": "2.39",
+    "parity": 112,
+    "recovery": [
+      {
+        "producer": "linux-x64-gnu",
+        "kind": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "revision": "next",
+        "receipt": "rename",
+        "replay": "replayed",
+        "strictReader": "decoded"
+      },
+      {
+        "producer": "linux-x64-gnu",
+        "kind": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "revision": "next",
+        "receipt": "import",
+        "replay": "authoring-replayed",
+        "strictReader": "unsupported-format",
+        "admission": "incomplete"
+      }
+    ],
+    "lock": "b380e7da47d8111e49b234935bde05d761531466fd7a80aaea4de52b85672c74",
+    "historical": 5
+  },
+  "linux-x64-musl": {
+    "sha256": "28545296a86c36394f2be7355d3d149c7abe4f93a09f55e905b951bcb5ba1f0c",
+    "system": "Linux 7.0.0-1018-aws x86_64",
+    "node": "v24.24.0",
+    "npm": "11.21.3",
+    "parity": 112,
+    "recovery": [
+      {
+        "producer": "linux-x64-musl",
+        "kind": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "revision": "next",
+        "receipt": "rename",
+        "replay": "replayed",
+        "strictReader": "decoded"
+      },
+      {
+        "producer": "linux-x64-musl",
+        "kind": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "revision": "next",
+        "receipt": "import",
+        "replay": "authoring-replayed",
+        "strictReader": "unsupported-format",
+        "admission": "incomplete"
+      }
+    ],
+    "lock": "b380e7da47d8111e49b234935bde05d761531466fd7a80aaea4de52b85672c74",
+    "historical": 5
+  }
+}

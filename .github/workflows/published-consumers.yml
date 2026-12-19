@@ -53,12 +53,26 @@ jobs:
           if-no-files-found: error
 
   installed:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        lane: [linux-x64-gnu, linux-x64-musl]
+        include:
+          - lane: linux-x64-gnu
+            runner: ubuntu-24.04
+            machine: x86_64
+          - lane: linux-x64-musl
+            runner: ubuntu-24.04
+            machine: x86_64
+            image: node:24.24.0-alpine3.24@sha256:87993125b8cd7eb49d7e75b257f0070f652111199a624f561e199f742eb21e6d
+          - lane: linux-arm64-gnu
+            runner: ubuntu-24.04-arm
+            machine: aarch64
+            image: node:24.24.0-bookworm-slim@sha256:d7c0d0e26a08caae4633b9be54935402065f0fa12746fbeabc4ce59a2e19c365
+          - lane: darwin-x64
+            runner: macos-26-intel
+            machine: x86_64
     steps:
       - uses: actions/checkout@v7
         with:
@@ -68,20 +82,22 @@ jobs:
         with:
           node-version: 24.24.0
           package-manager-cache: false
-      - name: Verify the public npm pair on native x64
+      - name: Verify public npm 0.1.1 on the native host
         env:
           LANE: ${{ matrix.lane }}
+          IMAGE: ${{ matrix.image }}
+          MACHINE: ${{ matrix.machine }}
         run: |
-          test "$(uname -m)" = x86_64
+          test "$(uname -m)" = "$MACHINE"
           mkdir -p "$RUNNER_TEMP/receipt"
           npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund npm@11.19.1
-          if [ "$LANE" = linux-x64-gnu ]; then
-            PATH="$RUNNER_TEMP/cli/node_modules/.bin:$PATH" node tools/proofs/published/npm.mjs "$LANE" "$RUNNER_TEMP/receipt"
+          args=(node tools/proofs/published/npm.mjs --release=0.1.1 "$LANE")
+          if [ -z "$IMAGE" ]; then
+            PATH="$RUNNER_TEMP/cli/node_modules/.bin:$PATH" "${args[@]}" "$RUNNER_TEMP/receipt"
           else
             docker run --rm -v "$PWD:/proof:ro" -w /proof \
               -v "$RUNNER_TEMP/cli:/cli:ro" -v "$RUNNER_TEMP/receipt:/receipt" \
-              node:24.24.0-alpine3.24@sha256:87993125b8cd7eb49d7e75b257f0070f652111199a624f561e199f742eb21e6d \
-              sh -ec 'PATH="/cli/node_modules/.bin:$PATH" node tools/proofs/published/npm.mjs linux-x64-musl /receipt'
+              "$IMAGE" sh -ec 'PATH="/cli/node_modules/.bin:$PATH" "$@"' sh "${args[@]}" /receipt
           fi
       - uses: actions/upload-artifact@v7
         with:

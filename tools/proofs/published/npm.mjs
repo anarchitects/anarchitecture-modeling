@@ -1,4 +1,4 @@
-// Read-only proof of the #208 npm publications, independent of Cargo availability.
+// Read-only proof of the pinned npm publications, independent of Cargo availability.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -20,13 +20,23 @@ import { verifyNpmProvenance } from '../../publishing/npm-provenance.mjs';
 import { verifyPublishedArtifact } from '../../publishing/registry.mjs';
 import { recover, saveReader } from './recovery.mjs';
 
-const [lane, destination, native] = process.argv.slice(2);
+// Keep the original #209 replay command and its immutable inputs intact.
+const args = process.argv.slice(2);
+const current = args[0] === '--release=0.1.1';
+if (current) args.shift();
+const [lane, destination, native] = args;
+const inputs = current
+  ? join(import.meta.dirname, '0.1.1')
+  : import.meta.dirname;
 const platforms = ['darwin-arm64', 'linux-x64-gnu', 'linux-x64-musl'];
+if (current) platforms.push('darwin-x64', 'linux-arm64-gnu');
 const registry = 'https://registry.npmjs.org';
-const controller = '6ee56a6019b7530481a94cb69e01d7dfbef0f60e';
+const controller = current
+  ? 'adb3749d2f6a024869f641574bf1b4a4a1a89535'
+  : '6ee56a6019b7530481a94cb69e01d7dfbef0f60e';
 const runs = {
-  'modeling-core': 49768319359,
-  'modeling-metamodel': 49769575935,
+  'modeling-core': current ? 50490851325 : 49768319359,
+  'modeling-metamodel': current ? 50490851325 : 49769575935,
 };
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const read = (file) => JSON.parse(readFileSync(file));
@@ -34,17 +44,21 @@ const write = (file, data) =>
   writeFileSync(file, JSON.stringify(data, null, 2) + '\n', { flag: 'wx' });
 const host = (cmd, ...args) =>
   execFileSync(cmd, args, { encoding: 'utf8' }).trim();
-const pinFile = join(import.meta.dirname, 'pin.json');
+const pinFile = join(inputs, 'pin.json');
 assert.equal(
   sha(readFileSync(pinFile)),
-  'e7b5152e952ea1b8550b9af0f964a14507306304f70d0175122723995783a9fd',
+  current
+    ? '5426f7334587ca8738b60653db7431a6492c7554314ed664c0c84b6dd4b222f4'
+    : 'e7b5152e952ea1b8550b9af0f964a14507306304f70d0175122723995783a9fd',
 );
 const pin = read(pinFile);
-const lockFile = join(import.meta.dirname, 'npm-lock.json');
+const lockFile = join(inputs, 'npm-lock.json');
 const lockSha256 = sha(readFileSync(lockFile));
 assert.equal(
   lockSha256,
-  'e1c47dd8dcf7574e40735363a68fa4025030bb0156fbea6ab347749575ebe172',
+  current
+    ? '00137b636922ab78f84b179ff52f48e53568259da5baa9d80ab232a8f10826c2'
+    : 'e1c47dd8dcf7574e40735363a68fa4025030bb0156fbea6ab347749575ebe172',
 );
 const lock = read(lockFile);
 const locked = (name) => lock.packages['node_modules/' + name];
@@ -61,8 +75,22 @@ function checkHost() {
   assert.equal(process.version, 'v24.24.0');
   assert.equal(process.versions.napi, '10');
   const glibc = process.report.getReport().header.glibcVersionRuntime;
-  if (lane === 'darwin-arm64')
+  if (process.platform === 'darwin') {
+    if (lane === 'darwin-x64')
+      assert.notEqual(host('sysctl', '-in', 'sysctl.proc_translated'), '1');
     return { macOS: host('sw_vers', '-productVersion') };
+  }
+  if (lane === 'linux-arm64-gnu') {
+    const os = readFileSync('/etc/os-release', 'utf8');
+    assert.match(os, /^ID=debian$/m);
+    assert.match(os, /^VERSION_ID="12"$/m);
+    assert.equal(glibc, '2.36');
+    return {
+      debian: host('cat', '/etc/debian_version'),
+      glibc,
+      libc: host('dpkg-query', '-W', 'libc6'),
+    };
+  }
   if (lane === 'linux-x64-gnu') {
     assert.match(readFileSync('/etc/os-release', 'utf8'), /^ID=ubuntu$/m);
     assert.match(
@@ -188,7 +216,7 @@ const system = checkHost();
 checkLock();
 const output = resolve(destination);
 mkdirSync(output, { recursive: true });
-const npm = realpathSync(host('which', 'npm'));
+const npm = realpathSync(host('sh', '-c', 'command -v npm'));
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'published-npm-')));
 try {
   assert.ok(

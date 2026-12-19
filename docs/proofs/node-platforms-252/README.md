@@ -78,9 +78,8 @@ The host report includes the OS and tool versions.
 
 ## Release follow-up
 
-For [#252](https://github.com/anarchitects/anarchitecture-modeling/issues/252),
-repeat the matrix on the [versioned release pair](../../releases.md) and link
-both published archives and clean registry installs for downstream verification.
+The [0.1.1 release record](../published-252/README.md) links the published
+archives, the versioned five-host matrix and the registry install results.
 Check recovery against the [last supported deployment](../../production-registry-controls.md#3-verify-and-authorize-the-exact-candidate)
 on each host. The published `0.1.0` pair cannot serve as a Node rollback on
 either new host because it lacks both binaries. Consumer adoption remains a

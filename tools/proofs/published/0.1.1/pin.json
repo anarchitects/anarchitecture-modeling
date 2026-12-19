@@ -1,0 +1,44 @@
+{
+  "source": "adb3749d2f6a024869f641574bf1b4a4a1a89535",
+  "run": 50483902510,
+  "fixtureTree": "921f6c9b50afcd964613d02732144865b528b8e5",
+  "packages": {
+    "modeling-core": {
+      "npm": "964510af7ad479f5f81be01a0b7a7995da7796f3b431e06982abea22681dbdbf",
+      "payloads": {
+        "darwin-arm64": "9175b60c6e8c95fc2fc8d335ea15881b6aa36c3c7cb8d2fde1d069065defdc8f",
+        "darwin-x64": "06bec20e23dfe9475c5cdc552dc38dac9b865a97debb3abe607ecb418aaa12fa",
+        "linux-arm64-gnu": "cfdbe89e08078c33aaad1690a2851904b2507a4269305a416a7ccd3e1cf0cbef",
+        "linux-x64-gnu": "b2e5fd214b9f00643f6af3375f2e58bc8c66be5664ae3d93845444ffb7b2d928",
+        "linux-x64-musl": "34805b2e07d880d3fc9bfa8b75967fd9673f79a79ff3cd9dc9bffa06dd353475",
+        "wasm": "2ab7e087781365bea6ffaa32627ed69dbbeeb5349f979f947abe5372d30db982"
+      },
+      "npmVersion": "0.1.1",
+      "semanticCrates": {
+        "anarchitects-modeling-core": "0.0.2"
+      },
+      "cargoName": "anarchitects-modeling-core",
+      "cargoVersion": "0.0.2",
+      "cargo": "4bc3ef593ac53a637d8ccb436ae7053cbb7dca925499a710b944cabd8305fcea"
+    },
+    "modeling-metamodel": {
+      "npm": "f2561b0730e47c1a0a7fb312f97e2682bb7bae68405e998cdad37caa73f15cb0",
+      "payloads": {
+        "darwin-arm64": "a5879545c69c28f62596e0ed054c8048f272d39d27dc4fc63017e9f34eb11243",
+        "darwin-x64": "53d10161352217c2281e7cc335aa110ba7c2746c10554ed0c5bb1dee1cd801f0",
+        "linux-arm64-gnu": "92607beed792918c280ebfe4dc7efa0b05b08c135336b6da7341084da6ebd1ce",
+        "linux-x64-gnu": "fb971cbd74d7d368d448a7a63ea5736d523bfc2436aa2ee58f1bd73ada47392a",
+        "linux-x64-musl": "bcb78133fdae46977a3600d96f2475654ad92ff15019b84df13ffd1a8c28913a",
+        "wasm": "40e554e552aaef3b458f20f34ed711a347ac7f287499ba2d9ebbd4cf01cddc18"
+      },
+      "npmVersion": "0.1.1",
+      "semanticCrates": {
+        "anarchitects-modeling-core": "0.0.2",
+        "anarchitects-modeling-metamodel": "0.0.2"
+      },
+      "cargoName": "anarchitects-modeling-metamodel",
+      "cargoVersion": "0.0.2",
+      "cargo": "d1ea593e16e5d03fc6204b2d0bfc5b1bb7316f33b1e6bbf20c948b875f139ab6"
+    }
+  }
+}

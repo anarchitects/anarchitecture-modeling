@@ -8,7 +8,12 @@ the original baseline observations below remain historical evidence.
 
 ## Capability-first binding CI
 
-The [five-host Node verification record](proofs/node-platforms-252/README.md)
+The [published registry workflow](../.github/workflows/published-consumers.yml)
+installs npm 0.1.1 on native Intel macOS, Debian ARM64, Ubuntu x64 and Alpine x64.
+The [release record](proofs/published-252/README.md) includes the Apple Silicon
+and Safari checks and explains how to replay them.
+
+The earlier [five-host Node verification record](proofs/node-platforms-252/README.md)
 links the native jobs and shows how to verify their artifacts and replay the
 same pair on Apple Silicon.
 
