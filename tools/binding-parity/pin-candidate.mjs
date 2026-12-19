@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { nativeTargets } from '../../bindings/node/loader.mjs';
 import { semanticCrates } from '../../bindings/cargo-workspace.mjs';
 import oracle from './oracle.json' with { type: 'json' };
 
@@ -39,12 +40,7 @@ for (const name of ['modeling-core', 'modeling-metamodel']) {
   run ??= Number(producer[1]);
   assert.equal(run, Number(producer[1]));
   const payloads = {};
-  for (const lane of [
-    'darwin-arm64',
-    'linux-x64-gnu',
-    'linux-x64-musl',
-    'wasm',
-  ]) {
+  for (const lane of [...Object.keys(nativeTargets), 'wasm']) {
     const builder = receipt.builders[lane];
     if (lane !== 'wasm') assert.equal(builder.sourceRevision, revision);
     payloads[lane] =

@@ -28,8 +28,10 @@ npm install --save-exact @anarchitects/modeling-core
 - **Node.js** loads the prebuilt Node-API addon synchronously on import.
   The package root and `/native` select the same implementation. Keep the
   entire `native/` directory in the deployed package. No initialization is needed.
-  Verified with Node 24.24.0 on Apple Silicon macOS, Ubuntu 24.04 x64 (glibc)
-  and Alpine 3.24.4 x64 (musl).
+  Version 0.1.0 was verified with Node 24.24.0 on Apple Silicon macOS,
+  Ubuntu 24.04 x64 (glibc) and Alpine 3.24.4 x64 (musl). For Linux ARM64
+  glibc and Intel macOS, check the [platform coverage](../../docs/consumer/README.md#installation-and-compatibility)
+  before selecting a version.
 - **Browser** imports use WebAssembly. Map the package root to the installed
   `wasm/index.mjs` or select the `/wasm` export. Serve the adjacent binary
   over HTTP with `application/wasm`. Call `await init()` on the module
