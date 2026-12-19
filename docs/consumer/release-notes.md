@@ -4,6 +4,18 @@ Version numbers below identify releases and compatibility changes. For normal
 installation, follow the [consumer guide](README.md#installation-and-compatibility)
 and keep your dependency lockfile.
 
+## 0.1.1
+
+- Both packages add prebuilt Node-API addons for Linux ARM64 with glibc
+  and Intel macOS. Existing imports stay the same. Linux ARM64 with musl
+  remains unsupported. Check [availability and tested hosts](README.md#installation-and-compatibility)
+  before installing. Metamodel 0.1.1 requires core 0.1.1.
+- Metamodel adds an optional [ordered relationship member rule](api.md#ordered-relationship-member-groups).
+  It checks that each member belongs to its endpoint and that the two
+  ordered lists have the same length. Existing packs need no migration.
+- Save a working build before upgrading. The 0.1.0 pair cannot run on
+  either new Node host. See [upgrade and recovery](migration.md#upgrading-to-011).
+
 ## 0.1.0 — 16 December 2026
 
 [Core 0.1.0](https://www.npmjs.com/package/@anarchitects/modeling-core/v/0.1.0)

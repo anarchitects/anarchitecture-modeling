@@ -16,7 +16,8 @@ Rust toolchain nor a JavaScript compiler to run the example.
 
 The example imports both packages. Metamodel pins its core dependency to an
 exact version. Install the matching pair and keep your application lockfile.
-Run these commands in an empty directory to install the current npm release.
+On Linux ARM64 with glibc or Intel macOS, check that the current npm
+release is at least 0.1.1. Run these commands in an empty directory.
 
 <!-- quickstart:registry-install -->
 
@@ -30,10 +31,9 @@ npm install --save-exact @anarchitects/modeling-core @anarchitects/modeling-meta
 - **Node.js** loads the prebuilt Node-API addon synchronously on import.
   The package root and `/native` select the same implementation. Keep the
   entire `native/` directory in the deployed package. No initialization is needed.
-  Version 0.1.0 was verified with Node 24.24.0 on Apple Silicon macOS,
-  Ubuntu 24.04 x64 (glibc) and Alpine 3.24.4 x64 (musl). For Linux ARM64
-  glibc and Intel macOS, check the [platform coverage](../../docs/consumer/README.md#installation-and-compatibility)
-  before selecting a version.
+  Version 0.1.1 adds prebuilt addons for Linux ARM64 with glibc and Intel
+  macOS. Version 0.1.0 covers Apple Silicon macOS and Linux x64 with glibc
+  or musl. Both versions exclude Linux ARM64 with musl.
 - **Browser** imports use WebAssembly. Map the package root to the installed
   `wasm/index.mjs` or select the `/wasm` export. Serve the adjacent binary
   over HTTP with `application/wasm`. Call and await `init()` on each package
@@ -150,12 +150,12 @@ shows how contract 1.1 works. An independently versioned
 profile contributes a classification, local role reference and constraint to
 two existing types. Use the exact pack pins when reopening the model.
 
-For a local relationship with corresponding member lists, the source
-build supports `foundation:endpoint-member-groups` version `1`. Each
+For a local relationship with corresponding member lists, version
+0.1.1 supports `foundation:endpoint-member-groups` version `1`. Each
 `foundation:source` member must belong to the actual source element and
 each `foundation:target` member to the target. Both lists must be ordered
 and equally long. See the [pack and registration example](../../docs/consumer/api.md#ordered-relationship-member-groups).
-The published 0.1.0 reader reports this operator as unsupported.
+Use a new pack version for this rule. The 0.1.0 reader reports it as unsupported.
 
 Contract 1.2 supports typed external reference properties. The host
 supplies trusted observations and freshness policy for each assessment. Offline

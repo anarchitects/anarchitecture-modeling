@@ -14,7 +14,8 @@ are included. The package ships prebuilt Rust bindings. You need neither a
 Rust toolchain nor a JavaScript compiler to run the example.
 
 The example imports only core. Keep the application lockfile after installation.
-Run these commands in an empty directory to install the current npm release.
+On Linux ARM64 with glibc or Intel macOS, check that the current npm
+release is at least 0.1.1. Run these commands in an empty directory.
 
 <!-- quickstart:registry-install -->
 
@@ -28,10 +29,9 @@ npm install --save-exact @anarchitects/modeling-core
 - **Node.js** loads the prebuilt Node-API addon synchronously on import.
   The package root and `/native` select the same implementation. Keep the
   entire `native/` directory in the deployed package. No initialization is needed.
-  Version 0.1.0 was verified with Node 24.24.0 on Apple Silicon macOS,
-  Ubuntu 24.04 x64 (glibc) and Alpine 3.24.4 x64 (musl). For Linux ARM64
-  glibc and Intel macOS, check the [platform coverage](../../docs/consumer/README.md#installation-and-compatibility)
-  before selecting a version.
+  Version 0.1.1 adds prebuilt addons for Linux ARM64 with glibc and Intel
+  macOS. Version 0.1.0 covers Apple Silicon macOS and Linux x64 with glibc
+  or musl. Both versions exclude Linux ARM64 with musl.
 - **Browser** imports use WebAssembly. Map the package root to the installed
   `wasm/index.mjs` or select the `/wasm` export. Serve the adjacent binary
   over HTTP with `application/wasm`. Call `await init()` on the module
