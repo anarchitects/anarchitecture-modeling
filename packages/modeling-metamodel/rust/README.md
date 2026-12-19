@@ -7,8 +7,8 @@ The crate includes no particular standard, editor or storage service.
 
 ## Install
 
-Add [anarchitects-modeling-metamodel](https://crates.io/crates/anarchitects-modeling-metamodel/0.0.1)
-and [anarchitects-modeling-core](https://crates.io/crates/anarchitects-modeling-core/0.0.1)
+Add [anarchitects-modeling-metamodel](https://crates.io/crates/anarchitects-modeling-metamodel/0.0.2)
+and [anarchitects-modeling-core](https://crates.io/crates/anarchitects-modeling-core/0.0.2)
 to your application. Metamodel requires exactly the core version pinned
 below. The example imports both crates directly.
 
@@ -23,8 +23,8 @@ Create a binary with `cargo new --edition 2024 profiles`. In
 
 ```toml
 [dependencies]
-anarchitects-modeling-core = "=0.0.1"
-anarchitects-modeling-metamodel = "=0.0.1"
+anarchitects-modeling-core = "=0.0.2"
+anarchitects-modeling-metamodel = "=0.0.2"
 ```
 
 Save this as `profiles/src/main.rs`.
@@ -74,13 +74,14 @@ produce diagnostics. The library never downloads packs or picks a newer one.
 | Save and reopen  | Use `encode_document` and `decode_document` for strict checkpoints. Keep the original bytes if decoding fails or coverage is incomplete.                                       |
 | Work with drafts | Choose an explicit policy for `prepare_authoring_import`. Use `encode_authoring_document` and `decode_authoring_document` for drafts, which the strict reader refuses.         |
 
-For paired members on a local relationship, the source build adds
+For paired members on a local relationship, version 0.0.2 adds
 `ENDPOINT_MEMBER_GROUPS_OPERATOR` (`foundation:endpoint-member-groups`,
 version `1`). Declare two ordered roles named `foundation:source` and
 `foundation:target` and register the exact pack and rule. Use empty
 parameters. Validation checks each member's owner against its endpoint
 and requires equal lengths. The member at index `i` pairs with index `i`
-on the other side. The published 0.0.1 crate does not implement this rule.
+on the other side. Use a new pack version when adding this rule. Keep the
+previous pack for readers using 0.0.1, which cannot validate the new rule.
 
 Strict and draft documents use separate version-1 envelopes with model
 format 2. Check codec limits and the returned result before replacing data.
@@ -94,8 +95,8 @@ Reopening resets live undo and redo history.
 
 ## Compatibility and support
 
-See the [versioned API reference](https://docs.rs/anarchitects-modeling-metamodel/0.0.1/anarchitects_modeling_metamodel/)
-and [release notes](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-metamodel-rust@0.0.1/packages/modeling-metamodel/rust/CHANGELOG.anarchitects.md).
+See the [versioned API reference](https://docs.rs/anarchitects-modeling-metamodel/0.0.2/anarchitects_modeling_metamodel/)
+and [release notes](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-metamodel-rust@0.0.2/packages/modeling-metamodel/rust/CHANGELOG.anarchitects.md).
 
 The original `modeling-metamodel` and `modeling-core` crates were removed
 from crates.io. Follow the [Rust migration guide](https://github.com/anarchitects/anarchitecture-modeling/blob/65e549ab1fb7b09be8fccec04bbf03cbdc1b535c/docs/proofs/published-242/README.md#migrate-a-rust-application)
