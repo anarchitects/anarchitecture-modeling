@@ -70,6 +70,10 @@ impl Validator<'_> {
             return;
         };
         let source = ValidationProvenance::constraint(r, Some(def));
+        let operator = (
+            def.rule.operator.id.as_str(),
+            def.rule.operator.version.as_str(),
+        );
         let mut names = HashSet::new();
         for (i, role) in inst.roles.iter().enumerate() {
             let at = at!(location, "roles", i);
@@ -99,12 +103,17 @@ impl Validator<'_> {
                     &source,
                 );
             }
+            let mut seen = HashSet::new();
             if decl.distinct
-                && members.iter().map(|r| &r.id).collect::<HashSet<_>>().len() != members.len()
+                && let Some(j) = members.iter().position(|m| !seen.insert(&m.id))
             {
                 self.error(
                     "validation.duplicate-member",
-                    at.clone(),
+                    if operator == ENDPOINT_MEMBER_GROUPS_OPERATOR {
+                        at!(&at, "group", "members", j)
+                    } else {
+                        at.clone()
+                    },
                     "Use distinct member identities in this role.",
                     &source,
                 );
@@ -141,14 +150,12 @@ impl Validator<'_> {
                 "Register the exact pack/rule/operator identity only once.",
                 &source,
             );
-            return;
         }
-        if count == 0
-            || (
-                def.rule.operator.id.as_str(),
-                def.rule.operator.version.as_str(),
-            ) != crate::MEMBER_GROUP_OPERATOR
-        {
+        let supported = matches!(
+            operator,
+            MEMBER_GROUP_OPERATOR | ENDPOINT_MEMBER_GROUPS_OPERATOR
+        );
+        if count == 0 || !supported {
             self.report(
                 "validation.unsupported-rule",
                 location.clone(),
@@ -156,16 +163,26 @@ impl Validator<'_> {
                 Some(&source),
                 Severity::Warning,
             );
+        }
+        if count != 1 || !supported {
             return;
         }
         if inst.parameters.iter().next().is_some() {
             self.report(
                 "validation.unsupported-parameters",
                 at!(location, "parameters"),
-                "The member-group operator has no parameters; their semantics are not validated.",
+                if operator == ENDPOINT_MEMBER_GROUPS_OPERATOR {
+                    "The endpoint-member-groups operator has no parameters; their semantics are not validated."
+                } else {
+                    "The member-group operator has no parameters; their semantics are not validated."
+                },
                 Some(&source),
                 Severity::Warning,
             );
+        }
+        if operator == ENDPOINT_MEMBER_GROUPS_OPERATOR {
+            self.endpoint_groups(b, def, location, &source);
+            return;
         }
         let ModelEntityReference::Element(owner) = &b.subject else {
             self.error(
@@ -177,20 +194,109 @@ impl Validator<'_> {
             return;
         };
         for (i, role) in inst.roles.iter().enumerate() {
-            for (j, m) in role.group.members.iter().enumerate() {
-                if !self
-                    .model
-                    .members
-                    .iter()
-                    .any(|entity| entity.id == m.id && entity.owner == *owner)
-                {
-                    self.error(
-                        "validation.member-owner",
-                        at!(location,"roles",i,"group","members",j),
-                        "Use members owned by the constrained element; cross-element groups require a different rule.",
-                        &source,
-                    );
-                }
+            self.group_owner(
+                role, owner, &at!(location, "roles", i), &source,
+                "Use members owned by the constrained element; cross-element groups require a different rule.",
+            );
+        }
+    }
+
+    fn endpoint_groups(
+        &mut self,
+        binding: &ConstraintBinding,
+        def: &ConstraintDefinition,
+        location: &ModelLocation,
+        provenance: &ValidationProvenance,
+    ) {
+        const SOURCE: &str = "foundation:source";
+        const TARGET: &str = "foundation:target";
+        let relationship = match &binding.subject {
+            ModelEntityReference::Relationship(subject) => {
+                self.model.relationships.iter().find(|r| r.id == subject.id)
+            }
+            _ => None,
+        };
+        let Some(rel) = relationship else {
+            self.error(
+                "validation.rule-subject",
+                location.clone(),
+                "The endpoint-member-groups operator requires a relationship subject.",
+                provenance,
+            );
+            return;
+        };
+        if def.roles.len() != 2
+            || ![SOURCE, TARGET]
+                .iter()
+                .all(|id| def.roles.iter().any(|role| role.id == *id && role.ordered))
+        {
+            self.error(
+                "validation.endpoint-roles",
+                at!(location, "roles"),
+                "Declare exactly two ordered roles, foundation:source and foundation:target.",
+                provenance,
+            );
+            return;
+        }
+        // The common role checks already diagnose missing, unknown or duplicate bindings.
+        let [first, second] = binding.instance.roles.as_slice() else {
+            return;
+        };
+        let owners = match (first.role.as_str(), second.role.as_str()) {
+            (SOURCE, TARGET) => [&rel.source, &rel.target],
+            (TARGET, SOURCE) => [&rel.target, &rel.source],
+            _ => return,
+        };
+        let left = first.group.members.len();
+        let right = second.group.members.len();
+        if left != right {
+            let longer = usize::from(right > left);
+            self.error(
+                "validation.endpoint-group-length",
+                at!(
+                    location,
+                    "roles",
+                    longer,
+                    "group",
+                    "members",
+                    left.min(right)
+                ),
+                "Supply one source and one target member at every position.",
+                provenance,
+            );
+        }
+        for (i, (role, owner)) in binding.instance.roles.iter().zip(owners).enumerate() {
+            self.group_owner(
+                role,
+                owner,
+                &at!(location, "roles", i),
+                provenance,
+                "Use a member owned by the relationship endpoint for this role.",
+            );
+        }
+    }
+
+    fn group_owner(
+        &mut self,
+        role: &BoundRole,
+        owner: &ElementReference,
+        location: &ModelLocation,
+        provenance: &ValidationProvenance,
+        message: &str,
+    ) {
+        for (j, member) in role.group.members.iter().enumerate() {
+            if !self
+                .model
+                .members
+                .iter()
+                .any(|m| m.id == member.id && &m.owner == owner)
+            {
+                self.error(
+                    "validation.member-owner",
+                    at!(location, "group", "members", j),
+                    message,
+                    provenance,
+                );
             }
         }
     }

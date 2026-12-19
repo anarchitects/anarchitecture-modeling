@@ -148,6 +148,13 @@ shows how contract 1.1 works. An independently versioned
 profile contributes a classification, local role reference and constraint to
 two existing types. Use the exact pack pins when reopening the model.
 
+For a local relationship with corresponding member lists, the source
+build supports `foundation:endpoint-member-groups` version `1`. Each
+`foundation:source` member must belong to the actual source element and
+each `foundation:target` member to the target. Both lists must be ordered
+and equally long. See the [pack and registration example](../../docs/consumer/api.md#ordered-relationship-member-groups).
+The published 0.1.0 reader reports this operator as unsupported.
+
 Contract 1.2 supports typed external reference properties. The host
 supplies trusted observations and freshness policy for each assessment. Offline
 reopen preserves the reference and reports partial coverage. See the
