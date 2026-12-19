@@ -1,3 +1,21 @@
+## 0.0.2
+
+### 🚀 Features
+
+- **modeling-metamodel-rust:** validate ordered member groups against relationship endpoints
+
+### 🩹 Fixes
+
+- repair migration links in both packaged Rust guides
+
+### 🧱 Updated Dependencies
+
+- Updated modeling-core-rust to 0.0.2
+
+### ❤️ Thank You
+
+- Johan Vrolix
+
 ## 0.0.1
 
 ### init

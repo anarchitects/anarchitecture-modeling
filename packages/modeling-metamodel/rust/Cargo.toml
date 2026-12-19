@@ -1,9 +1,9 @@
 [package]
 name = "anarchitects-modeling-metamodel"
-version = "0.0.1"
+version = "0.0.2"
 edition.workspace = true
 publish.workspace = true
 license.workspace = true
 
 [dependencies]
-anarchitects-modeling-core = { path = "../../modeling-core/rust", version = "=0.0.1" }
+anarchitects-modeling-core = { path = "../../modeling-core/rust", version = "=0.0.2" }

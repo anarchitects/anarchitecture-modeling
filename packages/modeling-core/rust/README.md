@@ -10,7 +10,7 @@ commands or a document codec.
 
 ## Install
 
-Add [anarchitects-modeling-core](https://crates.io/crates/anarchitects-modeling-core/0.0.1)
+Add [anarchitects-modeling-core](https://crates.io/crates/anarchitects-modeling-core/0.0.2)
 to your application using the exact version below. The example uses only core.
 
 Tested with the Rust 2024 edition, Cargo and rustc 1.100.1 on Apple Silicon
@@ -24,7 +24,7 @@ Create a binary application with `cargo new --edition 2024 catalog`. In
 
 ```toml
 [dependencies]
-anarchitects-modeling-core = "=0.0.1"
+anarchitects-modeling-core = "=0.0.2"
 ```
 
 Save this as `catalog/src/main.rs`.
@@ -66,8 +66,8 @@ Model format 2 is versioned independently of the crate and profile.
 
 ## Compatibility and support
 
-See the [versioned API reference](https://docs.rs/anarchitects-modeling-core/0.0.1/anarchitects_modeling_core/)
-and [release notes](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-core-rust@0.0.1/packages/modeling-core/rust/CHANGELOG.anarchitects.md).
+See the [versioned API reference](https://docs.rs/anarchitects-modeling-core/0.0.2/anarchitects_modeling_core/)
+and [release notes](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-core-rust@0.0.2/packages/modeling-core/rust/CHANGELOG.anarchitects.md).
 
 The original `modeling-core` and `modeling-metamodel` crates were removed
 from crates.io. Follow the [Rust migration guide](https://github.com/anarchitects/anarchitecture-modeling/blob/65e549ab1fb7b09be8fccec04bbf03cbdc1b535c/docs/proofs/published-242/README.md#migrate-a-rust-application)
