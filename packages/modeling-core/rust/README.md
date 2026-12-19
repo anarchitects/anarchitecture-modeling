@@ -69,19 +69,28 @@ Model format 2 is versioned independently of the crate and profile.
 See the [versioned API reference](https://docs.rs/anarchitects-modeling-core/0.0.1/anarchitects_modeling_core/)
 and [release notes](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-core-rust@0.0.1/packages/modeling-core/rust/CHANGELOG.anarchitects.md).
 
-If you use [modeling-core](https://crates.io/crates/modeling-core/0.0.1),
-replace the dependency with the one above and change Rust imports from
-`modeling_core` to `anarchitects_modeling_core`. The two packages define
-distinct Rust types even at the same version.
-Migrate all callers that exchange typed values together. A local dependency
-alias can preserve an import name but cannot convert those values.
-If you use metamodel, upgrade to `anarchitects-modeling-metamodel` at
-the same time and use its exact core version.
+The original `modeling-core` and `modeling-metamodel` crates were removed
+from crates.io. Follow the [Rust migration guide](https://github.com/anarchitects/anarchitecture-modeling/blob/65e549ab1fb7b09be8fccec04bbf03cbdc1b535c/docs/proofs/published-242/README.md#migrate-a-rust-application)
+and use the version in the install example above. Replace `modeling-core`
+with `anarchitects-modeling-core` in `Cargo.toml` and change imports from
+`modeling_core` to `anarchitects_modeling_core`.
 
-Before a 0.x upgrade, save the previous application, manifest, lockfile and
-representative documents. Inspect dependency changes and run `cargo test --locked`.
-If behavior regresses, restore the previous build and lock, then verify copies
-of saved data before resuming writes. A crate downgrade cannot undo file changes.
+If you also use metamodel, switch to `anarchitects-modeling-metamodel`
+and import `anarchitects_modeling_metamodel`. Pin core to the exact version
+required by that metamodel release. Upgrade all callers that exchange
+values such as `ModelProfile` together. The original and branded crates
+define distinct Rust types. A Cargo alias can preserve an import name
+but cannot convert values between those types.
+
+Before upgrading, save the working application build, source, manifest,
+lockfile and copies of representative documents. To rebuild with the
+removed crates, retain verified cached or vendored dependencies too.
+A lockfile alone cannot restore those crates on a clean machine.
+
+Review the dependency changes and run `cargo test --locked`. If behavior
+regresses, restore the saved build or rebuild with `cargo build --frozen`
+using the saved inputs. Test the document copies before resuming writes.
+A downgrade cannot undo file changes.
 
 [Report a bug or ask a question](https://github.com/anarchitects/anarchitecture-modeling/issues)
 with the package version, toolchain and a small reproduction. Report security
