@@ -74,6 +74,14 @@ produce diagnostics. The library never downloads packs or picks a newer one.
 | Save and reopen  | Use `encode_document` and `decode_document` for strict checkpoints. Keep the original bytes if decoding fails or coverage is incomplete.                                       |
 | Work with drafts | Choose an explicit policy for `prepare_authoring_import`. Use `encode_authoring_document` and `decode_authoring_document` for drafts, which the strict reader refuses.         |
 
+For paired members on a local relationship, the source build adds
+`ENDPOINT_MEMBER_GROUPS_OPERATOR` (`foundation:endpoint-member-groups`,
+version `1`). Declare two ordered roles named `foundation:source` and
+`foundation:target` and register the exact pack and rule. Use empty
+parameters. Validation checks each member's owner against its endpoint
+and requires equal lengths. The member at index `i` pairs with index `i`
+on the other side. The published 0.0.1 crate does not implement this rule.
+
 Strict and draft documents use separate version-1 envelopes with model
 format 2. Check codec limits and the returned result before replacing data.
 Typed encoding is deterministic but can change field order. Keep the original

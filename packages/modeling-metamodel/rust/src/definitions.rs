@@ -2,6 +2,11 @@ use anarchitects_modeling_core::{ModelProfile, ModelValue, Scalar};
 
 pub const METAMODEL_CONTRACT_VERSION: &str = "1";
 pub const MEMBER_GROUP_OPERATOR: (&str, &str) = ("foundation:member-group", "1");
+/// On a relationship, pair the ordered `foundation:source` and `foundation:target`
+/// groups by position. Each member must belong to its own endpoint instance.
+/// The two roles declare their own member types, bounds and distinctness.
+pub const ENDPOINT_MEMBER_GROUPS_OPERATOR: (&str, &str) =
+    ("foundation:endpoint-member-groups", "1");
 pub const PROFILE_DIMENSIONS: [Dimension; 5] = [
     Dimension::Abstraction,
     Dimension::Method,

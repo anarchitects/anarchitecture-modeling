@@ -22,6 +22,79 @@ Since metamodel 0.0.4, select a namespaced additive pack with an exact `contract
 
 Binding and declaration changes require a new pack version. Documents persist the selected pin in envelope 1 with model format 2. A reader using 0.0.3 can retain the original bytes and declines editing for the unfamiliar pin. To adopt a new required declaration, review how existing instances will acquire a valid value. Defaults require a guarded plan and opaque extensions retain unsupported coverage. The [executable example](examples/additive-profiles.mts) exercises a catalog and an inventory sharing a classification and a local role reference.
 
+## Ordered relationship member groups
+
+**Source build only.** The published npm 0.1.0 and Rust 0.0.1 readers
+do not implement this operator. Use a new pack version when adding it.
+The existing `foundation:member-group` version `1` still checks a single
+element owner.
+
+For a local relationship, declare a constraint in the pack and list its
+reference in the relationship type's `constraints`. Here `pack` is the exact
+pack pin and `field` is a member type reference.
+
+```ts
+const rule = {
+  id: 'pairs:correspondence',
+  version: '1',
+  operator: { id: 'foundation:endpoint-member-groups', version: '1' },
+} as const;
+const constraint = {
+  id: 'pairs:columns',
+  mandatory: true,
+  rule,
+  roles: (['foundation:source', 'foundation:target'] as const).map((id) => ({
+    id,
+    ordered: true,
+    memberTypes: [field],
+    cardinality: { min: 1, max: null },
+    distinct: true,
+  })),
+} as const;
+const registration = { pack, rule };
+```
+
+Pass `[registration]` as `rules` to `validateModel` or as `validationRules`
+in the document context. Bind the relationship reference as the subject.
+Supply local member references in each list.
+
+```ts
+const binding = {
+  subject: relationship,
+  instance: {
+    definition: { pack, id: constraint.id },
+    parameters: {},
+    roles: [
+      { role: 'foundation:source', group: { members: sourceFields } },
+      { role: 'foundation:target', group: { members: targetFields } },
+    ],
+  },
+} as const;
+```
+
+For example, an OrderDetail → Order relationship pairs these fields by index.
+
+| Position | `foundation:source`   | `foundation:target` |
+| -------- | --------------------- | ------------------- |
+| 0        | OrderDetail.CompanyId | Order.CompanyId     |
+| 1        | OrderDetail.OrderId   | Order.OrderId       |
+
+Use the member IDs and model ID in the references. The names above are
+labels. Even if its type and name match, ArchiveOrder.OrderId fails with
+`validation.member-owner`. The diagnostic points to the bound role and
+member index and carries the constraint and rule. Unequal lengths produce
+`validation.endpoint-group-length` at the first unpaired member.
+
+Role IDs determine the endpoints regardless of declaration or binding order.
+Each role controls its own allowed types, bounds and distinctness. A rename
+keeps the references intact. Reordering just one list changes the semantic
+comparison even when the new pairing passes validation. A pack or consumer
+decides whether those pairs are meaningful. Key selection, domain compatibility,
+row integrity and SQL generation remain outside this check.
+
+Missing registration, an unknown operator version or additional parameters
+leave coverage incomplete. Check `semantics` before relying on the result.
+
 ## Typed external references
 
 Since metamodel 0.0.4, a module pinned to contract `1.2` can declare an `externalReferenceProperty(id, required)` on an element, member or relationship. Supply the tagged record with `ref:encoding` set to `foundation:external-reference/1`, a namespaced `ref:authority` and an opaque `ref:id`. Optional kind, type and revision are exact target expectations. Source identifies the assertion's origin. Local relationships still require local element endpoints.
