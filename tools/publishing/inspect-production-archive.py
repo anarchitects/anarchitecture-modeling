@@ -72,8 +72,8 @@ def inspect(path, entry, core):
             repo = "https://github.com/anarchitects/anarchitecture-modeling"
             require(package["repository"] == repo and package["readme"] == "README.md", "crate metadata mismatch")
             if branded:
-                require(source["package"]["name"] == name and core["name"] == names[0]
-                        and version == core["version"] == "0.0.1", "unexpected branded release")
+                require(source["package"]["name"] == name and core["name"] == names[0],
+                        "unexpected branded release")
                 require(read("README.md") == (root / "README.md").read_bytes()
                         and b"**Unpublished preview.**" not in read("README.md"), "unexpected branded README")
                 require(package["publish"] == ["crates-io"] and package["description"].strip(),

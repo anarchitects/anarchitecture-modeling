@@ -31,8 +31,9 @@ const units = distributionIdentities(graph, metadata()).filter(
 );
 const names = units.map((unit) => unit.project);
 const [core, metamodel] = units;
-const prepared = mode === 'prepared-first';
-assert.ok(['first', 'next', 'prepared-first'].includes(mode));
+const prepared = mode.startsWith('prepared-');
+const first = mode === 'first' || mode === 'prepared-first';
+assert.ok(first || mode === 'next' || mode === 'prepared-next');
 assert.ok(
   projects.length &&
     projects.every((name) => names.includes(name)) &&
@@ -84,7 +85,7 @@ const options = {
   gitCommit: false,
   gitPush: false,
   stageChanges: false,
-  ...(mode !== 'next' ? { firstRelease: true, specifier: '0.0.1' } : {}),
+  ...(first ? { firstRelease: true, specifier: '0.0.1' } : {}),
 };
 const { projectsVersionData } = await client.releaseVersion({
   ...options,
@@ -95,13 +96,23 @@ assertSourceVersions(
   Object.fromEntries(
     units.map((u) => [u.project, { version: u.sourceVersion }]),
   ),
-  'before',
+  mode === 'prepared-next' ? 'after' : 'before',
 );
+if (mode === 'prepared-next') {
+  for (const unit of units) {
+    const data = projectsVersionData[unit.project];
+    assert.equal(
+      latestCargoTag(unit, 'HEAD'),
+      unit.tagPrefix + data.currentVersion,
+      'Expected the prior branded release tag',
+    );
+  }
+}
 const tags = [];
 for (const [name, data] of Object.entries(projectsVersionData)) {
   if (!data.newVersion) continue;
   const unit = units.find((item) => item.project === name);
-  if (mode !== 'next') {
+  if (first) {
     assert.equal(data.newVersion, '0.0.1');
     assert.equal(
       data.currentVersion,
@@ -124,6 +135,7 @@ for (const [name, data] of Object.entries(projectsVersionData)) {
   );
   tags.push(tag);
 }
+if (mode === 'prepared-next') assert.ok(tags.length, 'No Cargo updates');
 if (tags.length && !prepared) {
   const applied = await client.releaseVersion({ ...options, dryRun: false });
   assert.deepEqual(applied.projectsVersionData, projectsVersionData);

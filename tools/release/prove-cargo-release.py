@@ -281,13 +281,24 @@ def rehearse_transition(work, temp, run, driver, release, change):
     run(*driver, "preview", str(refused), "prepared-first", expected_error="Existing Cargo tag")
     assert not refused.exists()
     release("branded-no-op", "next", [], [])
+    run(*driver, "preview", str(refused), "prepared-next", expected_error="No Cargo updates")
+    def check_prepared(label, expected):
+        run("git", "add", ".")
+        run("git", "commit", "--quiet", "-m", "chore: prepare Cargo versions")
+        path = temp / (label + ".json")
+        run(*driver, "preview", str(path), "prepared-next")
+        receipt = json.loads(path.read_bytes())
+        assert sorted(receipt["tags"]) == sorted(expected["tags"]) and receipt["patch"] == ""
+        run(*driver, "apply", str(path), "prepared-next", expected_error="preview-only")
+
     baseline = run("git", "rev-parse", "HEAD")
     change("packages/modeling-metamodel/rust/src/lib.rs", "fix(modeling-metamodel-rust): correct profiles")
     meta = release("branded-metamodel", "next", [META], ["anarchitects-" + META + "@0.0.2"])
     assert not any("modeling-core/rust/" in path for path in meta["changedManifests"])
+    check_prepared("prepared-meta", meta)
     run("git", "checkout", "--quiet", "--force", baseline)
     change("packages/modeling-core/rust/src/lib.rs", "fix(modeling-core-rust): correct branded core")
-    release("branded-core", "next", [CORE], [
+    pair = release("branded-core", "next", [CORE], [
         "anarchitects-" + project + "@0.0.2" for project in (CORE, META)
     ])
     assert 'anarchitects-modeling-core = { path = "../../modeling-core/rust", version = "=0.0.2" }' in (
@@ -297,6 +308,7 @@ def rehearse_transition(work, temp, run, driver, release, change):
         assert (root / "CHANGELOG.anarchitects.md").read_text().startswith("## 0.0.2")
         assert not run("git", "diff", TRANSITION, "--", str(root / "CHANGELOG.md"),
                        str(root.parent / "package.json"), str(root.parent / "CHANGELOG.md"))
+    check_prepared("prepared-pair", pair)
     assert set(original) <= set(run("git", "show-ref", "--tags").splitlines())
     print("Original Cargo and npm histories preserved", flush=True)
 

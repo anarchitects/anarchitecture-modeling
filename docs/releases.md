@@ -117,9 +117,9 @@ hide a required dependent release by narrowing a project filter.
 The [first branded Cargo procedure](production-registry-controls.md#first-branded-cargo-release)
 was used for #242. For updates to an already published identity, use the
 [subsequent release runbook](production-registry-controls.md#subsequent-releases).
-The npm version and preview steps below still apply. **Stop before tagging
-or publishing** until the production controller supports existing Cargo
-histories and fresh release records.
+The npm version and preview steps below still apply. For routine Cargo
+updates, complete the [protected authentication check](production-registry-controls.md#protected-cargo-authentication-check)
+and obtain fresh approval for the exact release before tagging or publishing.
 
 This replaces the former permanent-`0.0.0` package-manifest convention under
 #14 at Johan's request. It does not change published history, existing tags,

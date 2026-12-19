@@ -39,11 +39,11 @@ jobs:
           cargo fetch --locked
           cargo fetch --locked --manifest-path tools/conformance/rust/Cargo.toml
       # The binding jobs prove compatibility. Keep their artifacts outside the release set.
-      - name: Prepare and verify only the two first branded crates
+      - name: Verify committed Nx updates and retain both exact branded archives
         run: |
-          python3 tools/release/cargo-release.py preview tmp/cargo-first.json prepared-first
+          python3 tools/release/cargo-release.py preview tmp/cargo-next.json prepared-next
           python3 tools/cargo/stage-candidates.py --registry crates-io --output tmp/production-crates
-          node tools/publishing/cargo-candidate.mjs tmp/production-crates tmp/cargo-first.json tmp/production-output
+          node tools/publishing/cargo-candidate.mjs tmp/production-crates tmp/cargo-next.json tmp/production-output
       - uses: actions/upload-artifact@v7
         id: candidate
         with:

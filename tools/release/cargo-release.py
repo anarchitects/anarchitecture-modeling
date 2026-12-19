@@ -87,7 +87,7 @@ def calculate(root, mode, projects):
         )
         result = json.loads(report.read_bytes())
         for manifest in ("Cargo.toml", "tools/conformance/rust/Cargo.toml"):
-            check_lock(work, manifest, env, update=mode != "prepared-first" and bool(result["tags"]))
+            check_lock(work, manifest, env, update=not mode.startswith("prepared-") and bool(result["tags"]))
         git(work, "add", "--intent-to-add", "--", ".")
         changed = set(git(work, "diff", "--name-only", "HEAD").splitlines())
         expected = set(result["changedManifests"])
@@ -104,11 +104,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=("preview", "apply"))
     parser.add_argument("receipt", type=Path)
-    parser.add_argument("mode", choices=("first", "next", "prepared-first"))
+    parser.add_argument("mode", choices=("first", "next", "prepared-first", "prepared-next"))
     parser.add_argument("projects", nargs="*")
     args = parser.parse_args()
-    if args.mode == "prepared-first" and args.operation != "preview":
-        parser.error("Prepared first releases are preview-only")
+    if args.mode.startswith("prepared-") and args.operation != "preview":
+        parser.error("Prepared releases are preview-only")
     root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel").strip()).resolve()
     projects = args.projects or list(PROJECTS)
     if len(set(projects)) != len(projects) or set(projects) - set(PROJECTS):

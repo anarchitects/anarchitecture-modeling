@@ -6,10 +6,13 @@ import { join } from 'node:path';
 import { ownerRecord } from './owner-record.mjs';
 import {
   cargoFirst,
+  cargoNext,
+  selectedCrates,
   cargoNames,
   cargoUnits,
   checkCargoLedger,
 } from './cargo-first.mjs';
+import { checkBindings } from './cargo-next.mjs';
 import config from './config.json' with { type: 'json' };
 
 const cargo = 'https://crates.io';
@@ -22,28 +25,35 @@ const destinations = [
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 export function productionRecords(operation, readiness, approval) {
-  const branded = operation === cargoFirst;
+  const next = operation === cargoNext;
+  const branded = operation === cargoFirst || next;
+  // Future releases use two fresh decisions on the same Modeling release issue.
+  const issue = next ? Number(readiness.issue_url.split('/').at(-1)) : 242;
+  assert.ok(Number.isSafeInteger(issue) && issue > 0);
   assert.ok(
     branded || operation === 'production',
     'Unexpected production operation',
   );
   const review = ownerRecord(
     readiness,
-    branded ? 242 : 207,
+    branded ? issue : 207,
     'foundation-production-readiness',
   );
   const permission = ownerRecord(
     approval,
-    branded ? 242 : 208,
+    branded ? issue : 208,
     'foundation-production-authorization',
   );
-  assert.equal(
-    permission.operation === cargoFirst,
-    branded,
-    'Wrong authorization route',
-  );
+  if (branded)
+    assert.equal(permission.operation, operation, 'Wrong authorization route');
+  else
+    assert.ok(
+      ![cargoFirst, cargoNext].includes(permission.operation),
+      'Wrong authorization route',
+    );
   if (branded) {
-    assert.equal(review.operation, cargoFirst);
+    assert.equal(review.operation, operation);
+    if (next) checkBindings(review.bindings);
     assert.equal(review.decision, 'ready');
     assert.notEqual(readiness.id, approval.id);
     assert.ok(
@@ -57,7 +67,9 @@ export function productionRecords(operation, readiness, approval) {
         cargoNames.slice(cargoNames.indexOf(permission.coordinate)),
         'Unexpected remaining crates',
       );
-    assert.deepEqual(permission.authentication, { cargo: 'bootstrap' });
+    assert.deepEqual(permission.authentication, {
+      cargo: next ? 'oidc' : 'bootstrap',
+    });
     assert.deepEqual(
       review.otherChannelsReviewed,
       Object.fromEntries(cargoUnits.map(({ project }) => [project, true])),
@@ -88,7 +100,8 @@ export function productionSource(main, commit, permission, approval) {
   assert.match(main, /^[0-9a-f]{40}$/);
   if (
     permission.operation === 'publish-four-archives' ||
-    permission.operation === cargoFirst
+    permission.operation === cargoFirst ||
+    permission.operation === cargoNext
   ) {
     assert.equal(
       permission.sourceSha,
@@ -190,8 +203,17 @@ export function checkProductionReview({
     );
   }
   assert.ok(Array.isArray(ledger.archives));
-  if (operation === cargoFirst) {
-    checkCargoLedger(ledger);
+  const branded = operation === cargoFirst || operation === cargoNext;
+  if (branded) {
+    checkCargoLedger(ledger, operation);
+    if (operation === cargoNext) {
+      const selected = selectedCrates(ledger.projectsVersionData);
+      assert.ok(
+        selected.includes(permission.coordinate),
+        'Cannot publish an unchanged crate',
+      );
+      assert.deepEqual(permission.selected, selected, 'Unexpected release set');
+    }
     assert.equal(ledger.producerRun, permission.producerRun);
     for (const [file, digest] of Object.entries(ledger.evidence))
       assert.equal(
@@ -208,9 +230,7 @@ export function checkProductionReview({
       name,
       channel,
     ]),
-    operation === cargoFirst
-      ? cargoNames.map((name) => [cargo, name, null])
-      : destinations,
+    branded ? cargoNames.map((name) => [cargo, name, null]) : destinations,
     'Unexpected registry, channel, identity or order',
   );
   const archives = ledger.archives.map(

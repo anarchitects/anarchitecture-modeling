@@ -104,6 +104,13 @@ the workflow ran `preview tmp/cargo-first.json prepared-first` before tagging.
 It checked the two committed `0.0.1` versions, the exact metamodel dependency
 and frozen lockfiles. That mode applies only to first publication.
 
+For subsequent releases the producer runs `preview tmp/cargo-next.json prepared-next`
+on the reviewed version commit before tagging. This read-only check compares
+both committed manifests with Nx's dry run against reachable branded tags.
+It rejects a no-op, missing prior tags, stale source versions and an existing
+proposed tag. The [routine controller](production-registry-controls.md#routine-cargo-dispatch)
+retains both archives and verifies unchanged core against crates.io.
+
 ## Rehearsal evidence
 
 The [release rehearsal](../tools/release/prove-cargo-release.py) uses two

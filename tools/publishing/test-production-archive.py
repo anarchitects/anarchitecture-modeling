@@ -46,13 +46,16 @@ class ArchiveTest(unittest.TestCase):
     def test_branded_cargo(self):
         self.check_cargo(reader.BRANDED)
 
-    def check_cargo(self, names):
+    def test_branded_metamodel_only(self):
+        self.check_cargo(reader.BRANDED, "0.0.2")
+
+    def check_cargo(self, names, version="0.0.1"):
         dependency, name = names
-        entry = {"registry": "https://crates.io", "name": name, "version": "0.0.1"}
+        entry = {"registry": "https://crates.io", "name": name, "version": version}
         core = {"name": dependency, "version": "0.0.1", "sha256": "a" * 64}
         manifest = f'''[package]
 name="{name}"
-version="0.0.1"
+version="{version}"
 description="fixture"
 license="Apache-2.0"
 readme="README.md"
@@ -63,7 +66,7 @@ version="=0.0.1"
 '''
         lock = f'''[[package]]
 name="{name}"
-version="0.0.1"
+version="{version}"
 dependencies=["{dependency}"]
 [[package]]
 name="{dependency}"
@@ -78,7 +81,7 @@ source="registry+https://github.com/rust-lang/crates.io-index"
         path = self.root / "meta.crate"
 
         def inspect():
-            pack(path, name + "-0.0.1", self.members)
+            pack(path, name + "-" + version, self.members)
             return reader.inspect(path, entry, core)
 
         result = inspect()

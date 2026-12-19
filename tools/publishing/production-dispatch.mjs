@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import config from './config.json' with { type: 'json' };
@@ -13,9 +14,19 @@ import { verifyReleaseEnvironment } from './release-environment.mjs';
 import {
   cargoArtifact,
   cargoFirst,
+  cargoNext,
+  selectedCrates,
   cargoNames,
   cargoUnits,
 } from './cargo-first.mjs';
+import {
+  cargoProbe,
+  checkBindings,
+  checkOidcEnvironment,
+  inspectNext,
+  cargoHistoryRows,
+} from './cargo-next.mjs';
+import { ownerRecord } from './owner-record.mjs';
 import {
   verifyNpmProvenance,
   waitForNpmProvenance,
@@ -30,6 +41,10 @@ import {
 } from './cargo-readback.mjs';
 
 const env = process.env;
+const ghOptions = {
+  encoding: 'utf8',
+  env: { PATH: env.PATH, GH_TOKEN: env.GH_TOKEN },
+};
 const directory = 'tmp/production-input';
 const inspect = fileURLToPath(
   new URL('./inspect-production-archive.py', import.meta.url),
@@ -44,7 +59,7 @@ function gh(path) {
     execFileSync(
       'gh',
       ['api', 'repos/' + config.repository + (path ? '/' + path : '')],
-      { encoding: 'utf8' },
+      ghOptions,
     ),
   );
 }
@@ -70,7 +85,7 @@ export function verifyProducer(run, artifact, source, permission) {
   assert.equal(artifact.id, permission.artifactId);
   assert.equal(
     artifact.name,
-    permission.operation === cargoFirst
+    [cargoFirst, cargoNext].includes(permission.operation)
       ? cargoArtifact
       : 'foundation-production-candidate',
   );
@@ -81,12 +96,27 @@ export function verifyProducer(run, artifact, source, permission) {
   );
 }
 
-function dispatch() {
+export function verifyProbe(comment, main, runId) {
+  const record = ownerRecord(comment, 250, 'foundation-cargo-auth-check');
+  assert.equal(record.operation, cargoProbe);
+  assert.equal(record.sourceSha, main);
+  assert.equal(record.authentication, 'oidc');
+  checkBindings(record.bindings);
+  if (runId !== undefined)
+    assert.equal(
+      record.runId,
+      runId,
+      'Bind authentication check to the protected run',
+    );
+}
+
+function dispatch(protectedStep = false) {
   assert.equal(config.enabled, true);
   assert.equal(config.license.status, 'accepted');
   assert.equal(env.GITHUB_ACTIONS, 'true');
   assert.equal(env.GITHUB_EVENT_NAME, 'workflow_dispatch');
   assert.equal(env.GITHUB_ACTOR_ID, String(config.ownerId));
+  assert.equal(env.GITHUB_ACTOR, config.owner);
   assert.equal(env.GITHUB_RUN_ATTEMPT, '1', 'Recovery needs a fresh dispatch');
   assert.equal(env.GITHUB_REPOSITORY, config.repository);
   assert.equal(
@@ -98,6 +128,26 @@ function dispatch() {
   const main = controllerCommit.sha;
   assert.equal(main, env.GITHUB_SHA);
   const authorization = gh('issues/comments/' + id(env.AUTHORIZATION_COMMENT));
+  const target =
+    env.OPERATION !== cargoProbe && env.COORDINATE.startsWith('@anarchitects/')
+      ? 'npm-release'
+      : 'cargo-release';
+  const base = 'environments/' + target;
+  const policies = gh(base + '/deployment-branch-policies');
+  assert.equal(policies.total_count, policies.branch_policies.length);
+  verifyReleaseEnvironment(gh(base), policies.branch_policies, config.ownerId);
+  if ([cargoProbe, cargoNext].includes(env.OPERATION)) {
+    assert.equal(env.AUTHENTICATION, 'oidc');
+    if (protectedStep) checkOidcEnvironment(env);
+    if (env.OPERATION === cargoProbe) {
+      verifyProbe(
+        authorization,
+        main,
+        protectedStep ? id(env.GITHUB_RUN_ID) : undefined,
+      );
+      return;
+    }
+  }
   const readiness = gh('issues/comments/' + id(env.READINESS_COMMENT));
   const { permission, review } = productionRecords(
     env.OPERATION,
@@ -120,7 +170,7 @@ function dispatch() {
   assert.equal(review.ledgerSha256, permission.ledgerSha256);
   assert.equal(permission.readinessCommentId, readiness.id);
   assert.equal(permission.coordinate, env.COORDINATE);
-  if (env.OPERATION !== cargoFirst)
+  if (env.OPERATION === 'production')
     assert.deepEqual(permission.authentication, {
       cargo: 'bootstrap',
       npm: 'oidc',
@@ -131,13 +181,6 @@ function dispatch() {
     sourceSha,
     permission,
   );
-  const target = env.COORDINATE.startsWith('@anarchitects/')
-    ? 'npm-release'
-    : 'cargo-release';
-  const base = 'environments/' + target;
-  const policies = gh(base + '/deployment-branch-policies');
-  assert.equal(policies.total_count, policies.branch_policies.length);
-  verifyReleaseEnvironment(gh(base), policies.branch_policies, config.ownerId);
   return {
     main,
     controllerCommit,
@@ -195,7 +238,7 @@ function releaseTags() {
         '--slurp',
         'repos/' + config.repository + '/tags?per_page=100',
       ],
-      { encoding: 'utf8' },
+      ghOptions,
     ),
   ).flat();
   const repo = gh('');
@@ -217,6 +260,11 @@ export async function inspectDestinations(
   },
   request,
 ) {
+  if (operation === cargoNext)
+    return inspectNext(
+      { entries, projectsVersionData, tags, sourceSha },
+      request,
+    );
   const histories = {},
     artifacts = {},
     present = [];
@@ -417,8 +465,9 @@ export async function publishNpmOnce(
 
 async function execute(context, mode) {
   const { main, authorization, readiness, permission, review } = context;
-  const branded = env.OPERATION === cargoFirst;
-  if (mode === 'transfer')
+  const next = env.OPERATION === cargoNext;
+  const branded = env.OPERATION === cargoFirst || next;
+  if (mode === 'transfer' || mode === 'authorize')
     assert.equal(
       permission.runId,
       id(env.GITHUB_RUN_ID),
@@ -465,7 +514,7 @@ async function execute(context, mode) {
     request,
   );
   const publish = planCoordinate(
-    entries.map((e) => e.name),
+    next ? selectedCrates(projectsVersionData) : entries.map((e) => e.name),
     present,
     permission,
   );
@@ -488,7 +537,8 @@ async function execute(context, mode) {
     sha256: entry.sha256,
     payloads: entry.payloads,
     ...(branded && {
-      operation: cargoFirst,
+      operation: env.OPERATION,
+      ...(next && { authentication: 'oidc', selected: permission.selected }),
       project: entry.project,
       tag: entry.tag,
       ...(selected === 1 && {
@@ -539,46 +589,41 @@ async function execute(context, mode) {
     env.INSPECTED_LEDGER,
     'Credential-free intake checked a different ledger',
   );
+  if (mode === 'authorize') {
+    assert.ok(next);
+    if (!publish) record('all-coordinates-verified');
+    return publish;
+  }
   if (!publish) {
     record('all-coordinates-verified');
     return;
   }
   if (selected < 2) {
-    assert.ok(
-      !env.ACTIONS_ID_TOKEN_REQUEST_URL && !env.NODE_AUTH_TOKEN,
-      'Unexpected npm credentials',
-    );
-    assert.ok(env.CARGO_REGISTRY_TOKEN, 'First-publish credential required');
+    if (!next) {
+      assert.ok(
+        !env.ACTIONS_ID_TOKEN_REQUEST_URL && !env.NODE_AUTH_TOKEN,
+        'Unexpected npm credentials',
+      );
+      assert.ok(env.CARGO_REGISTRY_TOKEN, 'First-publish credential required');
+    }
     const bytes = readFileSync(join(directory, check.archives[selected]));
     assert.deepEqual(
-      dispatch(),
+      dispatch(true),
       context,
       'Release authority changed during verification',
     );
-    record('upload-started');
-    const response = await request('https://crates.io/api/v1/crates/new', {
-      method: 'PUT',
-      headers: {
-        Authorization: env.CARGO_REGISTRY_TOKEN,
-        'Content-Type': 'application/octet-stream',
-        Accept: 'application/json',
-        'User-Agent':
-          'Modeling Foundation (github.com/anarchitects/anarchitecture-modeling)',
-      },
-      body: cargoBody(manifests[selected], bytes),
-    });
-    assert.ok(
-      response.ok && !(await response.json()).errors,
-      'Cargo upload unconfirmed; reconcile before retry',
-    );
-    await waitForPublishedCrate(
+    await transferCargo(
       {
-        ...entry,
+        entry,
+        manifest: manifests[selected],
+        bytes,
         coreVersion: selected === 1 ? entries[0].version : undefined,
+        token: next ? env.CARGO_OIDC_TOKEN : env.CARGO_REGISTRY_TOKEN,
+        record,
+        trustedRun: next ? receipt : undefined,
       },
       request,
     );
-    record('available-verified');
   } else {
     assert.ok(!branded, 'Cargo-only dispatch');
     assert.ok(
@@ -627,9 +672,73 @@ async function execute(context, mode) {
   }
 }
 
+export async function transferCargo(
+  { entry, manifest, bytes, coreVersion, token, record, trustedRun },
+  request,
+) {
+  assert.ok(token?.trim(), 'Missing Cargo authorization');
+  assert.equal(
+    createHash('sha256').update(bytes).digest('hex'),
+    entry.sha256,
+    'Changed archive',
+  );
+  record('upload-started');
+  try {
+    const response = await request('https://crates.io/api/v1/crates/new', {
+      method: 'PUT',
+      headers: {
+        Authorization: token,
+        'Content-Type': 'application/octet-stream',
+        Accept: 'application/json',
+        'User-Agent':
+          'Modeling Foundation (github.com/anarchitects/anarchitecture-modeling)',
+      },
+      body: cargoBody(manifest, bytes),
+    });
+    assert.ok(
+      response.ok && !(await response.json()).errors,
+      'Cargo upload unconfirmed; reconcile before retry',
+    );
+  } catch {
+    // Network errors and untrusted response bodies must not echo credentials.
+    throw new Error('Cargo upload unconfirmed. Reconcile before retry.');
+  }
+  await waitForPublishedCrate(
+    {
+      ...entry,
+      coreVersion,
+    },
+    request,
+  );
+  if (trustedRun) {
+    const rows = await cargoHistoryRows(entry.name, request);
+    const version = rows.find((v) => v.num === entry.version);
+    assert.equal(
+      version?.trustpub_data?.run_id,
+      String(trustedRun.run),
+      'Publishing run differs',
+    );
+    assert.equal(
+      version.trustpub_data.sha,
+      trustedRun.sourceSha,
+      'Publishing source differs',
+    );
+  }
+  record('available-verified');
+}
+
 if (import.meta.main) {
   const mode = process.argv[2];
-  assert.ok(['intake', 'inspect', 'transfer'].includes(mode));
-  const context = dispatch();
-  if (mode !== 'intake') await execute(context, mode);
+  assert.ok(['intake', 'inspect', 'authorize', 'transfer'].includes(mode));
+  const context = dispatch(mode === 'authorize' || mode === 'transfer');
+  if (env.OPERATION === cargoProbe) {
+    assert.ok(
+      ['intake', 'authorize'].includes(mode),
+      'Authentication check cannot publish',
+    );
+  } else if (mode !== 'intake') {
+    const publish = await execute(context, mode);
+    if (mode === 'authorize')
+      appendFileSync(env.GITHUB_OUTPUT, 'publish=' + publish + '\n');
+  }
 }
