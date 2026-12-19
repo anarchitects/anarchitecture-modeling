@@ -1,3 +1,25 @@
+## 0.1.1 (2026-12-19)
+
+### 🚀 Features
+
+- ship Node addons for Linux ARM64 glibc and Intel macOS ([#264](https://github.com/anarchitects/anarchitecture-modeling/pull/264))
+
+### 🩹 Fixes
+
+- repair migration links in both packaged Rust guides ([#256](https://github.com/anarchitects/anarchitecture-modeling/pull/256))
+
+### 📖 Documentation
+
+- plan the branded Cargo migration and verify public package guides ([#241](https://github.com/anarchitects/anarchitecture-modeling/pull/241))
+
+### 🏡 Chore
+
+- prepare branded Cargo versions for the Node platform release ([#266](https://github.com/anarchitects/anarchitecture-modeling/pull/266))
+
+### ❤️ Thank You
+
+- Johan Vrolix @vrxj81
+
 ## 0.1.0 (2026-12-15)
 
 ### Breaking changes

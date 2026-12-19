@@ -1,6 +1,6 @@
 # Public API reference
 
-The package-root exports below describe core and metamodel 0.1.0.
+The package-root exports below describe core and metamodel 0.1.1.
 The Node root and `/native` are synchronous after import. The browser root
 and `/wasm` also export `init(): Promise<void>`. Await initialization for
 each package before making synchronous calls. See the [host examples](README.md#installation-and-compatibility).
@@ -24,8 +24,9 @@ Binding and declaration changes require a new pack version. Documents persist th
 
 ## Ordered relationship member groups
 
-**Source build only.** The published npm 0.1.0 and Rust 0.0.1 readers
-do not implement this operator. Use a new pack version when adding it.
+This operator requires metamodel 0.1.1 on npm or 0.0.2 in Rust. The
+npm 0.1.0 and Rust 0.0.1 readers cannot validate it. Use a new pack
+version when adding it and keep the previous pack for older readers.
 The existing `foundation:member-group` version `1` still checks a single
 element owner.
 

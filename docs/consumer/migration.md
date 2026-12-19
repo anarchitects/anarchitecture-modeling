@@ -65,6 +65,26 @@ references. Check host-specific packaging and lifecycle behavior separately; the
 portable example cannot prove that a native extension, server or browser host
 works. Avoid shipping two competing Foundation implementations during transition.
 
+## Upgrading to 0.1.1
+
+1. Save your working application, manifest, lockfile, pack versions and
+   copies of strict checkpoints and drafts. Confirm you can restore this
+   build on the target host.
+2. Check [platform coverage and availability](README.md#installation-and-compatibility)
+   and install the matching 0.1.1 pair in a separate build. Keep the public
+   imports and the entire `native/` directory in each package. On Linux ARM64,
+   use a glibc image. Alpine on ARM64 uses musl and has no matching addon.
+3. Run `npm ci` on the deployment host and test imports, reopening and
+   command retries with the saved copies before allowing writes. Existing
+   packs need no change. To adopt the [ordered member rule](api.md#ordered-relationship-member-groups),
+   version the pack separately and update every reader that must validate it.
+
+To roll back, stop writes and restore the saved build and pack versions.
+The published 0.1.0 pair has no native addon for Linux ARM64 or Intel macOS.
+On those hosts, restore a known working application for that host. If you
+previously used the TypeScript runtime, follow the
+[0.0.4 recovery steps](#restore-the-004-application).
+
 ## Upgrading from the TypeScript roots
 
 `@anarchitects/modeling-core@0.0.4` and `@anarchitects/modeling-metamodel@0.0.4`
