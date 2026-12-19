@@ -16,19 +16,11 @@ Install matching versions of both packages and keep the lockfile. Metamodel
 requires the exact core version shown in each command. A core-only application
 can omit metamodel.
 
-**Linux ARM64 with glibc and Intel macOS need the new addons in 0.1.1.** Check
-[#252](https://github.com/anarchitects/anarchitecture-modeling/issues/252)
-for publication and installed-package verification. Once both 0.1.1 packages
-are available on npm, install them together.
+**Linux ARM64 with glibc and Intel macOS require 0.1.1 or later.**
+Install the published pair together.
 
 ```sh
 npm install --save-exact @anarchitects/modeling-core@0.1.1 @anarchitects/modeling-metamodel@0.1.1
-```
-
-For the published **0.1.0** pair on the hosts listed below, use this command.
-
-```sh
-npm install --save-exact @anarchitects/modeling-core@0.1.0 @anarchitects/modeling-metamodel@0.1.0
 ```
 
 The pair includes prebuilt Node-API addons, browser WASM assets and TypeScript
@@ -36,18 +28,19 @@ declarations. Both packages depend on `tslib`. Running the examples requires
 neither a compiler nor Nx. Use ES modules. No CommonJS build or TypeScript
 runtime fallback is supplied.
 
-| Verified host in 0.1.0     | Runtime and prerequisites                                |
+| Verified host in 0.1.1     | Runtime and prerequisites                                |
 | -------------------------- | -------------------------------------------------------- |
-| Apple Silicon macOS 27.2.1 | Node 24.24.0, Node-API 10, npm 11.19.1                   |
-| Ubuntu 24.04 x64           | Same Node and npm versions, glibc 2.39                   |
-| Alpine 3.24.4 x64          | Same Node and npm versions, musl 1.2.6                   |
+| Apple Silicon macOS 27.2.1 | Node 24.24.0, Node-API 10                                |
+| Intel macOS 26             | Node 24.24.0, Node-API 10                                |
+| Debian 12 ARM64            | Node 24.24.0, Node-API 10, glibc 2.36                    |
+| Ubuntu 24.04 x64           | Node 24.24.0, Node-API 10, glibc 2.39                    |
+| Alpine 3.24.4 x64          | Node 24.24.0, Node-API 10, musl 1.2.6                    |
 | Apple Silicon macOS 27.2.1 | Safari 27.2, ES modules, import map and HTTP-served WASM |
 
-The [five-host test build](https://github.com/anarchitects/anarchitecture-modeling/blob/48507ea17b192eed2b87a0d9bd95388197364022/docs/proofs/node-platforms-252/README.md)
-passed clean installs with Node 24.24.0 and Node-API 10 on the three Node
-hosts above plus Debian 12 ARM64 (glibc 2.36) and Intel macOS 26.7.3.
-That build predates the 0.1.1 archives. Linux ARM64 with musl remains
-unsupported. Review the [upgrade and recovery steps](migration.md#upgrading-to-011)
+See the [installed-package results](https://github.com/anarchitects/anarchitecture-modeling/issues/252) for
+the archive hashes, tools and checks on each host. Linux ARM64 with musl
+remains unsupported. The previous 0.1.0 pair has no native fallback for
+Intel macOS or Linux ARM64. Review the [upgrade and recovery steps](migration.md#upgrading-to-011)
 before changing your deployment.
 
 On Linux, Node must be able to read `/proc/self/maps` to identify its active

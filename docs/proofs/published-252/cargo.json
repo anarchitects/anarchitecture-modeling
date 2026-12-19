@@ -1,0 +1,103 @@
+{
+  "entries": [
+    {
+      "registry": "https://crates.io",
+      "name": "anarchitects-modeling-core",
+      "version": "0.0.2",
+      "sha256": "4bc3ef593ac53a637d8ccb436ae7053cbb7dca925499a710b944cabd8305fcea",
+      "publisher": {
+        "provider": "github",
+        "repository": "anarchitects/anarchitecture-modeling",
+        "run_id": "50490404208",
+        "sha": "adb3749d2f6a024869f641574bf1b4a4a1a89535"
+      },
+      "revocation": "confirmed",
+      "installed": {
+        "name": "anarchitects-modeling-core",
+        "verifiedAt": "2026-12-19T13:02:24.996948+00:00",
+        "dependencies": {
+          "anarchitects-modeling-core": [
+            "0.0.2",
+            "registry+https://github.com/rust-lang/crates.io-index",
+            "4bc3ef593ac53a637d8ccb436ae7053cbb7dca925499a710b944cabd8305fcea"
+          ]
+        },
+        "quickstart": "001 valid=true",
+        "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+        "lock": "289947bd7d49a13fd4b0ede25f1c9036952ac4e4730c721d58ae0230774a2e48"
+      },
+      "docs": {
+        "checkedAt": "2026-12-19T13:03:34.229667+00:00",
+        "readme": {
+          "url": "https://crates.io/api/v1/crates/anarchitects-modeling-core/0.0.2/readme",
+          "sha256": "2eda3505ac7cb2028017bf5d0dd279ffa7289f47ef2ad2056bca8c586799a2a8"
+        },
+        "migration": {
+          "url": "https://github.com/anarchitects/anarchitecture-modeling/blob/65e549ab1fb7b09be8fccec04bbf03cbdc1b535c/docs/proofs/published-242/README.md#migrate-a-rust-application",
+          "sha256": "6044e18a341f4be2201461c4d2ad0a908233ae161ed8738c08bce5bbcde1d6db"
+        },
+        "api": {
+          "url": "https://docs.rs/anarchitects-modeling-core/0.0.2/anarchitects_modeling_core/",
+          "sha256": "49e24d480f84cc947803f4b3a1d8b53c34884d9bb57dedb5bdbe1aa4006a40dd"
+        },
+        "notes": {
+          "url": "https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-core-rust@0.0.2/packages/modeling-core/rust/CHANGELOG.anarchitects.md",
+          "sha256": "236c49ce43732336c8bb5ecea20e070f77005d75565a3b2fd5b5d5aff35d6e93"
+        }
+      }
+    },
+    {
+      "registry": "https://crates.io",
+      "name": "anarchitects-modeling-metamodel",
+      "version": "0.0.2",
+      "sha256": "d1ea593e16e5d03fc6204b2d0bfc5b1bb7316f33b1e6bbf20c948b875f139ab6",
+      "coreVersion": "0.0.2",
+      "publisher": {
+        "provider": "github",
+        "repository": "anarchitects/anarchitecture-modeling",
+        "run_id": "50490681974",
+        "sha": "adb3749d2f6a024869f641574bf1b4a4a1a89535"
+      },
+      "revocation": "confirmed",
+      "installed": {
+        "name": "anarchitects-modeling-metamodel",
+        "verifiedAt": "2026-12-19T13:04:43.676403+00:00",
+        "dependencies": {
+          "anarchitects-modeling-core": [
+            "0.0.2",
+            "registry+https://github.com/rust-lang/crates.io-index",
+            "4bc3ef593ac53a637d8ccb436ae7053cbb7dca925499a710b944cabd8305fcea"
+          ],
+          "anarchitects-modeling-metamodel": [
+            "0.0.2",
+            "registry+https://github.com/rust-lang/crates.io-index",
+            "d1ea593e16e5d03fc6204b2d0bfc5b1bb7316f33b1e6bbf20c948b875f139ab6"
+          ]
+        },
+        "quickstart": "missing-pack at profile.selections.method",
+        "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Homebrew)",
+        "lock": "8fa5a61cd5a280398dcba0ac88e64977aac2818b65479f82ad026c54cad931c0"
+      },
+      "docs": {
+        "checkedAt": "2026-12-19T13:05:06.992294+00:00",
+        "readme": {
+          "url": "https://crates.io/api/v1/crates/anarchitects-modeling-metamodel/0.0.2/readme",
+          "sha256": "3edfe401983a6029aecb265d187856489bffc2c1088cac5cd40195592e77708a"
+        },
+        "migration": {
+          "url": "https://github.com/anarchitects/anarchitecture-modeling/blob/65e549ab1fb7b09be8fccec04bbf03cbdc1b535c/docs/proofs/published-242/README.md#migrate-a-rust-application",
+          "sha256": "d1a47a861c1958f3a7c800f2e052d2a74c6843ee430a943c0c5424273ecdc039"
+        },
+        "api": {
+          "url": "https://docs.rs/anarchitects-modeling-metamodel/0.0.2/anarchitects_modeling_metamodel/",
+          "sha256": "00ec07c31d5345c334c282ba76d1f55b2f519915ae33c646b52697ef17f96a65"
+        },
+        "notes": {
+          "url": "https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-metamodel-rust@0.0.2/packages/modeling-metamodel/rust/CHANGELOG.anarchitects.md",
+          "sha256": "4ed31085811a5ff4622da62bf1d4af31668d1cb4080ee712a96a5b51faa43054"
+        }
+      }
+    }
+  ],
+  "checkedAt": "2026-12-19T13:04:40.200Z"
+}

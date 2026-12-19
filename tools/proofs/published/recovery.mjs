@@ -145,10 +145,24 @@ function olderReaders({
   );
   const result = read(output);
   assert.deepEqual(result.readers, accepted.rollback.readers);
-  const expected = accepted.rollback.results.filter((r) =>
-    Object.hasOwn(producers, r.producer),
-  );
-  assert.deepEqual(result.results, expected);
+  // The new Node hosts produce the same ordered bytes as their original
+  // counterparts. Compare every reader outcome, including retained input.
+  const baseline = {
+    'darwin-x64': 'darwin-arm64',
+    'linux-arm64-gnu': 'linux-x64-gnu',
+  };
+  const names = Object.keys(producers);
+  assert.equal(result.results.length, names.length * 5);
+  for (const producer of names) {
+    const expected = accepted.rollback.results
+      .filter((r) => r.producer === (baseline[producer] ?? producer))
+      .map((r) => ({ ...r, producer }));
+    assert.equal(expected.length, 5);
+    assert.deepEqual(
+      result.results.filter((r) => r.producer === producer),
+      expected,
+    );
+  }
   return result.results.length;
 }
 

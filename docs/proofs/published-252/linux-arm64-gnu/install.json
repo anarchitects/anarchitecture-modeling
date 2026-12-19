@@ -1,0 +1,62 @@
+{
+  "source": "adb3749d2f6a024869f641574bf1b4a4a1a89535",
+  "controller": "adb3749d2f6a024869f641574bf1b4a4a1a89535",
+  "lane": "linux-arm64-gnu",
+  "system": {
+    "debian": "12.15",
+    "glibc": "2.36",
+    "libc": "libc6:arm64\t2.36-9+deb12u15"
+  },
+  "kernel": "Linux 7.0.14-linuxkit aarch64",
+  "node": "v24.24.0",
+  "napi": "10",
+  "npm": "11.19.1",
+  "registry": "https://registry.npmjs.org",
+  "lockSha256": "00137b636922ab78f84b179ff52f48e53568259da5baa9d80ab232a8f10826c2",
+  "registrySignatures": 4,
+  "attestations": 2,
+  "path": ["node"],
+  "ignoreScripts": true,
+  "offlineReinstall": true,
+  "loaderChecks": ["pair", "unsupported", "missing"],
+  "declarations": ["NodeNext", "Node16"],
+  "typescript": "6.0.3",
+  "packages": [
+    {
+      "npm": {
+        "name": "@anarchitects/modeling-core",
+        "version": "0.1.1",
+        "integrity": "sha512-LC4OAzQ8Cejlk5M5xhYJAKRhGJZpYSWE45UQlJ+wI1mMJ/2wKLKFKa18UKozblkT6fLnj5uXkb4poKugTY+5yQ==",
+        "sha256": "964510af7ad479f5f81be01a0b7a7995da7796f3b431e06982abea22681dbdbf",
+        "resolved": "https://registry.npmjs.org/@anarchitects/modeling-core/-/modeling-core-0.1.1.tgz",
+        "invocation": "https://github.com/anarchitects/anarchitecture-modeling/actions/runs/50490851325/attempts/1",
+        "payloads": {
+          "darwin-arm64": "9175b60c6e8c95fc2fc8d335ea15881b6aa36c3c7cb8d2fde1d069065defdc8f",
+          "darwin-x64": "06bec20e23dfe9475c5cdc552dc38dac9b865a97debb3abe607ecb418aaa12fa",
+          "linux-arm64-gnu": "cfdbe89e08078c33aaad1690a2851904b2507a4269305a416a7ccd3e1cf0cbef",
+          "linux-x64-gnu": "b2e5fd214b9f00643f6af3375f2e58bc8c66be5664ae3d93845444ffb7b2d928",
+          "linux-x64-musl": "34805b2e07d880d3fc9bfa8b75967fd9673f79a79ff3cd9dc9bffa06dd353475",
+          "wasm": "2ab7e087781365bea6ffaa32627ed69dbbeeb5349f979f947abe5372d30db982"
+        }
+      }
+    },
+    {
+      "npm": {
+        "name": "@anarchitects/modeling-metamodel",
+        "version": "0.1.1",
+        "integrity": "sha512-dDnEMRxRV+IVax3vHAABgQWkTkwC3sgCk3w7K3uXv00DzqopAGmT7h0lNvrZsGOfqTVrsywFueKmMf4fzFaqHw==",
+        "sha256": "f2561b0730e47c1a0a7fb312f97e2682bb7bae68405e998cdad37caa73f15cb0",
+        "resolved": "https://registry.npmjs.org/@anarchitects/modeling-metamodel/-/modeling-metamodel-0.1.1.tgz",
+        "invocation": "https://github.com/anarchitects/anarchitecture-modeling/actions/runs/50490851325/attempts/1",
+        "payloads": {
+          "darwin-arm64": "a5879545c69c28f62596e0ed054c8048f272d39d27dc4fc63017e9f34eb11243",
+          "darwin-x64": "53d10161352217c2281e7cc335aa110ba7c2746c10554ed0c5bb1dee1cd801f0",
+          "linux-arm64-gnu": "92607beed792918c280ebfe4dc7efa0b05b08c135336b6da7341084da6ebd1ce",
+          "linux-x64-gnu": "fb971cbd74d7d368d448a7a63ea5736d523bfc2436aa2ee58f1bd73ada47392a",
+          "linux-x64-musl": "bcb78133fdae46977a3600d96f2475654ad92ff15019b84df13ffd1a8c28913a",
+          "wasm": "40e554e552aaef3b458f20f34ed711a347ac7f287499ba2d9ebbd4cf01cddc18"
+        }
+      }
+    }
+  ]
+}

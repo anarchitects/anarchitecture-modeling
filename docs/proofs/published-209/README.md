@@ -50,10 +50,11 @@ in a separate application. A third installation checks signatures, strict
 TypeScript 6.0.3 declarations for roots and both subpaths under Node16 and
 NodeNext, and matching conceptual/logical output.
 
-The [read-only workflow](../../../.github/workflows/published-consumers.yml)
-runs the same Node proof on native Ubuntu 24.04 x64 with glibc 2.39 and in
-Alpine 3.24.4 x64 with musl 1.2.6. Download the two
-`published-consumer-<lane>` artifacts for their install, example and recovery reports.
+The [original workflow](https://github.com/anarchitects/anarchitecture-modeling/blob/adb3749d2f6a024869f641574bf1b4a4a1a89535/.github/workflows/published-consumers.yml)
+ran the same proof on Ubuntu 24.04 x64 with glibc 2.39 and Alpine 3.24.4
+x64 with musl 1.2.6. Use `linux-x64-gnu` or `linux-x64-musl` in place of
+`darwin-arm64` above on those hosts. The current workflow checks
+[0.1.1](../published-252/README.md).
 The [branded Cargo check](../published-242/README.md#repeat-the-branded-consumer-check)
 runs in a separate job with its own ledger and report.
 

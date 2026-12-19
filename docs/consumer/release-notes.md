@@ -4,7 +4,11 @@ Version numbers below identify releases and compatibility changes. For normal
 installation, follow the [consumer guide](README.md#installation-and-compatibility)
 and keep your dependency lockfile.
 
-## 0.1.1
+## 0.1.1 — 19 December 2026
+
+[Core 0.1.1](https://www.npmjs.com/package/@anarchitects/modeling-core/v/0.1.1)
+and [metamodel 0.1.1](https://www.npmjs.com/package/@anarchitects/modeling-metamodel/v/0.1.1)
+are available on npm. See the [installation and recovery evidence](https://github.com/anarchitects/anarchitecture-modeling/issues/252).
 
 - Both packages add prebuilt Node-API addons for Linux ARM64 with glibc
   and Intel macOS. Existing imports stay the same. Linux ARM64 with musl

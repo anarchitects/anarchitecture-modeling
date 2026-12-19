@@ -2,7 +2,7 @@
 
 Modeling Foundation supplies host-neutral model, validation, editing and checkpoint
 operations. Use the [npm packages](docs/consumer/README.md#installation-and-compatibility)
-at **0.1.0** or the [Rust crates](#native-rust) at **0.0.1**.
+at **0.1.1** or the [Rust crates](#native-rust) at **0.0.2**.
 Metamodel depends on core in each distribution.
 
 The npm package names, root imports and TypeScript declarations are preserved.
@@ -27,29 +27,29 @@ Start with the [consumer guide](docs/consumer/README.md),
 and run against packed APIs. Install the verified public pair from npm:
 
 ```sh
-npm install --save-exact @anarchitects/modeling-core@0.1.0 @anarchitects/modeling-metamodel@0.1.0
+npm install --save-exact @anarchitects/modeling-core@0.1.1 @anarchitects/modeling-metamodel@0.1.1
 ```
 
-See the [release notes](docs/consumer/release-notes.md), [published artifact checks](docs/proofs/published-209/README.md)
-and [recovery results](docs/proofs/published-209/recovery.md). The earlier
+See the [release notes](docs/consumer/release-notes.md), [published artifact checks](docs/proofs/published-252/README.md)
+and [recovery instructions](docs/consumer/migration.md#upgrading-to-011). The earlier
 [binding candidates](docs/consumer/binding-candidates.md) used different
 archives. Archimatrix remains pinned to `0.0.3`.
 
 ### Native Rust
 
-Use the published guides to [create a model](https://crates.io/crates/anarchitects-modeling-core/0.0.1)
-or [diagnose a missing pack](https://crates.io/crates/anarchitects-modeling-metamodel/0.0.1).
+Use the published guides to [create a model](https://crates.io/crates/anarchitects-modeling-core/0.0.2)
+or [diagnose a missing pack](https://crates.io/crates/anarchitects-modeling-metamodel/0.0.2).
 In a Rust 2024 application, add the following to `Cargo.toml`. A core-only
-application can omit metamodel. Metamodel requires branded core at exactly 0.0.1.
+application can omit metamodel. Metamodel requires branded core at exactly 0.0.2.
 
 ```toml
 [dependencies]
-anarchitects-modeling-core = "=0.0.1"
-anarchitects-modeling-metamodel = "=0.0.1"
+anarchitects-modeling-core = "=0.0.2"
+anarchitects-modeling-metamodel = "=0.0.2"
 ```
 
-Import [anarchitects_modeling_core](https://docs.rs/anarchitects-modeling-core/0.0.1/anarchitects_modeling_core/)
-and [anarchitects_modeling_metamodel](https://docs.rs/anarchitects-modeling-metamodel/0.0.1/anarchitects_modeling_metamodel/).
+Import [anarchitects_modeling_core](https://docs.rs/anarchitects-modeling-core/0.0.2/anarchitects_modeling_core/)
+and [anarchitects_modeling_metamodel](https://docs.rs/anarchitects-modeling-metamodel/0.0.2/anarchitects_modeling_metamodel/).
 Keep the application lockfile and use `cargo build --locked` on reinstalls.
 Both examples passed with Rust and Cargo 1.100.1 on Apple Silicon macOS 27.2.1.
 No JavaScript tooling is required.

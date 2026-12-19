@@ -1,0 +1,83 @@
+{
+  "source": "adb3749d2f6a024869f641574bf1b4a4a1a89535",
+  "fixtureTree": "921f6c9b50afcd964613d02732144865b528b8e5",
+  "oracleSha256": "6458177e8227fa0ccb0e78ab37ef324542744c170125b179f3d75e433498b9af",
+  "reference": {
+    "passed": 112,
+    "negativeControl": "deliberately-wrong-identity",
+    "extraPlanRetry": true
+  },
+  "hosts": {
+    "darwin-arm64": {
+      "passed": 112,
+      "negativeControl": "deliberately-wrong-identity",
+      "extraPlanRetry": true
+    },
+    "safari": {
+      "passed": 112,
+      "negativeControl": "deliberately-wrong-identity",
+      "extraPlanRetry": true,
+      "requests": {
+        "/modeling-metamodel/wasm/backend_bg.wasm": 3,
+        "/modeling-core/wasm/backend_bg.wasm": 1
+      },
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
+    }
+  },
+  "restored": {
+    "readers": {
+      "@anarchitects/modeling-core": {
+        "version": "0.0.4",
+        "integrity": "sha512-ChypeCB1glqWm03r2MtQ904++vkKTg4QuND+Ffh0YECREqiC3XbO4CiysB1Lkx4ZMXMnfYvQZNiZZ+/0tA6Y4w=="
+      },
+      "@anarchitects/modeling-metamodel": {
+        "version": "0.0.4",
+        "integrity": "sha512-5v5f3pCnE/0nzA7oZKeSO1ClclxSAguuv2VOhDHcvsU3dPpmMF1bBF3HszIg52uqBiFw2LO6F0p0DvtjbP+VWg=="
+      }
+    },
+    "lockSha256": "b1b3ce0bad2b9f66f6216f8071710467551649b670f160cadc30bec8e7983eea",
+    "results": [
+      {
+        "producer": "darwin-arm64",
+        "kind": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "revision": "next",
+        "receipt": "rename",
+        "replay": "replayed",
+        "strictReader": "decoded"
+      },
+      {
+        "producer": "darwin-arm64",
+        "kind": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "revision": "next",
+        "receipt": "import",
+        "replay": "authoring-replayed",
+        "strictReader": "unsupported-format",
+        "admission": "incomplete"
+      },
+      {
+        "producer": "safari",
+        "kind": "strict",
+        "sha256": "cb5043296be42886cee0a8fbace5b16a34240046139c030c6f2f02d33aac2165",
+        "revision": "next",
+        "receipt": "rename",
+        "replay": "replayed",
+        "strictReader": "decoded"
+      },
+      {
+        "producer": "safari",
+        "kind": "authoring",
+        "sha256": "c13d183ab5962323605e71289bad77b7f3c05c2870dad4e9dfcc48b22dea1191",
+        "revision": "next",
+        "receipt": "import",
+        "replay": "authoring-replayed",
+        "strictReader": "unsupported-format",
+        "admission": "incomplete"
+      }
+    ]
+  },
+  "rollbackReads": 10,
+  "comparedWith": "4f1de8444a1dd88329972cdcecfa66cc70607fb1",
+  "producers": ["darwin-arm64", "safari"]
+}
