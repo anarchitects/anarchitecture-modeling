@@ -312,6 +312,25 @@ test('approved recovery configures only the remaining package and verifies the o
   }
 });
 
+test('publisher toolchain checks out only Yarn inputs and every workspace manifest', async () => {
+  const { parse } = await import('yaml');
+  const workflow = parse(readFileSync('.github/workflows/publish.yml', 'utf8'));
+  const checkout = workflow.jobs['publisher-toolchain'].steps.find((step) =>
+    step.uses?.startsWith('actions/checkout@'),
+  );
+  const { workspaces } = JSON.parse(readFileSync('package.json', 'utf8'));
+  assert.equal(checkout.with['sparse-checkout-cone-mode'], false);
+  assert.deepEqual(
+    checkout.with['sparse-checkout'].trim().split('\n').sort(),
+    [
+      '/package.json',
+      '/yarn.lock',
+      '/.yarnrc.yml',
+      ...workspaces.map((pattern) => `/${pattern}/package.json`),
+    ].sort(),
+  );
+});
+
 test('publisher job cannot install dependencies or run candidate builds with OIDC capability', async () => {
   const { parse } = await import('yaml');
   const workflow = parse(readFileSync('.github/workflows/publish.yml', 'utf8'));
