@@ -77,7 +77,11 @@ def rehearse(temp, evidence, *, branded=False):
         run("git", "add", str(path))
 
     if not branded:
-        for path in ("tools/cargo/stage-candidates.py", "tools/release/version.mjs"):
+        for path in (
+            "tools/cargo/stage-candidates.py",
+            "tools/release/version.mjs",
+            "tools/release/selection.mjs",
+        ):
             shutil.copyfile(ROOT / path, work / path)
             run("git", "add", path)
         for name in ("modeling-core", "modeling-metamodel"):
@@ -292,8 +296,15 @@ def rehearse_transition(work, temp, run, driver, release, change):
         run(*driver, "apply", str(path), "prepared-next", expected_error="preview-only")
 
     baseline = run("git", "rev-parse", "HEAD")
+    # Exercise both release roots. A shared cache input must not release core.
+    config = json.loads((work / "nx.json").read_bytes())
+    config["namedInputs"]["methodPackSources"] = ["{projectRoot}/pack.yaml"]
+    (work / "nx.json").write_text(json.dumps(config, indent=2) + "\n")
+    run("git", "add", "nx.json")
     change("packages/modeling-metamodel/rust/src/lib.rs", "fix(modeling-metamodel-rust): correct profiles")
-    meta = release("branded-metamodel", "next", [META], ["anarchitects-" + META + "@0.0.2"])
+    meta = release("branded-metamodel", "next", [], ["anarchitects-" + META + "@0.0.2"])
+    assert meta["projectsVersionData"][CORE]["newVersion"] is None
+    assert '=0.0.1' in (roots[1] / "Cargo.toml").read_text()
     assert not any("modeling-core/rust/" in path for path in meta["changedManifests"])
     check_prepared("prepared-meta", meta)
     run("git", "checkout", "--quiet", "--force", baseline)

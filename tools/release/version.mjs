@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createProjectGraphAsync } from '@nx/devkit';
 import { releaseVersion, releaseChangelog } from 'nx/release';
+import { planRelease } from './selection.mjs';
 import { versionOptions, assertSourceVersions } from './versioning.mjs';
 
 /** Apply Nx's calculation to tracked source files; never commit, tag or publish. */
@@ -15,7 +16,7 @@ export async function versionSource(mode, projects) {
     '',
     'Versioning requires a clean working tree',
   );
-  const preview = await releaseVersion({ ...options, dryRun: true });
+  const preview = await planRelease(releaseVersion, options);
   if (mode === 'first')
     for (const data of Object.values(preview.projectsVersionData))
       assert.equal(
@@ -37,20 +38,13 @@ export async function versionSource(mode, projects) {
     !Object.values(preview.projectsVersionData).some((data) => data.newVersion)
   )
     return preview;
-  // Include dependents selected by Nx even when the caller selected only core.
-  const selected = {
-    ...options,
-    projects: Object.keys(preview.projectsVersionData),
-    dryRun: false,
-  };
-  const result = await releaseVersion(selected);
-  assert.deepEqual(
-    result.projectsVersionData,
-    preview.projectsVersionData,
-    'Nx version calculation changed after preview',
-  );
+  const result = await preview.apply();
   await releaseChangelog({
-    ...selected,
+    ...options,
+    dryRun: false,
+    projects: Object.keys(result.projectsVersionData).filter(
+      (name) => result.projectsVersionData[name].newVersion,
+    ),
     versionData: result.projectsVersionData,
   });
   return result;

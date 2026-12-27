@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createProjectGraphAsync } from '@nx/devkit';
 import { ReleaseClient } from 'nx/release';
+import { planRelease } from './selection.mjs';
 import { brandedBaseline, latestCargoTag } from './cargo-history.mjs';
 import { distributionIdentities } from './distribution-identities.mjs';
 import { assertSourceVersions } from './versioning.mjs';
@@ -87,10 +88,11 @@ const options = {
   stageChanges: false,
   ...(first ? { firstRelease: true, specifier: '0.0.1' } : {}),
 };
-const { projectsVersionData } = await client.releaseVersion({
-  ...options,
-  dryRun: true,
-});
+const { projectsVersionData, apply } = await planRelease(
+  client.releaseVersion.bind(client),
+  options,
+  units,
+);
 assertSourceVersions(
   projectsVersionData,
   Object.fromEntries(
@@ -137,8 +139,7 @@ for (const [name, data] of Object.entries(projectsVersionData)) {
 }
 if (mode === 'prepared-next') assert.ok(tags.length, 'No Cargo updates');
 if (tags.length && !prepared) {
-  const applied = await client.releaseVersion({ ...options, dryRun: false });
-  assert.deepEqual(applied.projectsVersionData, projectsVersionData);
+  await apply();
   const selected = Object.keys(projectsVersionData).filter(
     (name) => projectsVersionData[name].newVersion,
   );
