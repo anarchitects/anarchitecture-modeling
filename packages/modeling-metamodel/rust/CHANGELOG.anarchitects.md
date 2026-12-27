@@ -1,3 +1,13 @@
+## 0.0.3
+
+### 🚀 Features
+
+- **modeling-metamodel-rust:** load portable Method Packs and support YAML authoring
+
+### ❤️ Thank You
+
+- Johan Vrolix
+
 ## 0.0.2
 
 ### 🚀 Features

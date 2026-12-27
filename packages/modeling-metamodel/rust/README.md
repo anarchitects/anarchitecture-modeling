@@ -7,7 +7,7 @@ The crate includes no particular standard, editor or storage service.
 
 ## Install
 
-Add [anarchitects-modeling-metamodel](https://crates.io/crates/anarchitects-modeling-metamodel/0.0.2)
+Add [anarchitects-modeling-metamodel](https://crates.io/crates/anarchitects-modeling-metamodel/0.0.3)
 and [anarchitects-modeling-core](https://crates.io/crates/anarchitects-modeling-core/0.0.2)
 to your application. Metamodel requires exactly the core version pinned
 below. The example imports both crates directly.
@@ -24,7 +24,7 @@ Create a binary with `cargo new --edition 2024 profiles`. In
 ```toml
 [dependencies]
 anarchitects-modeling-core = "=0.0.2"
-anarchitects-modeling-metamodel = "=0.0.2"
+anarchitects-modeling-metamodel = "=0.0.3"
 ```
 
 Save this as `profiles/src/main.rs`.
@@ -66,15 +66,25 @@ a matching `PackDefinition` and its dependencies to resolve `missing-pack`.
 Check the reported selection path, ID, version and contract. Conflicts
 produce diagnostics. The library never downloads packs or picks a newer one.
 
-**Portable Method Packs (unreleased).** For the workspace API, pass a
-`ProfileDefinition` and one `MethodPackSource` per selected pack to
-`load_method_packs`. Each source pairs the expected artifact ID, artifact
-version and semantic pin with the original UTF-8 bytes of `manifest.json`
-and `pack.json`. The loader checks format 1, exact pins, dependencies,
-conflicts and supported operators, then returns a `ComposedProfile`.
-The host verifies provenance, extracts the files, registers approved rules
-and assesses models using the returned packs. Crate 0.0.2 supports the typed
-registry API shown above. The byte loader requires a subsequent release.
+### Load a portable Method Pack
+
+Version 0.0.3 adds `load_method_packs`. Existing typed registries can keep
+using `compose_modeling_profile` as shown above.
+
+1. Verify the archive's provenance and integrity before extraction. Obtain
+   the expected artifact ID, artifact version and semantic pin from your
+   application's trusted configuration.
+2. Create one `MethodPackSource` per distinct selected pin, including
+   dependencies. Supply the expected values and the original UTF-8 bytes
+   of `manifest.json` and `pack.json`. The pack builder converts YAML to
+   JSON at build time.
+3. Call `load_method_packs(&profile, &sources)`. The loader checks format 1,
+   exact pins, dependencies, conflicts and supported operators. On failure,
+   inspect the diagnostic code and path.
+4. On success, use the packs in the returned `ComposedProfile` and separately
+   approved rules to assess the model. Loading alone does not validate it.
+
+### Work with models
 
 | Task             | Public API and application responsibilities                                                                                                                                    |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -105,8 +115,8 @@ Reopening resets live undo and redo history.
 
 ## Compatibility and support
 
-See the [versioned API reference](https://docs.rs/anarchitects-modeling-metamodel/0.0.2/anarchitects_modeling_metamodel/)
-and [release notes](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-metamodel-rust@0.0.2/packages/modeling-metamodel/rust/CHANGELOG.anarchitects.md).
+See the [versioned API reference](https://docs.rs/anarchitects-modeling-metamodel/0.0.3/anarchitects_modeling_metamodel/)
+and [release notes](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-metamodel-rust@0.0.3/packages/modeling-metamodel/rust/CHANGELOG.anarchitects.md).
 
 The original `modeling-metamodel` and `modeling-core` crates were removed
 from crates.io. Follow the [Rust migration guide](https://github.com/anarchitects/anarchitecture-modeling/blob/65e549ab1fb7b09be8fccec04bbf03cbdc1b535c/docs/proofs/published-242/README.md#migrate-a-rust-application)
