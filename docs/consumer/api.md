@@ -1,6 +1,6 @@
 # Public API reference
 
-The package-root exports below describe core and metamodel 0.1.1.
+The package-root exports below describe core 0.1.1 with metamodel 0.1.1 or 0.1.2.
 The Node root and `/native` are synchronous after import. The browser root
 and `/wasm` also export `init(): Promise<void>`. Await initialization for
 each package before making synchronous calls. See the [host examples](README.md#installation-and-compatibility).
@@ -16,6 +16,20 @@ See the [semantic comparison contract](comparison.md) for its supported scope. I
 [executable example](examples/incremental-authoring.mts). Strict APIs retain their
 valid-only guarantees.
 
+## Portable Method Packs
+
+Node and WASM accept parsed `ModelingPackDefinition` values. Before reading
+an archive, verify its provenance and integrity. Check the manifest format,
+artifact ID and version against your trusted selection. Check the definition's
+ID, version, contract, requirements and conflicts against the manifest.
+Supply every selected definition, including dependencies, to
+`composeModelingProfile(profile, registry)`. Check `result.ok` before using
+`result.value.packs`. Validate models separately with your approved rules.
+
+The pack builder emits `pack.json` for JSON and YAML sources. The byte loader
+`load_method_packs` belongs to the Rust crate. The npm packages expose no ZIP
+reader, YAML parser or new JavaScript loader.
+
 ## Bind properties and constraints to existing types
 
 Since metamodel 0.0.4, select a namespaced additive pack with an exact `contractVersion: '1.1'` pin. Its `additiveProfile.targets` name the defining module pack, exact version, kind and type ID. Declare those modules and any modules referenced by property or role definitions in `requires`. Each target gains the pack’s `additiveProfile.properties` and its declared constraints. Additive packs declare an empty `types` array. Composed packs retain their registry manifests; `resolveTypeDefinition` returns the bound type. Property and constraint diagnostics identify the declaring pack.
@@ -24,7 +38,7 @@ Binding and declaration changes require a new pack version. Documents persist th
 
 ## Ordered relationship member groups
 
-This operator requires metamodel 0.1.1 on npm or 0.0.2 in Rust. The
+This operator requires at least metamodel 0.1.1 on npm or 0.0.2 in Rust. The
 npm 0.1.0 and Rust 0.0.1 readers cannot validate it. Use a new pack
 version when adding it and keep the previous pack for older readers.
 The existing `foundation:member-group` version `1` still checks a single

@@ -14,8 +14,9 @@ Use **Node.js 24** and ES modules for the quick start. TypeScript declarations
 are included. The package ships prebuilt Rust bindings. You need neither a
 Rust toolchain nor a JavaScript compiler to run the example.
 
-The example imports both packages. Metamodel pins its core dependency to an
-exact version. Install the matching pair and keep your application lockfile.
+The example imports both packages. Metamodel 0.1.2 requires exactly
+`@anarchitects/modeling-core` 0.1.1. The packages are versioned independently.
+Keep your application lockfile.
 On Linux ARM64 with glibc or Intel macOS, check that the current npm
 release is at least 0.1.1. Run these commands in an empty directory.
 
@@ -31,9 +32,9 @@ npm install --save-exact @anarchitects/modeling-core @anarchitects/modeling-meta
 - **Node.js** loads the prebuilt Node-API addon synchronously on import.
   The package root and `/native` select the same implementation. Keep the
   entire `native/` directory in the deployed package. No initialization is needed.
-  Version 0.1.1 adds prebuilt addons for Linux ARM64 with glibc and Intel
+  Version 0.1.1 added prebuilt addons for Linux ARM64 with glibc and Intel
   macOS. Version 0.1.0 covers Apple Silicon macOS and Linux x64 with glibc
-  or musl. Both versions exclude Linux ARM64 with musl.
+  or musl. Linux ARM64 with musl remains unsupported.
 - **Browser** imports use WebAssembly. Map the package root to the installed
   `wasm/index.mjs` or select the `/wasm` export. Serve the adjacent binary
   over HTTP with `application/wasm`. Call and await `init()` on each package
@@ -133,6 +134,14 @@ The pack's IDs and version pins identify the supplied definitions; they are not
 npm package versions. Validation does not add defaults or mutate the model. The
 example performs no file I/O or network requests.
 
+## Use a portable Method Pack
+
+The inline `pack` above can also come from a verified `pack.json`. Your host
+checks the archive's origin, integrity, manifest and exact pins before
+supplying the definition and its dependencies to `composeModelingProfile`.
+Use the [same workflow in Node and WASM](../../docs/consumer/api.md#portable-method-packs).
+The authoring tool converts YAML to JSON when it builds the pack.
+
 ## Choose a workflow
 
 | Task                         | Entry points and guidance                                                                                                                                                         |
@@ -150,8 +159,8 @@ shows how contract 1.1 works. An independently versioned
 profile contributes a classification, local role reference and constraint to
 two existing types. Use the exact pack pins when reopening the model.
 
-For a local relationship with corresponding member lists, version
-0.1.1 supports `foundation:endpoint-member-groups` version `1`. Each
+For a local relationship with corresponding member lists, metamodel has
+supported `foundation:endpoint-member-groups` version `1` since 0.1.1. Each
 `foundation:source` member must belong to the actual source element and
 each `foundation:target` member to the target. Both lists must be ordered
 and equally long. See the [pack and registration example](../../docs/consumer/api.md#ordered-relationship-member-groups).

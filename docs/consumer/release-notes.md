@@ -4,6 +4,17 @@ Version numbers below identify releases and compatibility changes. For normal
 installation, follow the [consumer guide](README.md#installation-and-compatibility)
 and keep your dependency lockfile.
 
+## Metamodel 0.1.2
+
+This update pairs `@anarchitects/modeling-metamodel` 0.1.2 with
+`@anarchitects/modeling-core` 0.1.1. The bindings use the Rust metamodel
+0.0.3 sources. The new byte loader is a Rust API. Node and WASM continue
+to compose [portable Method Packs](api.md#portable-method-packs) from
+parsed definitions, including JSON generated from YAML at build time.
+
+Existing applications need no changes to imports, documents or pack pins.
+See [installation and rollback](migration.md#upgrading-to-metamodel-012).
+
 ## 0.1.1 — 19 December 2026
 
 [Core 0.1.1](https://www.npmjs.com/package/@anarchitects/modeling-core/v/0.1.1)

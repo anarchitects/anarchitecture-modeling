@@ -1,3 +1,17 @@
+## 0.1.2 (2026-12-27)
+
+### 🚀 Features
+
+- **modeling-metamodel-rust:** load portable Method Packs and support YAML authoring ([#292](https://github.com/anarchitects/anarchitecture-modeling/pull/292))
+
+### 🏡 Chore
+
+- **modeling-metamodel-rust:** prepare 0.0.3 for portable Method Packs ([#295](https://github.com/anarchitects/anarchitecture-modeling/pull/295))
+
+### ❤️ Thank You
+
+- Johan Vrolix @vrxj81
+
 ## 0.1.1 (2026-12-19)
 
 ### 🚀 Features

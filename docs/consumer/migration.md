@@ -65,6 +65,19 @@ references. Check host-specific packaging and lifecycle behavior separately; the
 portable example cannot prove that a native extension, server or browser host
 works. Avoid shipping two competing Foundation implementations during transition.
 
+## Upgrading to metamodel 0.1.2
+
+From the 0.1.1 pair, keep core pinned to 0.1.1. Save your current build and
+lockfile, then [install metamodel 0.1.2](README.md#installation-and-compatibility)
+in a separate build when available. Run `npm ls @anarchitects/modeling-core`
+and check that every caller resolves core 0.1.1.
+
+Keep the same imports, document formats and semantic pack pins. If you use
+[portable Method Packs](api.md#portable-method-packs), test composition and
+validation with the definitions your application trusts. Reopen copies of
+saved documents before allowing writes. To roll back, restore the 0.1.1
+build and lockfile together.
+
 ## Upgrading to 0.1.1
 
 1. Save your working application, manifest, lockfile, pack versions and
