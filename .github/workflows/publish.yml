@@ -74,13 +74,14 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          # Yarn needs every workspace manifest to validate the root lockfile.
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /package.json
             /yarn.lock
             /.yarnrc.yml
-            /packages/modeling-core/package.json
-            /packages/modeling-metamodel/package.json
+            /packages/*/package.json
+            /packages/method-pack/*/package.json
       - run: corepack enable
       - uses: actions/setup-node@v6
         with:
