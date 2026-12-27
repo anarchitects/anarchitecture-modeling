@@ -7,7 +7,7 @@ type Read<T> = Result<T, CodecFailure>;
 pub(super) struct Cursor<'a> {
     pub value: &'a DocumentJson,
     pub path: Vec<PathSegment>,
-    pub model_id: &'a str,
+    pub model_id: Option<&'a str>,
 }
 impl<'a> Cursor<'a> {
     fn error(&self, msg: &str) -> CodecFailure {
@@ -93,7 +93,10 @@ impl<'a> Cursor<'a> {
         }
     }
     fn scope(&self) -> Read<ModelId> {
-        self.literal(self.model_id)?;
+        // Pack default proposals have no document scope until application.
+        if let Some(model_id) = self.model_id {
+            self.literal(model_id)?;
+        }
         ModelId::read(self.clone())
     }
     fn tag(&self) -> Read<&'a str> {
@@ -240,6 +243,7 @@ macro_rules! enumeration {
         }
     };
 }
+pub(super) mod method_pack;
 mod model;
 mod plans;
 mod session;

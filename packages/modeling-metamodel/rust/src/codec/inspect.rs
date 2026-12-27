@@ -72,7 +72,7 @@ pub(super) fn checkpoint(
     let mut cp = Cursor {
         value: data,
         path: vec!["checkpoint".into()],
-        model_id: "",
+        model_id: Some(""),
     };
     if !matches!(data, DocumentJson::Object(_)) {
         return Err(corrupt("codec.shape", &cp.path, "Expected an object."));
@@ -93,7 +93,7 @@ pub(super) fn checkpoint(
         corrupt("codec.shape", &path, "Expected a string.")
     })?;
     id.text()?;
-    cp.model_id = id.string()?;
+    cp.model_id = Some(id.string()?);
     let checkpoint = DocumentCheckpoint::read(cp)?;
     let s = &checkpoint.snapshot;
     let m = &s.model;

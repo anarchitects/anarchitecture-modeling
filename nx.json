@@ -124,6 +124,9 @@
     "methodPackSources": [
       "default",
       "{workspaceRoot}/tools/method-packs/archive.py",
+      "{workspaceRoot}/tools/method-packs/yaml.mjs",
+      { "externalDependencies": ["yaml"] },
+      { "runtime": "node --version" },
       "{workspaceRoot}/LICENSE",
       "{workspaceRoot}/NOTICE",
       { "runtime": "python3 --version" }

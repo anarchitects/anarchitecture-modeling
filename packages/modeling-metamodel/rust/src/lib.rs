@@ -2,6 +2,10 @@
 //! registry, then resolve effective types by their complete pack, kind and type identity.
 //! Extension support describes registration only. The caller retains its opaque payload.
 //!
+//! [`load_method_packs`] accepts the manifest and definition bytes from each selected
+//! portable artifact. Supply trusted coordinates and pins via [`MethodPackSource`].
+//! Use [`compose_modeling_profile`] directly for an existing typed registry.
+//!
 //! [`validate_model`] checks structure, composed types, declared values and member-group
 //! rules. [`assess_document`] also checks views, occurrence notation and receipt headers.
 //! Inspect the result's diagnostics and semantic coverage before admitting a strict

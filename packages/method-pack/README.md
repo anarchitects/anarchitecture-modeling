@@ -48,7 +48,8 @@ consumer checks self-contained packs with no sibling dependencies.
    Release at `@anarchitects/method-pack-<slug>` with initial version `0.0.0`.
    Refresh the Yarn lockfile and use `init(method-pack-<slug>)` until release.
    The builder derives the artifact coordinate from this workspace metadata.
-4. Write one `pack.json`, at least one `examples/<name>.json` and a README
+4. Choose [one JSON or YAML source](#author-a-definition), add at least
+   one `examples/<name>.json` and a README
    covering the method, rights, limitations and runnable examples. Use
    lowercase hyphenated example names. The optional npm wrapper exposes
    each by name and aliases the first in lexical order as `./example`.
@@ -64,6 +65,56 @@ consumer checks self-contained packs with no sibling dependencies.
    and cases local. A scenario that needs a new operator belongs in a
    separate metamodel compatibility review.
 
+## Author a definition
+
+Keep exactly one of `pack.json`, `pack.yaml` or `pack.yml` at the project root.
+They describe the same public M3 fields. For example, a small `pack.yaml`
+can declare one element type without rules.
+
+```yaml
+id: catalog
+version: '1.0.0'
+contractVersion: '1'
+displayName: Catalog
+implementation: scaffold
+dimensions: [method]
+requires: []
+conflicts: []
+extensions: []
+types:
+  - kind: element
+    id: catalog:item
+    properties: []
+    constraints: []
+constraints: []
+```
+
+Use one UTF-8 YAML 1.2 mapping up to 4 MiB. Quote versions, multiplicities
+and strings that resemble numbers, booleans or null. Use explicit `null`,
+unique string keys and finite numbers in their canonical JSON spelling
+within the safe integer range. For example, use `1` for a number and `'1'`
+for a version. The build rejects duplicate keys, merge keys, anchors,
+aliases, explicit tags, directives, empty values and lossy numbers.
+
+The YAML build uses Node 24 and the workspace's pinned `yaml` development
+dependency. The builder writes only `pack.json` into the ZIP. Keep examples
+and consumer policy in JSON. To switch formats for the same definition,
+replace the source, retain the semantic pin and run the same checks.
+Consumers never need a YAML parser.
+
+## Load an unpacked ZIP in Rust
+
+The [standalone consumer](../../tools/method-packs/native-consumer.rs)
+uses only the two public crates. Its inputs are the unpacked directory,
+expected artifact ID and version, semantic ID, version, contract and
+dimension. Obtain those expectations independently of the archive.
+With the unreleased metamodel API, prepare a `MethodPackSource` per unique
+selected pin and call `load_method_packs(&profile, &sources)`. Supply each
+dependency explicitly. Inspect diagnostics on failure. On success use
+the returned packs and separately approved rules for model assessment.
+The [runtime proof](../../docs/proofs/method-pack-runtime.md) covers
+compatibility with the published runtimes.
+
 ## Build and verify
 
 ```sh
@@ -73,8 +124,9 @@ yarn nx run method-pack-er:binding-check
 ```
 
 The [builder](../../tools/method-packs/archive.py) uses the Python standard
-library. The cacheable test opens the portable artifact with the shared
-Rust consumer. The fresh binding check additionally runs `npm-stage`,
+library for JSON sources and ZIP handling. The cacheable test opens the
+portable artifact in a standalone Cargo application and assesses examples
+with the shared Rust consumer. The fresh binding check additionally runs `npm-stage`,
 installs local tarballs, checks byte equality with the ZIP, and runs Node-API
 and Node-hosted WASM with the pinned public runtime. Only `npm-stage`
 creates `dist/npm/package.json`. Its files come from the already-built ZIP.

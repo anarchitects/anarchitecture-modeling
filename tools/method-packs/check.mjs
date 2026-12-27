@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve, basename, dirname } from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { stringify } from 'yaml';
 import { checkCases, fixtureInputs } from '../conformance/typescript.mjs';
 
 const root = resolve(process.argv[2]);
@@ -30,6 +31,42 @@ const npm = (cwd, ...args) =>
   run('npm', [...args, '--ignore-scripts', '--no-fund', '--no-audit'], cwd);
 const archive = (dir, action) =>
   run('python3', ['tools/method-packs/archive.py', action, dir]).trim();
+
+// Build outside the repository. Only the two public crates are in scope.
+function standaloneConsumer() {
+  const app = join(temp, 'standalone');
+  mkdirSync(join(app, 'src'), { recursive: true });
+  copyFileSync(
+    'tools/method-packs/native-consumer.rs',
+    join(app, 'src/main.rs'),
+  );
+  const dependencies = ['core', 'metamodel'].map(
+    (name) =>
+      `anarchitects-modeling-${name} = { path = ${JSON.stringify(resolve('packages/modeling-' + name + '/rust'))} }`,
+  );
+  writeFileSync(
+    join(app, 'Cargo.toml'),
+    `[package]
+name = "pack-consumer"
+version = "0.0.0"
+edition = "2024"
+[dependencies]
+${dependencies.join('\n')}
+`,
+  );
+  run('cargo', [
+    'build',
+    '--offline',
+    '--manifest-path',
+    join(app, 'Cargo.toml'),
+    '--target-dir',
+    join(app, 'target'),
+  ]);
+  return join(
+    app,
+    'target/debug/pack-consumer' + (process.platform === 'win32' ? '.exe' : ''),
+  );
+}
 
 function nativeConsumer() {
   const output = run('cargo', [
@@ -110,7 +147,7 @@ function install(stage, dir, files, identity) {
   return local;
 }
 
-function consume(executable, source, label) {
+function consume(executable, standalone, source, label) {
   const version = read(join(source, 'package.json')).version;
   const zip = join(source, 'dist/portable', project + '-' + version + '.zip');
   const dir = join(temp, label);
@@ -132,6 +169,21 @@ function consume(executable, source, label) {
   );
   const policyFile = join(source, 'tests/consumer.json');
   const policy = read(policyFile);
+  const { id, version: semantic, contractVersion } = policy.pack;
+  const { dimension } = read(
+    join(dir, manifest.examples[0]),
+  ).profile.selections.find((s) => s.pack.id === id);
+  process.stdout.write(
+    run(standalone, [
+      dir,
+      project,
+      version,
+      id,
+      semantic,
+      contractVersion,
+      dimension,
+    ]),
+  );
   const args = ['--method-pack', dir, project + '@' + version, policyFile];
   process.stdout.write(run(executable, args));
   const mismatch = spawnSync(
@@ -140,7 +192,7 @@ function consume(executable, source, label) {
     { encoding: 'utf8' },
   );
   assert.equal(mismatch.status, 1);
-  assert.match(mismatch.stderr, /mismatched artifact/);
+  assert.match(mismatch.stderr, /pack\.mismatch/);
   const local =
     installed &&
     install(join(source, 'dist/npm'), dir, files, manifest.artifact);
@@ -170,17 +222,19 @@ function variant(original) {
   const version = change(pack, examples);
   assert.notEqual(version, policy.pack.version);
   // Repin references in the disposable fixture, including the consumer policy.
-  const save = (path, value) =>
+  const save = (path, value) => {
+    const json = JSON.stringify(value, (_, v) =>
+      v?.id === policy.pack.id &&
+      v.contractVersion === policy.pack.contractVersion
+        ? { ...v, version }
+        : v,
+    );
     writeFileSync(
       join(source, path),
-      JSON.stringify(value, (_, v) =>
-        v?.id === policy.pack.id &&
-        v.contractVersion === policy.pack.contractVersion
-          ? { ...v, version }
-          : v,
-      ),
+      path === 'pack.yaml' ? stringify(JSON.parse(json)) : json,
     );
-  save('pack.json', pack);
+  };
+  save('pack.yaml', pack);
   save('tests/consumer.json', policy);
   for (const [key, value] of Object.entries(examples))
     save('examples/' + key + '.json', value);
@@ -227,10 +281,16 @@ async function bindings(suites) {
 
 try {
   const executable = nativeConsumer();
-  const original = consume(executable, root, 'original');
+  const standalone = standaloneConsumer();
+  const original = consume(executable, standalone, root, 'original');
   const suites = { 'original.json': cases(original, null, fixtureInputs()) };
   if (installed) {
-    const changed = consume(executable, variant(original), 'changed');
+    const changed = consume(
+      executable,
+      standalone,
+      variant(original),
+      'changed',
+    );
     suites['changed.json'] = cases(changed, original.pack, fixtureInputs());
   }
   native(executable, suites);
