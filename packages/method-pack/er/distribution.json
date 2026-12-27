@@ -1,0 +1,7 @@
+{
+  "impact": "feature",
+  "license": "Apache-2.0",
+  "origin": "Original Modeling Foundation logical ER definitions and guide with synthetic Customer and Order data. No external standard text or third-party examples.",
+  "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/271",
+  "notes": "Initial logical ER dialect with entities, typed attributes, composite identifiers and binary associations. Includes a Customer and Order snapshot. Requires the member-group v1 operator."
+}

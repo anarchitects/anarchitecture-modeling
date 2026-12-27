@@ -93,7 +93,9 @@ The [ER pack](proofs/method-pack-runtime.md) is a separate, unreleased
 Nx project. Use `init(method-pack-er)` for its development. Without explicit
 project names, `version.mjs` selects the packages in
 `tools/publishing/config.json`. This keeps routine runtime releases independent
-of the pack's first tag. Its local archive is for testing only.
+of the pack's first tag. Use the [Method Pack procedure](method-pack-release.md)
+for independent ZIP releases and optional npm candidates. Local Nx build
+and npm staging outputs remain development inputs.
 
 For the two semantic Rust projects, the checker reads the package name from
 the commit's Cargo manifest using Python 3.11 or later. It checks the

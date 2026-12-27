@@ -1,0 +1,59 @@
+name: Prepare a portable Method Pack
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Exact Nx Method Pack project
+        type: string
+        required: true
+      mode:
+        type: choice
+        options: [first, next]
+        required: true
+      npm:
+        description: Also verify a data-only npm wrapper
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    env:
+      NX_NO_CLOUD: 'true'
+      NX_DAEMON: 'false'
+      PROJECT: ${{ inputs.project }}
+      MODE: ${{ inputs.mode }}
+      NPM_WRAPPER: ${{ inputs.npm }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: |
+          corepack enable
+          rustup toolchain install 1.100.1 --profile minimal
+          npm install --global npm@11.19.1 --ignore-scripts
+          yarn install --immutable
+      - name: Check release history, reproduce assets and run public consumers
+        run: |
+          args=()
+          if [[ "$NPM_WRAPPER" == true ]]; then args+=(--npm); fi
+          python3 -B tools/method-packs/release.py prepare "$MODE" "$PROJECT" "$RUNNER_TEMP/candidate" "${args[@]}"
+          node tools/method-packs/distribute.mjs "$RUNNER_TEMP/candidate"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: method-pack-candidate
+          path: ${{ runner.temp }}/candidate
+          if-no-files-found: error
+          retention-days: 7

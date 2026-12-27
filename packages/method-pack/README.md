@@ -64,6 +64,9 @@ consumer checks self-contained packs with no sibling dependencies.
 6. Run the targets below for that project. Keep method-specific vocabulary
    and cases local. A scenario that needs a new operator belongs in a
    separate metamodel compatibility review.
+7. For distribution, add [pack-specific provenance and release notes](er/distribution.json).
+   Follow the [Method Pack release procedure](../../docs/method-pack-release.md)
+   to prepare the versioned ZIP and optionally the matching npm wrapper.
 
 ## Author a definition
 

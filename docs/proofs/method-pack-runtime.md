@@ -58,12 +58,12 @@ rule support. Successful composition alone grants no permission to run rules.
 ## Compatibility and release impact
 
 Existing typed Rust registries keep using `compose_modeling_profile`.
-The first candidate for native byte loading pairs `anarchitects-modeling-metamodel`
+The public native byte loader pairs `anarchitects-modeling-metamodel`
 0.0.3 with `anarchitects-modeling-core` 0.0.2. The core dependency,
 public npm APIs, document format, M3 versions and portable format stay
 unchanged. The installed npm 0.1.1 bindings consume the generated definition
 as data. [Distribution #291](https://github.com/anarchitects/anarchitecture-modeling/issues/291)
-tracks verification against released crates and the initial ER distribution.
+tracks the initial ER distribution.
 
 ## Reproduce
 
@@ -97,7 +97,9 @@ release meaning. New operators require a separate compatibility review
 and potentially a metamodel release before a pack relies on them.
 
 The independent Nx preview targets only `method-pack-er`. The workspace
-manifest stays private at `0.0.0`. The default release workflow still
+manifest stays private at `0.0.1`. The [distribution check](../method-pack-release.md)
+builds the standalone application with [locked crates.io dependencies](../../tools/method-packs/consumer/Cargo.lock)
+and runs the original cases with [npm metamodel 0.1.2](../../tools/method-packs/consumer/npm-lock.json). The default release workflow still
 targets the existing publishing configuration. Before any distribution,
 the capability owner must review the data archive, rights, documentation,
 release controls and registry onboarding under the [release policy](../releases.md).

@@ -11,6 +11,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { stringify } from 'yaml';
+import {
+  checkHistory,
+  inventory,
+  remaining,
+} from '../method-packs/distribute.mjs';
+import config from '../publishing/config.json' with { type: 'json' };
 import { fixtureInputs } from '../conformance/typescript.mjs';
 
 test('a second method builds reproducibly and stages npm from the ZIP alone', (t) => {
@@ -77,6 +83,101 @@ test('a second method builds reproducibly and stages npm from the ZIP alone', (t
     JSON.stringify({ ...manifest, requires: [pin] }),
   );
   assert.throws(check, /pack\.mismatch/);
+
+  // Exercise the common distribution path with two examples, no ER assumptions.
+  mkdirSync(join(root, 'tests'));
+  write('tests/consumer.json', { pack: pin, rules: [] });
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json')));
+  write('package.json', { ...pkg, version: '0.0.1' });
+  const info = {
+    license: 'Apache-2.0',
+    origin: 'synthetic data',
+    impact: 'feature',
+    scope: 'test',
+    notes: 'first release',
+  };
+  write('distribution.json', info);
+  const assemble = (dest, npm) =>
+    execFileSync(
+      'python3',
+      [
+        '-B',
+        '-c',
+        'import sys; sys.path.insert(0,"tools/method-packs"); from release import assemble, Path; assemble(Path(sys.argv[1]), "a"*40, Path(sys.argv[2]), sys.argv[3]=="true", {"currentVersion":"0.0.1","newVersion":"0.0.1","dependentProjects":[]})',
+        root,
+        dest,
+        String(npm),
+      ],
+      { stdio: 'pipe' },
+    );
+  const portable = join(dir, 'portable');
+  const wrapped = join(dir, 'wrapped');
+  assemble(portable, false);
+  assemble(wrapped, true);
+  const { data, review } = inventory(wrapped);
+  assert.equal(inventory(portable).review.npm, null);
+  assert.equal(data.npm.name, '@anarchitects/method-pack-sample');
+  assert.deepEqual(data.pack, pin);
+  assert.deepEqual(
+    readFileSync(join(portable, data.zip.file)),
+    readFileSync(join(wrapped, data.zip.file)),
+  );
+  assert.equal(data.files.length, 7);
+  assert.equal(
+    JSON.parse(readFileSync(join(root, 'package.json'))).private,
+    true,
+  );
+  const publication = {
+    user: { id: config.ownerId, login: config.owner },
+    issue_url:
+      'https://api.github.com/repos/' + config.repository + '/issues/291',
+    updated_at: new Date().toISOString(),
+    body: '```method-pack-release\n' + JSON.stringify(review) + '\n```',
+  };
+  const assets = Object.keys(review.hashes).map((name) => ({
+    name,
+    bytes: readFileSync(join(wrapped, name)),
+  }));
+  const plan = (
+    uploaded,
+    expected = review,
+    target = review.sourceSha,
+    draft = true,
+  ) =>
+    remaining(
+      expected,
+      publication,
+      291,
+      target,
+      { tag_name: review.tag, draft },
+      uploaded,
+    );
+  assert.deepEqual(plan([]), Object.keys(review.hashes));
+  assert.deepEqual(plan(assets.slice(1)), [assets[0].name]);
+  assert.deepEqual(plan(assets), []);
+  assert.deepEqual(plan(assets, review, review.sourceSha, false), []);
+  assert.throws(
+    () => plan([], review, review.sourceSha, false),
+    /incomplete public/,
+  );
+  assert.throws(() => plan([assets[0], assets[0]]), /duplicate/);
+  assert.throws(
+    () => plan([{ ...assets[0], bytes: Buffer.from('wrong') }]),
+    /mismatch/,
+  );
+  assert.throws(() => plan([], review, 'b'.repeat(40)), /tag target/);
+  for (const delta of [
+    { npm: null },
+    { tag: 'method-pack-other@0.0.1' },
+    { hashes: {} },
+    { sourceSha: 'b'.repeat(40) },
+  ])
+    assert.throws(() => plan([], { ...review, ...delta }), /authorization/);
+  writeFileSync(join(wrapped, data.npm.file), 'tampered');
+  assert.throws(() => inventory(wrapped));
+  write('distribution.json', { ...info, origin: '' });
+  assert.throws(() => assemble(join(dir, 'invalid'), true), /origin/);
+  write('package.json', pkg);
 
   // The wrapper must use only the already-built assets, even if the source changes.
   write('pack.json', { ...pack, version: 'other' });
@@ -145,4 +246,34 @@ test('one YAML source produces the same portable definition as JSON', (t) => {
   rmSync(join(root, 'pack.yaml'));
   save('pack.yml', yaml);
   assert.deepEqual(readFileSync(build()), expected);
+});
+
+test('draft attachment checks the reviewed Nx baseline and compatibility policy', () => {
+  const data = {
+    artifact: { id: 'method-pack-er', version: '0.0.1' },
+    nx: { currentVersion: '0.0.1', newVersion: '0.0.1' },
+    zip: { file: 'pack.zip', sha256: 'f'.repeat(64) },
+  };
+  const review = {
+    sourceSha: 'b'.repeat(40),
+    tag: 'method-pack-er@0.0.1',
+    hashes: { 'pack.zip': data.zip.sha256 },
+    registryChecked: true,
+    otherChannelsReviewed: true,
+    impact: 'feature',
+  };
+  const comment = {
+    user: { login: config.owner },
+    html_url:
+      'https://github.com/' + config.repository + '/issues/291#issuecomment-1',
+    updated_at: new Date().toISOString(),
+  };
+  const check = (versions) => checkHistory({ data, review }, comment, versions);
+  assert.deepEqual(check([]), ['method-pack-er']);
+  assert.throws(() => check(['0.0.2']), /baseline/);
+  data.nx.newVersion = data.artifact.version = '0.0.2';
+  review.tag = 'method-pack-er@0.0.2';
+  assert.deepEqual(check(['0.0.1']), ['method-pack-er']);
+  review.impact = 'breaking';
+  assert.throws(() => check(['0.0.1']), /insufficient bump/);
 });

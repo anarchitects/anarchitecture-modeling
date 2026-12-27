@@ -17,6 +17,8 @@ import { stringify } from 'yaml';
 import { checkCases, fixtureInputs } from '../conformance/typescript.mjs';
 
 const root = resolve(process.argv[2]);
+const candidate =
+  process.argv[3] === '--candidate' ? resolve(process.argv[4]) : null;
 const installed = process.argv[3] === '--installed';
 const { cases, change } = await import(
   pathToFileURL(join(root, 'tests/cases.mjs'))
@@ -40,28 +42,45 @@ function standaloneConsumer() {
     'tools/method-packs/native-consumer.rs',
     join(app, 'src/main.rs'),
   );
-  const dependencies = ['core', 'metamodel'].map(
-    (name) =>
-      `anarchitects-modeling-${name} = { path = ${JSON.stringify(resolve('packages/modeling-' + name + '/rust'))} }`,
-  );
-  writeFileSync(
-    join(app, 'Cargo.toml'),
-    `[package]
+  if (candidate) {
+    for (const file of ['Cargo.toml', 'Cargo.lock']) {
+      copyFileSync(
+        join(
+          'tools/method-packs/consumer',
+          file === 'Cargo.toml' ? 'Cargo.toml.in' : file,
+        ),
+        join(app, file),
+      );
+    }
+    run(
+      'cargo',
+      ['build', '--locked', '--target-dir', join(app, 'target')],
+      app,
+    );
+  } else {
+    const dependencies = ['core', 'metamodel'].map(
+      (name) =>
+        `anarchitects-modeling-${name} = { path = ${JSON.stringify(resolve('packages/modeling-' + name + '/rust'))} }`,
+    );
+    writeFileSync(
+      join(app, 'Cargo.toml'),
+      `[package]
 name = "pack-consumer"
 version = "0.0.0"
 edition = "2024"
 [dependencies]
 ${dependencies.join('\n')}
 `,
-  );
-  run('cargo', [
-    'build',
-    '--offline',
-    '--manifest-path',
-    join(app, 'Cargo.toml'),
-    '--target-dir',
-    join(app, 'target'),
-  ]);
+    );
+    run('cargo', [
+      'build',
+      '--offline',
+      '--manifest-path',
+      join(app, 'Cargo.toml'),
+      '--target-dir',
+      join(app, 'target'),
+    ]);
+  }
   return join(
     app,
     'target/debug/pack-consumer' + (process.platform === 'win32' ? '.exe' : ''),
@@ -116,12 +135,16 @@ function install(stage, dir, files, identity) {
   const app = dir + '-consumer';
   mkdirSync(app);
   write(join(app, 'package.json'), { private: true });
-  const [tar] = JSON.parse(npm(app, 'pack', '--offline', '--json', stage));
-  assert.deepEqual(
-    tar.files.map((f) => f.path).sort(),
-    [...files, 'package.json'].sort(),
-  );
-  npm(app, 'install', '--offline', '--no-save', join(app, tar.filename));
+  let tarball = stage;
+  if (!candidate) {
+    const [tar] = JSON.parse(npm(app, 'pack', '--offline', '--json', stage));
+    assert.deepEqual(
+      tar.files.map((f) => f.path).sort(),
+      [...files, 'package.json'].sort(),
+    );
+    tarball = join(app, tar.filename);
+  }
+  npm(app, 'install', '--offline', '--no-save', tarball);
   const local = createRequire(join(app, 'package.json'));
   const name = '@anarchitects/' + identity.id;
   const pkg = local(name + '/package.json');
@@ -149,7 +172,10 @@ function install(stage, dir, files, identity) {
 
 function consume(executable, standalone, source, label) {
   const version = read(join(source, 'package.json')).version;
-  const zip = join(source, 'dist/portable', project + '-' + version + '.zip');
+  const zip = join(
+    candidate ?? join(source, 'dist/portable'),
+    project + '-' + version + '.zip',
+  );
   const dir = join(temp, label);
   // Only unpack the archive built locally from the reviewed inputs.
   run('python3', ['-m', 'zipfile', '-e', zip, dir]);
@@ -184,18 +210,28 @@ function consume(executable, standalone, source, label) {
       dimension,
     ]),
   );
-  const args = ['--method-pack', dir, project + '@' + version, policyFile];
-  process.stdout.write(run(executable, args));
-  const mismatch = spawnSync(
-    executable,
-    [...args.slice(0, 2), project + '@wrong', policyFile],
-    { encoding: 'utf8' },
-  );
-  assert.equal(mismatch.status, 1);
-  assert.match(mismatch.stderr, /pack\.mismatch/);
+  if (executable) {
+    const args = ['--method-pack', dir, project + '@' + version, policyFile];
+    process.stdout.write(run(executable, args));
+    const mismatch = spawnSync(
+      executable,
+      [...args.slice(0, 2), project + '@wrong', policyFile],
+      { encoding: 'utf8' },
+    );
+    assert.equal(mismatch.status, 1);
+    assert.match(mismatch.stderr, /pack\.mismatch/);
+  }
+  const wrapper = candidate
+    ? read(join(candidate, 'provenance.json')).npm
+    : null;
   const local =
-    installed &&
-    install(join(source, 'dist/npm'), dir, files, manifest.artifact);
+    (installed || wrapper) &&
+    install(
+      wrapper ? join(candidate, wrapper.file) : join(source, 'dist/npm'),
+      dir,
+      files,
+      manifest.artifact,
+    );
   const name = '@anarchitects/' + project;
   const pack = local ? local(name) : read(join(dir, 'pack.json'));
   const examples = Object.fromEntries(
@@ -244,7 +280,11 @@ function variant(original) {
 }
 
 async function bindings(suites) {
-  const lock = read('tools/proofs/published/0.1.1/npm-lock.json');
+  const lock = read(
+    candidate
+      ? 'tools/method-packs/consumer/npm-lock.json'
+      : 'tools/proofs/published/0.1.1/npm-lock.json',
+  );
   write(join(temp, 'package.json'), lock.packages['']);
   write(join(temp, 'package-lock.json'), lock);
   npm(temp, 'ci', '--omit=dev', '--prefer-offline');
@@ -280,7 +320,7 @@ async function bindings(suites) {
 }
 
 try {
-  const executable = nativeConsumer();
+  const executable = candidate ? null : nativeConsumer();
   const standalone = standaloneConsumer();
   const original = consume(executable, standalone, root, 'original');
   const suites = { 'original.json': cases(original, null, fixtureInputs()) };
@@ -293,8 +333,8 @@ try {
     );
     suites['changed.json'] = cases(changed, original.pack, fixtureInputs());
   }
-  native(executable, suites);
-  if (installed) await bindings(suites);
+  if (executable) native(executable, suites);
+  if (installed || candidate) await bindings(suites);
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
