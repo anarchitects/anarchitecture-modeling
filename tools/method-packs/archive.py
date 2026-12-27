@@ -3,6 +3,7 @@
 import argparse
 import json
 import re
+import subprocess
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo
 
@@ -54,8 +55,25 @@ def coordinate(root):
     return {"id": name, "version": version}
 
 
+def definition_bytes(root):
+    candidates = [root / name for name in ("pack.json", "pack.yaml", "pack.yml")]
+    sources = [p for p in candidates if p.exists() or p.is_symlink()]
+    if len(sources) != 1:
+        raise ValueError("expected exactly one of pack.json, pack.yaml or pack.yml")
+    source = sources[0]
+    data = read(source)
+    if source.suffix == ".json":
+        return data
+    return subprocess.run(
+        ["node", str(Path(__file__).with_name("yaml.mjs"))],
+        input=data,
+        stdout=subprocess.PIPE,
+        check=True,
+    ).stdout
+
+
 def build(root, artifact, output):
-    definition = read(root / "pack.json")
+    definition = definition_bytes(root)
     pack = parse(definition)
     pin = {key: pack[key] for key in ("id", "version", "contractVersion")}
     if not all(isinstance(v, str) and v.strip() for v in pin.values()):

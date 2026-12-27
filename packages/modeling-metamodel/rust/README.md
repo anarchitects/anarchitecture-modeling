@@ -66,6 +66,16 @@ a matching `PackDefinition` and its dependencies to resolve `missing-pack`.
 Check the reported selection path, ID, version and contract. Conflicts
 produce diagnostics. The library never downloads packs or picks a newer one.
 
+**Portable Method Packs (unreleased).** For the workspace API, pass a
+`ProfileDefinition` and one `MethodPackSource` per selected pack to
+`load_method_packs`. Each source pairs the expected artifact ID, artifact
+version and semantic pin with the original UTF-8 bytes of `manifest.json`
+and `pack.json`. The loader checks format 1, exact pins, dependencies,
+conflicts and supported operators, then returns a `ComposedProfile`.
+The host verifies provenance, extracts the files, registers approved rules
+and assesses models using the returned packs. Crate 0.0.2 supports the typed
+registry API shown above. The byte loader requires a subsequent release.
+
 | Task             | Public API and application responsibilities                                                                                                                                    |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Validate         | Use `validate_model` for model rules and `assess_document` for a checkpoint. Inspect diagnostics and coverage. Preserving an unknown extension does not validate its contents. |

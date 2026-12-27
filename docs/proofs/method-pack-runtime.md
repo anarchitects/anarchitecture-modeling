@@ -4,17 +4,19 @@
 drives the first [runtime #275](https://github.com/anarchitects/anarchitecture-modeling/issues/275)
 check. The [Customer–Order example](../../packages/method-pack/er/README.md)
 uses the existing Rust operations in modeling-metamodel above modeling-core.
-Neither runtime depends on the pack. No public API or runtime dependency changed.
+Neither runtime depends on the pack. The new Rust loader is additive
+and uses the existing bounded JSON parser without a new runtime dependency.
 
 ## What the proof covers
 
-| Step               | Existing public operations                                                | Evidence and limits                                                                                                                                                                                                                                                                                      |
-| ------------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Supply definitions | `compose_modeling_profile` / `composeModelingProfile`                     | Caller supplies an exact registry and profile. Missing or duplicate registration, wrong version, future contract, unresolved owner, inverted role bounds, collisions, unselected dependencies and conflicts fail. A matching explicit dependency succeeds.                                               |
-| Resolve types      | `resolve_type_definition` / `resolveTypeDefinition`                       | Resolve each kind and namespaced ID against the selected pack. Entity owners, endpoint pairs, required properties and permitted scalar values express the dialect.                                                                                                                                       |
-| Check the model    | `validate_model`, `assess_document` / `validateModel`, `assessDocument`   | The trusted rule binds `foundation:member-group@1`. Missing, foreign or duplicate members, empty keys, missing roles, impossible multiplicity and dangling ends have specific diagnostics. Missing or unknown operators yield unsupported, partial coverage. Composition alone cannot certify semantics. |
-| Compare            | `compare_document_snapshots` / `compareDocumentSnapshots`                 | Renaming Customer to Client changes only the name at element ID `e1`. Reordering the element array produces the same complete comparison.                                                                                                                                                                |
-| Persist            | `encode_document`, `decode_document` / `encodeDocument`, `decodeDocument` | The decoded checkpoint equals the original, including exact selections and constraint references. The caller retains the registry and supplies it on reopen.                                                                                                                                             |
+| Step                | Public operations                                                         | Evidence and limits                                                                                                                                                                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Load portable bytes | `load_method_packs` (unreleased Rust)                                     | Validate format 1, trusted artifact and pack pins, definition and manifest agreement, then compose and reject unknown operators. Hosts retain ZIP, I/O, provenance and rule approval.                                                                                                                    |
+| Supply definitions  | `compose_modeling_profile` / `composeModelingProfile`                     | Caller supplies an exact registry and profile. Missing or duplicate registration, wrong version, future contract, unresolved owner, inverted role bounds, collisions, unselected dependencies and conflicts fail. A matching explicit dependency succeeds.                                               |
+| Resolve types       | `resolve_type_definition` / `resolveTypeDefinition`                       | Resolve each kind and namespaced ID against the selected pack. Entity owners, endpoint pairs, required properties and permitted scalar values express the dialect.                                                                                                                                       |
+| Check the model     | `validate_model`, `assess_document` / `validateModel`, `assessDocument`   | The trusted rule binds `foundation:member-group@1`. Missing, foreign or duplicate members, empty keys, missing roles, impossible multiplicity and dangling ends have specific diagnostics. Missing or unknown operators yield unsupported, partial coverage. Composition alone cannot certify semantics. |
+| Compare             | `compare_document_snapshots` / `compareDocumentSnapshots`                 | Renaming Customer to Client changes only the name at element ID `e1`. Reordering the element array produces the same complete comparison.                                                                                                                                                                |
+| Persist             | `encode_document`, `decode_document` / `encodeDocument`, `decodeDocument` | The decoded checkpoint equals the original, including exact selections and constraint references. The caller retains the registry and supplies it on reopen.                                                                                                                                             |
 
 The supported multiplicities are a closed vocabulary of strings. Checking
 arbitrary bounds or business records would be a different requirement.
@@ -30,31 +32,38 @@ explicitly, use qualified references throughout and test a positive model
 and rejected counterexamples. Keep rules declarative. Hosts select trusted
 artifacts and allowed rule identities independently of documents.
 
-YAML can be an upstream authoring choice. This fragment represents the
-example profile's pack selection before conversion to JSON.
+The [authoring guide](../../packages/method-pack/README.md#author-a-definition)
+shows how to author the same definition in YAML. The builder converts it
+once. Both encodings share the same archive layout and runtime checks.
 
-```yaml
-dimension: method
-pack:
-  id: foundation-er
-  version: '1.0.0'
-  contractVersion: '1'
-```
+PR #290 used the conformance adapter to project the pack into a Rust
+definition. A consumer of the published 0.0.2 crate had to implement that
+step. The [standalone application](../../tools/method-packs/native-consumer.rs)
+now passes the two original files to the public Rust loader, with the
+expected coordinate and pin supplied separately. The
+[archive proof](../../tools/conformance/rust/src/method_pack.rs) uses
+that loader too. It still uses test tooling to read example snapshots
+and host policy. Neither Rust executable needs Node or npm at runtime.
 
-A YAML build would keep a single editable source, reject duplicate keys,
-custom tags, aliases and non-JSON values, preserve string versions and
-multiplicities, and run these same checks on generated JSON. The ER project
-currently builds from JSON. It has no YAML loader.
+The loader accepts the supported 1 and 1.2 module contracts and 1.1 additive
+profiles. Supply one source per distinct selected pin, including required
+packs. Each file uses the document JSON parser limits, including 4 MiB
+and 64 nesting levels. A malformed file produces a diagnostic under
+`sources[index].manifest` or `sources[index].definition`. Mismatches use
+`pack.mismatch`. Composition retains existing selection and definition
+diagnostics. Unknown operator IDs or versions fail loading even for unused
+rules. The typed validation API still reports partial coverage for missing
+rule support. Successful composition alone grants no permission to run rules.
 
-The [archive guide](../../packages/method-pack/README.md) describes the
-versioned ZIP, example paths and independent npm staging. The
-[native consumer](../../tools/conformance/rust/src/method_pack.rs) reads the
-unpacked manifest, matches the caller's artifact coordinate and semantic pin,
-and projects JSON through the [existing adapter](../../bindings/portable/metamodel/wire/mod.rs).
-It uses the shared Rust crate for profile composition and strict assessment.
-The native command needs neither Node nor an npm installation. This repository
-example leaves ZIP extraction and trust with the host. The projection is
-development tooling and adds no JSON parser to the published crate.
+## Compatibility and release impact
+
+Existing typed Rust registries keep using `compose_modeling_profile`.
+Applications that need native byte loading will need the next compatible
+`anarchitects-modeling-metamodel` release after 0.0.2. The core dependency,
+public npm APIs, document format, M3 versions and portable format stay
+unchanged. The installed npm 0.1.1 bindings consume the generated definition
+as data. [Distribution #291](https://github.com/anarchitects/anarchitecture-modeling/issues/291)
+tracks verification against released crates and the initial ER distribution.
 
 ## Reproduce
 
@@ -66,8 +75,8 @@ yarn nx run method-pack-er:binding-check
 NX_NO_CLOUD=true node tools/release/preview.mjs /tmp/er-first.json first method-pack-er
 ```
 
-The cacheable test reads the ZIP through a native consumer built against
-the workspace Rust crates (0.0.2 baseline). The fresh binding check tests both
+The cacheable test builds a temporary Cargo application outside the
+repository with path dependencies on the two workspace crates. The fresh binding check tests both
 the original and changed ZIP with the same executable. It also installs their
 optional npm wrappers in isolated directories, compares each file with its ZIP
 counterpart and runs the same [cases](../../packages/method-pack/er/tests/cases.mjs)
@@ -75,11 +84,12 @@ through the native executable and the integrity-pinned [npm 0.1.1 pair](../../to
 It exercises the Node-API roots and initializes both WASM exports under
 Node with a local file response. Browser hosting is outside this check.
 The independent synthetic method in the [v1 corpus](../../fixtures/conformance/v1/inputs.json)
-also [builds twice](../../tools/ci/method-packs.test.mjs) to identical ZIP bytes.
+also [builds](../../tools/ci/method-packs.test.mjs) to identical ZIP bytes
+from equivalent JSON and YAML using the same JSON formatting.
 Its two examples load through the same Rust reader. The test rejects a
 mismatched dependency list, stale pin and duplicate JSON keys.
 
-A disposable second archive adds the `date` domain at semantic version
+A disposable YAML-authored archive adds the `date` domain at semantic version
 `1.1.0`, updates references and uses the new domain in a model. The old
 definition rejects that domain and cannot satisfy the new pin. No binary
 changes between cases. The fixture suffix on the local archive has no

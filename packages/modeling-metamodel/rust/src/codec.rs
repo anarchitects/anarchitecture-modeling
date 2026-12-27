@@ -9,6 +9,7 @@ mod json;
 mod schema;
 pub use json::DocumentJson;
 use json::{Parser, write_json};
+pub use schema::method_pack::{MethodPackSource, load_method_packs};
 use schema::{Cursor, Wire};
 pub const DOCUMENT_ENVELOPE_FORMAT: &str = "archimatrix-document";
 pub const DOCUMENT_ENVELOPE_VERSION: u32 = 1;

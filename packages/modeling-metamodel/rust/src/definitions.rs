@@ -174,6 +174,14 @@ pub struct RuleReference {
     pub version: String,
     pub operator: ModelProfile,
 }
+impl RuleReference {
+    pub(crate) fn supported_operator(&self) -> bool {
+        matches!(
+            (self.operator.id.as_str(), self.operator.version.as_str()),
+            MEMBER_GROUP_OPERATOR | ENDPOINT_MEMBER_GROUPS_OPERATOR
+        )
+    }
+}
 #[derive(Clone, Debug, PartialEq)]
 pub struct ConstraintDefinition {
     pub id: String,

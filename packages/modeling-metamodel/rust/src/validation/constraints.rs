@@ -151,10 +151,7 @@ impl Validator<'_> {
                 &source,
             );
         }
-        let supported = matches!(
-            operator,
-            MEMBER_GROUP_OPERATOR | ENDPOINT_MEMBER_GROUPS_OPERATOR
-        );
+        let supported = def.rule.supported_operator();
         if count == 0 || !supported {
             self.report(
                 "validation.unsupported-rule",

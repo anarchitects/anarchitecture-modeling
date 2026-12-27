@@ -69,7 +69,7 @@ fn inspect_authoring(
     let policy = AuthoringPolicy::read(Cursor {
         value: binding.get("policy").unwrap(),
         path: policy_path.clone(),
-        model_id: "",
+        model_id: Some(""),
     })
     .ok()
     .filter(|p| canonical_policy(p).is_some())
