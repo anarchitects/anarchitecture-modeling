@@ -17,12 +17,16 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const nxJson = JSON.parse(readFileSync(join(root, 'nx.json'), 'utf8'));
 const names = ['modeling-core', 'modeling-metamodel'];
+const projectRoot = (name) =>
+  name.startsWith('method-pack-')
+    ? 'packages/method-pack/' + name.slice('method-pack-'.length)
+    : `packages/${name}`;
 
 function dryRun({
   versions,
   commits,
   first = false,
-  projects = nxJson.release.projects,
+  projects = names,
   dependency = false,
   apply = false,
   changelogs = false,
@@ -68,20 +72,21 @@ function dryRun({
     json('nx.json', { release: nxJson.release });
     json('package.json', {
       private: true,
-      workspaces: ['packages/*'],
+      workspaces: ['packages/*', 'packages/method-pack/*'],
       packageManager: 'yarn@4.18.1',
     });
     writeFileSync(join(dir, 'yarn.lock'), '__metadata:\n  version: 8\n');
-    for (const name of names) {
-      mkdirSync(join(dir, 'packages', name), { recursive: true });
-      json(`packages/${name}/project.json`, {
+    for (const name of nxJson.release.projects) {
+      const root = projectRoot(name);
+      mkdirSync(join(dir, root), { recursive: true });
+      json(`${root}/project.json`, {
         name,
-        root: `packages/${name}`,
+        root,
         ...(dependency && name === names[1]
           ? { implicitDependencies: [names[0]] }
           : {}),
       });
-      json(`packages/${name}/package.json`, {
+      json(`${root}/package.json`, {
         name: `@anarchitects/${name}`,
         version: versions[name] ?? '0.0.0',
         ...(dependency && name === names[1]
@@ -89,7 +94,7 @@ function dryRun({
           : {}),
       });
       writeFileSync(
-        join(dir, 'packages', name, 'index.js'),
+        join(dir, root, 'index.js'),
         'export const initial = true;\n',
       );
     }
@@ -108,8 +113,10 @@ function dryRun({
     }
     for (const [index, commit] of commits.entries()) {
       writeFileSync(
-        join(dir, 'packages', commit.project, commit.file ?? 'index.js'),
-        `export const value = ${index};\n`,
+        join(dir, projectRoot(commit.project), commit.file ?? 'index.js'),
+        commit.file === 'pack.json'
+          ? JSON.stringify({ version: index })
+          : `export const value = ${index};\n`,
       );
       git('add', '.');
       git('commit', '--quiet', '-m', commit.message);
@@ -168,13 +175,13 @@ function dryRun({
       );
       for (const [name, data] of Object.entries(result)) {
         const manifest = JSON.parse(
-          readFileSync(join(dir, 'packages', name, 'package.json'), 'utf8'),
+          readFileSync(join(dir, projectRoot(name), 'package.json'), 'utf8'),
         );
         assert.equal(manifest.version, data.newVersion ?? data.currentVersion);
         if (data.newVersion)
           assert.ok(
             readFileSync(
-              join(dir, 'packages', name, 'CHANGELOG.md'),
+              join(dir, projectRoot(name), 'CHANGELOG.md'),
               'utf8',
             ).includes(data.newVersion),
           );
@@ -216,6 +223,27 @@ function dryRun({
     rmSync(dir, { recursive: true, force: true });
   }
 }
+
+test('a nested method pack versions independently of both runtimes', () => {
+  const pack = 'method-pack-er';
+  const result = dryRun({
+    versions: {
+      'modeling-core': '0.1.1',
+      'modeling-metamodel': '0.1.1',
+      [pack]: '0.0.1',
+    },
+    projects: nxJson.release.projects,
+    commits: [
+      {
+        project: pack,
+        file: 'pack.json',
+        message: `feat(${pack}): extend attribute domains`,
+      },
+    ],
+  });
+  assert.equal(result[pack].newVersion, '0.0.2');
+  for (const name of names) assert.equal(result[name].newVersion, null);
+});
 
 test('first release writes source versions and remains reproducible before tagging', () => {
   dryRun({

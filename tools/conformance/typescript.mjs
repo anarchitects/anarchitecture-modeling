@@ -207,6 +207,26 @@ export function fixtureInputs() {
   return data;
 }
 
+export function checkCases(core, meta, data, tests, file, verbose = false) {
+  const ops = bindingOperations(core, meta);
+  assert.ok(Array.isArray(tests) && tests.length);
+  const scope = { data, results: Object.create(null) };
+  const seen = new Set();
+  for (const test of tests) {
+    try {
+      assert.ok(
+        typeof test.id === 'string' && test.id.length && !seen.has(test.id),
+        'Expected unique case ID',
+      );
+      seen.add(test.id);
+      checkCase(test, scope, ops);
+    } catch (error) {
+      throw new Error(file + ' / ' + test.id + ': ' + error.message);
+    }
+    if (verbose) console.log(file + ' / ' + test.id + ': passed');
+  }
+}
+
 // Materialize the same ordered calls for a remote browser. Resolve references
 // against the checked TypeScript oracle, including results of earlier cases.
 export function fixtureCalls(core, meta) {
@@ -243,7 +263,6 @@ async function main() {
   );
   assert.equal(manifest.fixtureVersion, capabilities.fixtureVersion);
   const { core, meta } = await referenceEntries(reference, realpathSync(root));
-  const ops = bindingOperations(core, meta);
   const data = fixtureInputs();
   const files =
     flag === '--negative-control'
@@ -253,23 +272,8 @@ async function main() {
   let passed = 0;
   for (const file of files) {
     const tests = read(new URL(file, corpus));
-    assert.ok(Array.isArray(tests) && tests.length);
-    const scope = { data, results: Object.create(null) };
-    const seen = new Set();
-    for (const test of tests) {
-      try {
-        assert.ok(
-          typeof test.id === 'string' && test.id.length && !seen.has(test.id),
-          'Expected unique case ID',
-        );
-        seen.add(test.id);
-        checkCase(test, scope, ops);
-      } catch (error) {
-        throw new Error(file + ' / ' + test.id + ': ' + error.message);
-      }
-      if (flag === '--cases') console.log(file + ' / ' + test.id + ': passed');
-      passed++;
-    }
+    checkCases(core, meta, data, tests, file, flag === '--cases');
+    passed += tests.length;
     console.log(file + ': ' + tests.length + ' passed');
   }
   console.log('Fixture v1 (' + reference + '): ' + passed + ' passed');

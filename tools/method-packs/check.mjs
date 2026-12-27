@@ -1,0 +1,240 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  copyFileSync,
+  readdirSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve, basename, dirname } from 'node:path';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { checkCases, fixtureInputs } from '../conformance/typescript.mjs';
+
+const root = resolve(process.argv[2]);
+const installed = process.argv[3] === '--installed';
+const { cases, change } = await import(
+  pathToFileURL(join(root, 'tests/cases.mjs'))
+);
+const project = 'method-pack-' + basename(root);
+const temp = mkdtempSync(join(tmpdir(), project + '-'));
+const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
+const write = (file, data) => writeFileSync(file, JSON.stringify(data));
+const run = (cmd, args, cwd) =>
+  execFileSync(cmd, args, { cwd, encoding: 'utf8' });
+const npm = (cwd, ...args) =>
+  run('npm', [...args, '--ignore-scripts', '--no-fund', '--no-audit'], cwd);
+const archive = (dir, action) =>
+  run('python3', ['tools/method-packs/archive.py', action, dir]).trim();
+
+function nativeConsumer() {
+  const output = run('cargo', [
+    'build',
+    '--locked',
+    '--manifest-path',
+    'tools/conformance/rust/Cargo.toml',
+    '--message-format=json',
+  ]);
+  const { executable } = output
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line))
+    .find(
+      (event) =>
+        event.target?.name === 'modeling-conformance' && event.executable,
+    );
+  return executable;
+}
+
+function native(executable, suites) {
+  write(join(temp, 'manifest.json'), {
+    fixtureVersion: 1,
+    inputs: 'inputs.json',
+    suites: Object.keys(suites),
+    negativeControl: '',
+  });
+  write(join(temp, 'inputs.json'), []);
+  for (const [name, tests] of Object.entries(suites))
+    write(join(temp, name), tests);
+  const result = spawnSync(executable, ['--fixtures', temp], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  if (result.error) throw result.error;
+  const report = JSON.parse(result.stdout);
+  assert.deepEqual(
+    report.cases.filter((c) => c.status !== 'passed'),
+    [],
+  );
+  assert.equal(result.status, 0);
+  assert.equal(report.summary.passed, Object.values(suites).flat().length);
+  console.log('Rust:', report.summary.passed, 'passed');
+}
+
+function install(stage, dir, files, identity) {
+  const app = dir + '-consumer';
+  mkdirSync(app);
+  write(join(app, 'package.json'), { private: true });
+  const [tar] = JSON.parse(npm(app, 'pack', '--offline', '--json', stage));
+  assert.deepEqual(
+    tar.files.map((f) => f.path).sort(),
+    [...files, 'package.json'].sort(),
+  );
+  npm(app, 'install', '--offline', '--no-save', join(app, tar.filename));
+  const local = createRequire(join(app, 'package.json'));
+  const name = '@anarchitects/' + identity.id;
+  const pkg = local(name + '/package.json');
+  assert.equal(pkg.version, identity.version);
+  assert.equal(pkg.dependencies, undefined);
+  assert.equal(pkg.scripts, undefined);
+  const location = dirname(local.resolve(name + '/package.json'));
+  for (const file of files)
+    assert.deepEqual(
+      readFileSync(join(location, file)),
+      readFileSync(join(dir, file)),
+      file,
+    );
+  assert.deepEqual(local(name + '/manifest'), read(join(dir, 'manifest.json')));
+  assert.deepEqual(
+    local(name + '/example'),
+    local(
+      name +
+        '/examples/' +
+        basename(local(name + '/manifest').examples[0], '.json'),
+    ),
+  );
+  return local;
+}
+
+function consume(executable, source, label) {
+  const version = read(join(source, 'package.json')).version;
+  const zip = join(source, 'dist/portable', project + '-' + version + '.zip');
+  const dir = join(temp, label);
+  // Only unpack the archive built locally from the reviewed inputs.
+  run('python3', ['-m', 'zipfile', '-e', zip, dir]);
+  const manifest = read(join(dir, 'manifest.json'));
+  assert.deepEqual(manifest.artifact, { id: project, version });
+  const files = [
+    'manifest.json',
+    'pack.json',
+    'README.md',
+    'LICENSE',
+    'NOTICE',
+    ...manifest.examples,
+  ];
+  assert.deepEqual(
+    readdirSync(dir, { recursive: true }).sort(),
+    [...files, 'examples'].sort(),
+  );
+  const policyFile = join(source, 'tests/consumer.json');
+  const policy = read(policyFile);
+  const args = ['--method-pack', dir, project + '@' + version, policyFile];
+  process.stdout.write(run(executable, args));
+  const mismatch = spawnSync(
+    executable,
+    [...args.slice(0, 2), project + '@wrong', policyFile],
+    { encoding: 'utf8' },
+  );
+  assert.equal(mismatch.status, 1);
+  assert.match(mismatch.stderr, /mismatched artifact/);
+  const local =
+    installed &&
+    install(join(source, 'dist/npm'), dir, files, manifest.artifact);
+  const name = '@anarchitects/' + project;
+  const pack = local ? local(name) : read(join(dir, 'pack.json'));
+  const examples = Object.fromEntries(
+    manifest.examples.map((file) => {
+      const key = basename(file, '.json');
+      return [
+        key,
+        local ? local(name + '/examples/' + key) : read(join(dir, file)),
+      ];
+    }),
+  );
+  return { pack, examples, policy };
+}
+
+function variant(original) {
+  const source = join(temp, basename(root));
+  mkdirSync(join(source, 'examples'), { recursive: true });
+  mkdirSync(join(source, 'tests'));
+  copyFileSync(join(root, 'README.md'), join(source, 'README.md'));
+  const pkg = read(join(root, 'package.json'));
+  pkg.version += '-fixture.1';
+  write(join(source, 'package.json'), pkg);
+  const { pack, examples, policy } = structuredClone(original);
+  const version = change(pack, examples);
+  assert.notEqual(version, policy.pack.version);
+  // Repin references in the disposable fixture, including the consumer policy.
+  const save = (path, value) =>
+    writeFileSync(
+      join(source, path),
+      JSON.stringify(value, (_, v) =>
+        v?.id === policy.pack.id &&
+        v.contractVersion === policy.pack.contractVersion
+          ? { ...v, version }
+          : v,
+      ),
+    );
+  save('pack.json', pack);
+  save('tests/consumer.json', policy);
+  for (const [key, value] of Object.entries(examples))
+    save('examples/' + key + '.json', value);
+  archive(source, 'build');
+  archive(source, 'npm');
+  return source;
+}
+
+async function bindings(suites) {
+  const lock = read('tools/proofs/published/0.1.1/npm-lock.json');
+  write(join(temp, 'package.json'), lock.packages['']);
+  write(join(temp, 'package-lock.json'), lock);
+  npm(temp, 'ci', '--omit=dev', '--prefer-offline');
+  // Resolve import-only exports from the isolated consumer, outside the workspace.
+  const entry = join(temp, 'consumer.mjs');
+  writeFileSync(
+    entry,
+    `export const load = suffix => Promise.all(['core','metamodel'].map(name=>import('@anarchitects/modeling-'+name+suffix)));`,
+  );
+  const { load } = await import(pathToFileURL(entry));
+  for (const suffix of ['', '/wasm']) {
+    const [core, meta] = await load(suffix);
+    if (suffix) {
+      // Node has no file: fetch. Supply only the installed WASM resources.
+      const saved = globalThis.fetch;
+      try {
+        globalThis.fetch = async (url) => {
+          assert.equal(url.protocol, 'file:');
+          return new Response(readFileSync(url), {
+            headers: { 'Content-Type': 'application/wasm' },
+          });
+        };
+        await Promise.all([core.init(), meta.init()]);
+      } finally {
+        globalThis.fetch = saved;
+      }
+    }
+    for (const [name, cases] of Object.entries(suites)) {
+      checkCases(core, meta, {}, cases, name);
+      console.log(suffix ? 'WASM' : 'Node-API', name, cases.length, 'passed');
+    }
+  }
+}
+
+try {
+  const executable = nativeConsumer();
+  const original = consume(executable, root, 'original');
+  const suites = { 'original.json': cases(original, null, fixtureInputs()) };
+  if (installed) {
+    const changed = consume(executable, variant(original), 'changed');
+    suites['changed.json'] = cases(changed, original.pack, fixtureInputs());
+  }
+  native(executable, suites);
+  if (installed) await bindings(suites);
+} finally {
+  rmSync(temp, { recursive: true, force: true });
+}

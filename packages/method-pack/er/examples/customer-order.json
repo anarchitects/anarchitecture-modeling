@@ -1,0 +1,224 @@
+{
+  "model": {
+    "formatVersion": 2,
+    "id": "sales",
+    "revision": "0",
+    "name": "Sales",
+    "profile": {
+      "id": "logical-sales",
+      "version": "1"
+    },
+    "elements": [
+      {
+        "id": "e1",
+        "type": "er:entity",
+        "name": "Customer",
+        "container": {
+          "kind": "model",
+          "id": "sales"
+        },
+        "properties": {}
+      },
+      {
+        "id": "e2",
+        "type": "er:entity",
+        "name": "Order",
+        "container": {
+          "kind": "model",
+          "id": "sales"
+        },
+        "properties": {}
+      }
+    ],
+    "members": [
+      {
+        "id": "m1",
+        "name": "Region",
+        "type": "er:attribute",
+        "owner": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "e1"
+        },
+        "properties": {
+          "er:domain": {
+            "kind": "scalar",
+            "value": "text"
+          }
+        }
+      },
+      {
+        "id": "m2",
+        "name": "Customer number",
+        "type": "er:attribute",
+        "owner": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "e1"
+        },
+        "properties": {
+          "er:domain": {
+            "kind": "scalar",
+            "value": "integer"
+          }
+        }
+      },
+      {
+        "id": "m3",
+        "name": "Order number",
+        "type": "er:attribute",
+        "owner": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "e2"
+        },
+        "properties": {
+          "er:domain": {
+            "kind": "scalar",
+            "value": "integer"
+          }
+        }
+      },
+      {
+        "id": "m4",
+        "name": "Description",
+        "type": "er:attribute",
+        "owner": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "e2"
+        },
+        "properties": {
+          "er:domain": {
+            "kind": "scalar",
+            "value": "text"
+          }
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "id": "r1",
+        "type": "er:association",
+        "source": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "e1"
+        },
+        "target": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "e2"
+        },
+        "properties": {
+          "er:sourceRole": {
+            "kind": "scalar",
+            "value": "buyer"
+          },
+          "er:sourceCardinality": {
+            "kind": "scalar",
+            "value": "1..1"
+          },
+          "er:targetRole": {
+            "kind": "scalar",
+            "value": "orders"
+          },
+          "er:targetCardinality": {
+            "kind": "scalar",
+            "value": "0..*"
+          }
+        }
+      }
+    ]
+  },
+  "profile": {
+    "id": "logical-sales",
+    "version": "1",
+    "selections": [
+      {
+        "dimension": "method",
+        "pack": {
+          "id": "foundation-er",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        }
+      }
+    ]
+  },
+  "constraints": [
+    {
+      "subject": {
+        "kind": "element",
+        "modelId": "sales",
+        "id": "e1"
+      },
+      "instance": {
+        "definition": {
+          "id": "er:identifier",
+          "pack": {
+            "id": "foundation-er",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "er:parts",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "sales",
+                  "id": "m1"
+                },
+                {
+                  "kind": "member",
+                  "modelId": "sales",
+                  "id": "m2"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "element",
+        "modelId": "sales",
+        "id": "e2"
+      },
+      "instance": {
+        "definition": {
+          "id": "er:identifier",
+          "pack": {
+            "id": "foundation-er",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "er:parts",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "sales",
+                  "id": "m3"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    }
+  ],
+  "extensions": [],
+  "views": [],
+  "notationBindings": [],
+  "applied": [],
+  "baselines": []
+}

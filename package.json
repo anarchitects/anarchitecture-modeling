@@ -25,6 +25,7 @@
   },
   "packageManager": "yarn@4.18.1",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "packages/method-pack/*"
   ]
 }

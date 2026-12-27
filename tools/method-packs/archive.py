@@ -1,0 +1,159 @@
+"""Build the portable Method Pack first. An optional npm stage wraps its exact files."""
+
+import argparse
+import json
+import re
+from pathlib import Path
+from zipfile import ZipFile, ZipInfo
+
+WORKSPACE = Path(__file__).resolve().parents[2]
+SLUG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+
+
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key {key}")
+        result[key] = value
+    return result
+
+
+def read(path):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"expected regular file {path}")
+    return path.read_bytes()
+
+
+def parse(data):
+    def invalid(value):
+        raise ValueError(f"invalid JSON number {value}")
+
+    return json.loads(
+        data.decode("utf-8"), object_pairs_hook=unique, parse_constant=invalid
+    )
+
+
+def encode(value):
+    return (json.dumps(value, indent=2, allow_nan=False) + "\n").encode()
+
+
+def coordinate(root):
+    # Nx Release owns the artifact version. No package manager runs here.
+    package = parse(read(root / "package.json"))
+    name = "method-pack-" + root.name
+    version = package["version"]
+    if not re.fullmatch(SLUG, root.name) or package["name"] != "@anarchitects/" + name:
+        raise ValueError("project directory and release identity disagree")
+    if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?", version):
+        raise ValueError("invalid artifact version")
+    if package.get("private") is not True or package["license"] != "Apache-2.0":
+        raise ValueError(
+            "review distribution and license before changing the archive policy"
+        )
+    return {"id": name, "version": version}
+
+
+def build(root, artifact, output):
+    definition = read(root / "pack.json")
+    pack = parse(definition)
+    pin = {key: pack[key] for key in ("id", "version", "contractVersion")}
+    if not all(isinstance(v, str) and v.strip() for v in pin.values()):
+        raise ValueError("expected an exact pack pin")
+    examples = root / "examples"
+    if examples.is_symlink():
+        raise ValueError("expected local examples")
+    snapshots = {}
+    for path in sorted(examples.glob("*.json")):
+        if not re.fullmatch(SLUG, path.stem):
+            raise ValueError(f"invalid example name {path.name}")
+        data = read(path)
+        selections = parse(data)["profile"]["selections"]
+        if not any(s["pack"] == pin for s in selections):
+            raise ValueError(f"{path.name} does not select {pin}")
+        snapshots["examples/" + path.name] = data
+    if not snapshots:
+        raise ValueError("at least one example is required")
+    manifest = {
+        "format": "modeling-method-pack",
+        "formatVersion": 1,
+        "artifact": artifact,
+        "pack": pin,
+        "definition": "pack.json",
+        "requires": pack["requires"],
+        "conflicts": pack["conflicts"],
+        "examples": list(snapshots),
+        "license": "Apache-2.0",
+    }
+    files = {
+        "manifest.json": encode(manifest),
+        "pack.json": definition,
+        **snapshots,
+        "README.md": read(root / "README.md"),
+        "LICENSE": read(WORKSPACE / "LICENSE"),
+        "NOTICE": read(WORKSPACE / "NOTICE"),
+    }
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with ZipFile(output, "w") as archive:
+        for name, data in files.items():
+            entry = ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+            entry.create_system = 3
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, data)
+
+
+def stage_npm(path, artifact, output):
+    with ZipFile(path) as archive:
+        manifest = parse(archive.read("manifest.json"))
+        examples = manifest["examples"]
+        if (
+            manifest["artifact"] != artifact
+            or not examples
+            or not all(re.fullmatch(rf"examples/{SLUG}\.json", e) for e in examples)
+        ):
+            raise ValueError("unexpected archive identity or examples")
+        files = [
+            "manifest.json",
+            "pack.json",
+            *examples,
+            "README.md",
+            "LICENSE",
+            "NOTICE",
+        ]
+        if archive.namelist() != files:
+            raise ValueError("unexpected archive contents")
+        for name in files:
+            target = output / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(archive.read(name))
+    package = {
+        "name": "@anarchitects/" + artifact["id"],
+        "version": artifact["version"],
+        "private": True,
+        "license": manifest["license"],
+        "files": files,
+        "exports": {
+            ".": "./pack.json",
+            "./manifest": "./manifest.json",
+            "./example": "./" + examples[0],
+            "./examples/*": "./examples/*.json",
+            "./package.json": "./package.json",
+        },
+    }
+    (output / "package.json").write_bytes(encode(package))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["build", "npm"])
+    parser.add_argument("root", type=Path)
+    args = parser.parse_args()
+    identity = coordinate(args.root)
+    dist = args.root / "dist"
+    archive = dist / "portable" / f"{identity['id']}-{identity['version']}.zip"
+    if args.action == "build":
+        build(args.root, identity, archive)
+        print(archive)
+    else:
+        stage_npm(archive, identity, dist / "npm")
+        print(dist / "npm")

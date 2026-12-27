@@ -10,9 +10,25 @@ export const packages = {
   },
 };
 
+// Admit only explicitly configured release projects. The grouping directory
+// remains outside the graph, and packs have no workspace runtime dependencies.
+const { release, targetDefaults } = JSON.parse(
+  readFileSync(new URL('../../nx.json', import.meta.url)),
+);
+const releaseProjects = { ...packages };
+for (const name of release.projects) {
+  const match = /^method-pack-([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(name);
+  if (match)
+    releaseProjects[name] = {
+      root: 'packages/method-pack/' + match[1],
+      type: 'method-pack',
+      targets: ['build', 'test', 'npm-stage', 'binding-check'],
+    };
+}
+
 const cargoTargets = ['cargo-build', 'cargo-build-release', 'cargo-test'];
 const projects = {
-  ...packages,
+  ...releaseProjects,
   'modeling-core-rust': {
     root: 'packages/modeling-core/rust',
     type: 'core',
@@ -101,6 +117,25 @@ export function checkProjectGraph(graph) {
       } else if (resolved.cache !== true || !resolved.inputs?.length) {
         errors.push(`${name}:${target}: declare cache eligibility and inputs`);
       }
+      if (expected.type === 'method-pack' && resolved) {
+        const shared = targetDefaults[target].find((t) =>
+          t.filter?.projects.includes('method-pack-*'),
+        );
+        if (
+          resolved.executor !== shared.executor ||
+          resolved.options?.command !==
+            shared.options.command.replace('{projectRoot}', expected.root) ||
+          shared.outputs?.some(
+            (output) => !resolved.outputs?.includes(output),
+          ) ||
+          !shared.dependsOn.every((dep) => resolved.dependsOn?.includes(dep)) ||
+          (target === 'build' && resolved.dependsOn?.length)
+        ) {
+          errors.push(
+            name + ': use the shared portable build and consumer checks',
+          );
+        }
+      }
       if (
         ['build', 'cargo-build', 'cargo-build-release'].includes(target) &&
         !resolved?.outputs?.length
@@ -130,7 +165,9 @@ if (
 ) {
   const { graph } = JSON.parse(readFileSync(process.argv[2], 'utf8'));
   const projects = checkProjectGraph(graph);
-  for (const name of projects.filter((name) => Object.hasOwn(packages, name))) {
+  for (const name of projects.filter((name) =>
+    Object.hasOwn(releaseProjects, name),
+  )) {
     const manifest = JSON.parse(
       readFileSync(`${graph.nodes[name].data.root}/package.json`, 'utf8'),
     );

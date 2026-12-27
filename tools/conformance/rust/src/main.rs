@@ -3,6 +3,7 @@ mod equality;
 mod fixture;
 #[path = "../../../../bindings/portable/metamodel/mod.rs"]
 mod metamodel;
+mod method_pack;
 mod operations;
 
 use fixture::{Case, Manifest, Problem, Scope, same};
@@ -203,8 +204,22 @@ fn run(dir: &Path, negative: bool) -> Result<ExitCode, String> {
 
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    let mut dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/conformance/v1");
     let negative = match args.as_slice() {
         [] => false,
+        [flag, path, coordinate, policy] if flag == "--method-pack" => {
+            return match method_pack::check(Path::new(path), coordinate, policy) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(message) => {
+                    eprintln!("{message}");
+                    ExitCode::FAILURE
+                }
+            };
+        }
+        [flag, path] if flag == "--fixtures" => {
+            dir = path.into();
+            false
+        }
         [flag] if flag == "--negative-control" => true,
         [flag] if flag == "--capabilities" => {
             println!(
@@ -214,11 +229,12 @@ fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         _ => {
-            eprintln!("usage: modeling-conformance [--capabilities | --negative-control]");
+            eprintln!(
+                "usage: modeling-conformance [--capabilities | --negative-control | --fixtures DIR | --method-pack DIR ID@VERSION POLICY]"
+            );
             return ExitCode::FAILURE;
         }
     };
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/conformance/v1");
     run(&dir, negative).unwrap_or_else(|e| {
         eprintln!("{e}");
         ExitCode::FAILURE

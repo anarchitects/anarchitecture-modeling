@@ -1,0 +1,10 @@
+{
+  "pack": { "id": "foundation-er", "version": "1.0.0", "contractVersion": "1" },
+  "rules": [
+    {
+      "id": "er:identifier-shape",
+      "version": "1.0.0",
+      "operator": { "id": "foundation:member-group", "version": "1" }
+    }
+  ]
+}
