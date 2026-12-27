@@ -11,7 +11,7 @@ and uses the existing bounded JSON parser without a new runtime dependency.
 
 | Step                | Public operations                                                         | Evidence and limits                                                                                                                                                                                                                                                                                      |
 | ------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Load portable bytes | `load_method_packs` (unreleased Rust)                                     | Validate format 1, trusted artifact and pack pins, definition and manifest agreement, then compose and reject unknown operators. Hosts retain ZIP, I/O, provenance and rule approval.                                                                                                                    |
+| Load portable bytes | `load_method_packs` (Rust 0.0.3)                                          | Validate format 1, trusted artifact and pack pins, definition and manifest agreement, then compose and reject unknown operators. Hosts retain ZIP, I/O, provenance and rule approval.                                                                                                                    |
 | Supply definitions  | `compose_modeling_profile` / `composeModelingProfile`                     | Caller supplies an exact registry and profile. Missing or duplicate registration, wrong version, future contract, unresolved owner, inverted role bounds, collisions, unselected dependencies and conflicts fail. A matching explicit dependency succeeds.                                               |
 | Resolve types       | `resolve_type_definition` / `resolveTypeDefinition`                       | Resolve each kind and namespaced ID against the selected pack. Entity owners, endpoint pairs, required properties and permitted scalar values express the dialect.                                                                                                                                       |
 | Check the model     | `validate_model`, `assess_document` / `validateModel`, `assessDocument`   | The trusted rule binds `foundation:member-group@1`. Missing, foreign or duplicate members, empty keys, missing roles, impossible multiplicity and dangling ends have specific diagnostics. Missing or unknown operators yield unsupported, partial coverage. Composition alone cannot certify semantics. |
@@ -58,8 +58,8 @@ rule support. Successful composition alone grants no permission to run rules.
 ## Compatibility and release impact
 
 Existing typed Rust registries keep using `compose_modeling_profile`.
-Applications that need native byte loading will need the next compatible
-`anarchitects-modeling-metamodel` release after 0.0.2. The core dependency,
+The first candidate for native byte loading pairs `anarchitects-modeling-metamodel`
+0.0.3 with `anarchitects-modeling-core` 0.0.2. The core dependency,
 public npm APIs, document format, M3 versions and portable format stay
 unchanged. The installed npm 0.1.1 bindings consume the generated definition
 as data. [Distribution #291](https://github.com/anarchitects/anarchitecture-modeling/issues/291)

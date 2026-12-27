@@ -108,7 +108,8 @@ The [standalone consumer](../../tools/method-packs/native-consumer.rs)
 uses only the two public crates. Its inputs are the unpacked directory,
 expected artifact ID and version, semantic ID, version, contract and
 dimension. Obtain those expectations independently of the archive.
-With the unreleased metamodel API, prepare a `MethodPackSource` per unique
+The byte loader requires [anarchitects-modeling-metamodel](../modeling-metamodel/rust/README.md#load-a-portable-method-pack)
+0.0.3 with `anarchitects-modeling-core` 0.0.2. Prepare a `MethodPackSource` per unique
 selected pin and call `load_method_packs(&profile, &sources)`. Supply each
 dependency explicitly. Inspect diagnostics on failure. On success use
 the returned packs and separately approved rules for model assessment.
