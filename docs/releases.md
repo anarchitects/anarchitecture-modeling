@@ -118,6 +118,85 @@ core change breaks the metamodel's public behavior, its compatibility review
 must reject that patch and supply correct Conventional Commit intent. Do not
 hide a required dependent release by narrowing a project filter.
 
+## Release selection and affected validation
+
+Keep CI and cache inputs broad. A new validator, for example, should rerun
+every relevant test even when the delivered code is unchanged. For releases
+use the [npm preview](../tools/release/preview.mjs) and
+[Cargo driver](../tools/release/cargo-release.py). Both use the same
+[selection logic](../tools/release/selection.mjs).
+
+1. Ask Nx for the full proposal for the requested projects and their
+   dependents. First releases keep their explicit selection.
+2. For each proposed update, check the commits since that distribution's
+   own tag. Retain the proposal if any bumping commit touches a potential
+   delivery input. This includes the package itself, the semantic code and
+   private bindings shipped through npm, and upstream core for metamodel.
+   Breaking intent, unknown paths and shared runtime files keep the broad
+   proposal. Both sides of a rename count.
+3. Exclude a project only when the changes can be attributed to other
+   deliverables or recognized tooling. Examples include CI checks, release
+   scripts, conformance tools and the Method Pack cache input. Changes
+   confined to the root YAML tool declaration and its workspace lock entry
+   affect YAML-authored packs. A change to a resolved dependency elsewhere
+   in the lockfile retains the broad proposal.
+4. Ask Nx to recalculate the remaining projects with dependent propagation
+   enabled. Retain the published baseline of excluded companions with
+   `newVersion: null` for packaging checks. The final receipt determines
+   which versions to prepare. The first dry run can print additional proposed
+   updates. Application checks its result against the selected preview.
+
+This checks eligibility. Nx still decides the bump level for each retained
+project. A shared change can still increase that level. Review compatibility
+and compare actual artifacts before publication. Update the selection tests
+when moving a package, adding a shared payload input or changing the graph.
+
+For [#293](https://github.com/anarchitects/anarchitecture-modeling/issues/293)
+the control was [#292](https://github.com/anarchitects/anarchitecture-modeling/pull/292)
+at `0e1e0a9533113892802103cb12eefdba181a9312`. Nx 24.1.1 proposed new
+versions of both runtimes even with `useCommitScope: true` in the npm
+experiment. The scoped feature became an indirect patch for core. With
+selection, only the metamodel crate advanced from 0.0.2 to 0.0.3 and its npm
+package from 0.1.1 to 0.1.2 in a disposable rehearsal. The separate first ER
+preview remained 0.0.1. These are preview results. Recheck on the release
+revision. Regression coverage lives in the [Nx tests](../tools/release/nx-release.test.mjs)
+and [Cargo rehearsal](../tools/release/prove-cargo-release.py).
+
+## Dependency requirements
+
+Keep the exact core dependency for the current distributions. Cargo uses
+`=0.0.2` in the metamodel manifest. The npm workspace uses `workspace:*`
+and [staging](../tools/publishing/prepare.mjs) replaces it with the exact
+core version, currently `0.1.1` in the [public consumer lock](../tools/proofs/published/0.1.1/npm-lock.json).
+An application lock records a particular resolution. Changing a published
+requirement affects what a fresh consumer can resolve. Neither choice
+determines which projects Nx considers affected.
+
+For three-component release versions, these bounds apply to both
+[Cargo](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html)
+and [npm](https://github.com/npm/node-semver#ranges). The table excludes
+prereleases and assumes the listed version as the lower bound.
+
+| Baseline | Exact      | Tilde       | Caret       |
+| -------- | ---------- | ----------- | ----------- |
+| 0.0.2    | 0.0.2 only | Below 0.1.0 | 0.0.2 only  |
+| 0.1.1    | 0.1.1 only | Below 0.2.0 | Below 0.2.0 |
+| 1.2.3    | 1.2.3 only | Below 1.3.0 | Below 2.0.0 |
+
+A bare three-component version is exact on npm and implies a caret in
+Cargo. At 0.0.x, a tilde would admit the next patch even though Cargo
+treats those versions as separate compatibility lines. Applications using
+both crates can encounter distinct Rust types if they resolve two versions
+of core. Keep callers exchanging typed values on the same core version.
+
+On npm, a range would allow a newer core alongside an older native or WASM
+payload compiled with a particular semantic core. Revisit ranges when a
+consumer needs independent upgrades and the owner has evidence from mixed
+versions, fresh installs and locked upgrades. Review dependent propagation,
+archive validation and recovery together. Workspace tool requirements
+remain a separate maintenance decision. Method Pack semantic and contract
+pins always identify the exact definitions used by the document.
+
 ## Source versioning and release sequence
 
 The [first branded Cargo procedure](production-registry-controls.md#first-branded-cargo-release)

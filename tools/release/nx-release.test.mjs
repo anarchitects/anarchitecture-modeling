@@ -11,7 +11,7 @@ import {
   realpathSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { resolve, join } from 'node:path';
+import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -69,19 +69,51 @@ function dryRun({
       join(dir, '.gitignore'),
       'node_modules/\n.nx/\nresult.json\n',
     );
-    json('nx.json', { release: nxJson.release });
+    const config = {
+      release: nxJson.release,
+      namedInputs: {
+        default: [
+          '{projectRoot}/**/*',
+          '{workspaceRoot}/nx.json',
+          '{workspaceRoot}/tools/ci/**/*',
+          '{workspaceRoot}/bindings/**/*',
+        ],
+      },
+    };
+    json('nx.json', config);
     json('package.json', {
       private: true,
+      devDependencies: {},
       workspaces: ['packages/*', 'packages/method-pack/*'],
       packageManager: 'yarn@4.18.1',
     });
-    writeFileSync(join(dir, 'yarn.lock'), '__metadata:\n  version: 8\n');
+    const lock = '__metadata:\n  version: 10\n';
+    // Already resolved before the root adds the direct authoring dependency.
+    const workspaceLock = `"yaml@npm:2.9.0":
+  version: 2.9.0
+  resolution: "yaml@npm:2.9.0"
+  languageName: node
+  linkType: hard
+
+"@anarchitecture-modeling/source@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "@anarchitecture-modeling/source@workspace:."
+  languageName: unknown
+  linkType: soft
+  dependencies:
+    nx: "npm:24.1.1"
+`;
+    writeFileSync(
+      join(dir, 'yarn.lock'),
+      commits.some((c) => c.yaml) ? lock + workspaceLock : lock,
+    );
     for (const name of nxJson.release.projects) {
       const root = projectRoot(name);
       mkdirSync(join(dir, root), { recursive: true });
       json(`${root}/project.json`, {
         name,
         root,
+        targets: { build: { executor: 'nx:noop', inputs: ['default'] } },
         ...(dependency && name === names[1]
           ? { implicitDependencies: [names[0]] }
           : {}),
@@ -112,12 +144,33 @@ function dryRun({
       if (version !== '0.0.0') git('tag', `${name}@${version}`);
     }
     for (const [index, commit] of commits.entries()) {
-      writeFileSync(
-        join(dir, projectRoot(commit.project), commit.file ?? 'index.js'),
-        commit.file === 'pack.json'
-          ? JSON.stringify({ version: index })
-          : `export const value = ${index};\n`,
-      );
+      if (commit.project)
+        writeFileSync(
+          join(dir, projectRoot(commit.project), commit.file ?? 'index.js'),
+          commit.file === 'pack.json'
+            ? JSON.stringify({ version: index })
+            : `export const value = ${index};\n`,
+        );
+      if (commit.packInputs) {
+        config.namedInputs.methodPackSources = ['{projectRoot}/pack.yaml'];
+        json('nx.json', config);
+      }
+      if (commit.yaml) {
+        const manifest = JSON.parse(
+          readFileSync(join(dir, 'package.json'), 'utf8'),
+        );
+        manifest.devDependencies = { yaml: '2.9.0' };
+        json('package.json', manifest);
+        writeFileSync(
+          join(dir, 'yarn.lock'),
+          lock + workspaceLock + '    yaml: "npm:2.9.0"\n',
+        );
+      }
+      if (commit.shared) {
+        const path = join(dir, commit.shared);
+        mkdirSync(dirname(path), { recursive: true });
+        writeFileSync(path, String(index));
+      }
       git('add', '.');
       git('commit', '--quiet', '-m', commit.message);
     }
@@ -378,4 +431,105 @@ test('a nested private adapter init preserves both independent npm versions', ()
     assert.equal(result[name].currentVersion, version);
     assert.equal(result[name].newVersion, null);
   }
+});
+
+test('shared validation inputs keep an unchanged core out of the npm release', () => {
+  const [core, meta] = names;
+  const fixture = {
+    versions: { [core]: '0.1.1', [meta]: '0.1.1' },
+    dependency: true,
+    commits: [
+      {
+        project: meta,
+        packInputs: true,
+        yaml: true,
+        shared: 'tools/ci/check.mjs',
+        message: 'feat(modeling-metamodel): load portable definitions',
+      },
+    ],
+  };
+  // Control with the same installed Nx, without the release wrapper.
+  assert.equal(dryRun(fixture)[core].newVersion, '0.1.2');
+  const { projectsVersionData, changelogs } = dryRun({
+    ...fixture,
+    changelogs: true,
+  });
+  assert.equal(projectsVersionData[core].newVersion, null);
+  assert.equal(projectsVersionData[meta].newVersion, '0.1.2');
+  assert.deepEqual(Object.keys(changelogs), [meta]);
+  assert.match(changelogs[meta], /load portable definitions/);
+  assert.doesNotMatch(changelogs[meta], /Updated modeling-core/);
+  assert.deepEqual(dryRun({ ...fixture, apply: true }), projectsVersionData);
+});
+
+test('release selection preserves shared payloads, breaking intent and required dependents', () => {
+  const [core, meta] = names;
+  const preview = (commits) =>
+    dryRun({
+      versions: { [core]: '0.1.1', [meta]: '0.1.1' },
+      dependency: true,
+      commits,
+      changelogs: true,
+    }).projectsVersionData;
+  const tooling = {
+    message: 'fix: improve validation',
+    shared: 'tools/ci/check.mjs',
+  };
+  const versions = (commits) => {
+    const data = preview(commits);
+    return names.map((name) => data[name].newVersion);
+  };
+  assert.deepEqual(versions([tooling]), [null, null]);
+  assert.deepEqual(
+    versions([{ ...tooling, message: 'fix!: incompatible input' }]),
+    ['0.2.0', '0.2.0'],
+  );
+  assert.deepEqual(
+    versions([
+      { message: 'fix: shared payload', shared: 'bindings/loader.mjs' },
+    ]),
+    ['0.1.2', '0.1.2'],
+  );
+  assert.deepEqual(
+    versions([
+      tooling,
+      { message: 'fix(modeling-core): change identities', project: core },
+    ]),
+    ['0.1.2', '0.1.2'],
+  );
+  assert.deepEqual(
+    versions([
+      {
+        message: 'fix: package the native adapter',
+        project: core,
+        file: 'bindings/napi/lib.rs',
+        shared: 'tools/ci/check.mjs',
+      },
+    ]),
+    ['0.1.2', '0.1.2'],
+  );
+});
+
+test('a pack plus shared checks releases independently of both runtimes', () => {
+  const pack = 'method-pack-er';
+  const { projectsVersionData: data } = dryRun({
+    versions: {
+      'modeling-core': '0.1.1',
+      'modeling-metamodel': '0.1.1',
+      [pack]: '0.0.1',
+    },
+    projects: [...names, pack],
+    changelogs: true,
+    commits: [
+      {
+        message: 'fix(method-pack-er): change an example',
+        packInputs: true,
+        project: pack,
+        file: 'pack.json',
+        shared: 'tools/ci/check.mjs',
+      },
+    ],
+  });
+  assert.equal(data[pack].newVersion, '0.0.2');
+  for (const name of names) assert.equal(data[name].newVersion, null);
 });

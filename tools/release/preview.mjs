@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { releaseChangelog, releaseVersion } from 'nx/release';
+import { planRelease } from './selection.mjs';
 import { versionOptions } from './versioning.mjs';
 
 // This entry point is deliberately preview-only; it cannot publish, push or tag.
@@ -15,7 +16,7 @@ if (!output || !['first', 'next'].includes(mode) || !projects.length)
     'Usage: node tools/release/preview.mjs [--changelogs] OUTPUT.json first|next PROJECT...',
   );
 const options = { ...versionOptions(mode, projects), dryRun: true };
-const { projectsVersionData } = await releaseVersion(options);
+const { projectsVersionData } = await planRelease(releaseVersion, options);
 let report = projectsVersionData;
 if (values.changelogs) {
   const changed = Object.keys(projectsVersionData).filter(
