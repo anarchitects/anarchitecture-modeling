@@ -27,6 +27,7 @@ function dryRun({
   commits,
   first = false,
   projects = names,
+  fixtureProjects = nxJson.release.projects,
   dependency = false,
   apply = false,
   changelogs = false,
@@ -70,7 +71,7 @@ function dryRun({
       'node_modules/\n.nx/\nresult.json\n',
     );
     const config = {
-      release: nxJson.release,
+      release: { ...nxJson.release, projects: fixtureProjects },
       namedInputs: {
         default: [
           '{projectRoot}/**/*',
@@ -107,7 +108,7 @@ function dryRun({
       join(dir, 'yarn.lock'),
       commits.some((c) => c.yaml) ? lock + workspaceLock : lock,
     );
-    for (const name of nxJson.release.projects) {
+    for (const name of fixtureProjects) {
       const root = projectRoot(name);
       mkdirSync(join(dir, root), { recursive: true });
       json(`${root}/project.json`, {
@@ -204,7 +205,7 @@ function dryRun({
             join(root, 'tools/release/preview.mjs'),
             '--changelogs',
             'result.json',
-            'next',
+            first ? 'first' : 'next',
             ...projects,
           ]
         : ['-e', script];
@@ -532,4 +533,38 @@ test('a pack plus shared checks releases independently of both runtimes', () => 
   });
   assert.equal(data[pack].newVersion, '0.0.2');
   for (const name of names) assert.equal(data[name].newVersion, null);
+});
+
+test('the preview wrapper isolates first and subsequent ER releases from siblings', () => {
+  const project = 'method-pack-er';
+  const sibling = 'method-pack-sample';
+  for (const first of [true, false]) {
+    const { projectsVersionData, changelogs } = dryRun({
+      fixtureProjects: [...nxJson.release.projects, sibling],
+      versions: {
+        'modeling-core': '0.1.1',
+        'modeling-metamodel': '0.1.2',
+        [sibling]: '0.2.0',
+        [project]: first ? '0.0.0' : '0.0.1',
+      },
+      projects: [project],
+      first,
+      changelogs: true,
+      commits: [
+        {
+          project,
+          file: 'pack.json',
+          message:
+            (first ? 'init' : 'fix') + '(' + project + '): describe the method',
+        },
+      ],
+    });
+    assert.deepEqual(Object.keys(projectsVersionData), [project]);
+    assert.deepEqual(Object.keys(changelogs), [project]);
+    assert.match(changelogs[project], /describe the method/);
+    assert.equal(
+      projectsVersionData[project].newVersion,
+      first ? '0.0.1' : '0.0.2',
+    );
+  }
 });

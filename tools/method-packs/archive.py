@@ -120,13 +120,14 @@ def build(root, artifact, output):
             archive.writestr(entry, data)
 
 
-def stage_npm(path, artifact, output):
+def stage_npm(path, artifact, output, *, distribution=False):
     with ZipFile(path) as archive:
         manifest = parse(archive.read("manifest.json"))
         examples = manifest["examples"]
         if (
             manifest["artifact"] != artifact
             or not examples
+            or examples != sorted(set(examples))
             or not all(re.fullmatch(rf"examples/{SLUG}\.json", e) for e in examples)
         ):
             raise ValueError("unexpected archive identity or examples")
@@ -158,7 +159,23 @@ def stage_npm(path, artifact, output):
             "./package.json": "./package.json",
         },
     }
+    if distribution:
+        # Only the disposable distribution directory is public. Local npm-stage
+        # and the workspace package must both stay private.
+        del package["private"]
+        package["repository"] = {
+            "type": "git",
+            "url": "git+https://github.com/anarchitects/anarchitecture-modeling.git",
+            "directory": "packages/method-pack/"
+            + artifact["id"].removeprefix("method-pack-"),
+        }
+        package["publishConfig"] = {
+            "access": "public",
+            "registry": "https://registry.npmjs.org",
+            "provenance": True,
+        }
     (output / "package.json").write_bytes(encode(package))
+    return package
 
 
 if __name__ == "__main__":

@@ -1,0 +1,7 @@
+[package]
+name = "pack-consumer"
+version = "0.0.0"
+edition = "2024"
+[dependencies]
+anarchitects-modeling-core = "=0.0.2"
+anarchitects-modeling-metamodel = "=0.0.3"

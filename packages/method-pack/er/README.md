@@ -1,6 +1,6 @@
 # Logical Entity–Relationship Method Pack
 
-This unreleased, data-only pack describes a small logical ER dialect. Open
+This data-only pack describes a small logical ER dialect. Open
 `manifest.json` in the ZIP to find the versioned M3 definition (`pack.json`)
 and the synthetic sales snapshot (`examples/customer-order.json`). Hosts supply
 the shared Modeling Foundation runtime and a trusted rule registration.
@@ -25,38 +25,66 @@ orders, normalization, notation and database design are outside its scope.
 
 ## Try the portable archive with native Rust
 
-Run these commands from the repository root with Python 3, unzip and the
-repository Rust toolchain. The first command is also available as
-`yarn nx run method-pack-er:build`. This route needs no JavaScript toolchain.
+Start in a directory containing the reviewed release files. Check the digest
+of `SHA256SUMS` against the release record before checking the files. Use
+Rust with edition 2024 support. No Node installation or source checkout is
+needed. The example loads the selected definition and checks composition.
 
 ```sh
-archive=$(python3 tools/method-packs/archive.py build packages/method-pack/er)
-demo=$(mktemp -d)
-unzip -q "$archive" -d "$demo"
-cargo run --locked --manifest-path tools/conformance/rust/Cargo.toml -- \
-  --method-pack "$demo" method-pack-er@0.0.0 packages/method-pack/er/tests/consumer.json
+shasum -a 256 -c SHA256SUMS
+unzip -q method-pack-er-0.0.1.zip -d er
+cargo new --edition 2024 er-demo
+cd er-demo
+cargo add anarchitects-modeling-core@=0.0.2 anarchitects-modeling-metamodel@=0.0.3
 ```
 
-Expect `method-pack-er@0.0.0 examples/customer-order.json: valid complete`.
-The last argument is the caller's reviewed pin and rule policy. The Rust
-example consumer reads the extracted files, projects the definition into
-`PackDefinition`, composes the selected profile and assesses the snapshot.
-The published Rust metamodel accepts typed inputs. File loading and JSON
-projection are host responsibilities.
+Replace `src/main.rs` with this program and run `cargo run` from `er-demo`.
+
+```rust
+use anarchitects_modeling_core::ModelProfile;
+use anarchitects_modeling_metamodel::{
+    Dimension, MethodPackSource, PackReference, ProfileDefinition, Selection,
+    load_method_packs,
+};
+use std::fs;
+
+fn main() {
+    let pin = PackReference {
+        id: "foundation-er".into(),
+        version: "1.0.0".into(),
+        contract_version: "1".into(),
+    };
+    let profile = ProfileDefinition {
+        identity: ModelProfile { id: "logical-sales".into(), version: "1".into() },
+        selections: vec![Selection { dimension: Dimension::Method, pack: pin.clone() }],
+    };
+    let source = MethodPackSource {
+        artifact_id: "method-pack-er",
+        artifact_version: "0.0.1",
+        pin: &pin,
+        manifest: &fs::read("../er/manifest.json").unwrap(),
+        definition: &fs::read("../er/pack.json").unwrap(),
+    };
+    let loaded = load_method_packs(&profile, &[source]).expect("load reviewed ER pack");
+    assert_eq!(loaded.packs[0].pin, pin);
+    println!("Loaded {} types", loaded.packs[0].types.len());
+}
+```
+
+Expect `Loaded 3 types`. Assessing a snapshot also requires a trusted rule
+registration. The host chooses the pin and operator policy independently.
 
 ## Optional npm wrapper for Node 24
 
-The wrapper carries the same files plus npm metadata. Its root export is
-the definition. Use `./manifest` for the index and `./examples/customer-order`
-or `./example` for the snapshot. Start again from the repository root.
+If the release includes the wrapper, return to the verified files. Its
+root export is the same definition. Use `./manifest` for the index and
+`./examples/customer-order` or `./example` for the snapshot.
 
 ```sh
-yarn nx run method-pack-er:npm-stage
-demo=$(mktemp -d)
-npm pack ./packages/method-pack/er/dist/npm --ignore-scripts --pack-destination "$demo"
-cd "$demo"
+mkdir sales-demo
+cd sales-demo
 npm init -y
-npm install --ignore-scripts --save-exact ./*.tgz @anarchitects/modeling-metamodel@0.1.1
+npm install --ignore-scripts --save-exact ../anarchitects-method-pack-er-0.0.1.tgz @anarchitects/modeling-metamodel@0.1.2
 ```
 
 Save this as `sales.mjs` there and run `node sales.mjs`. Expect `valid complete`.
@@ -93,7 +121,15 @@ if (result.status !== 'valid' || result.semantics !== 'complete') {
 
 The semantic pin is `foundation-er@1.0.0` on M3 contract `1`, in the
 `method` dimension, with no required or conflicting packs. The ZIP and optional npm wrapper share
-artifact version `0.0.0` during development. The manifest format version is 1.
+artifact version `0.0.1`. The manifest format version is 1.
+
+Minimum tested runtimes for this definition are Rust metamodel 0.0.3
+with core 0.0.2 for byte loading, and npm metamodel and core 0.1.1
+for Node-API and WASM. The Node example uses metamodel 0.1.2.
+Before using a new operator, upgrade the runtime on every required host,
+verify support for the exact operator ID and version, then register the
+reviewed rule. Retain the old pack if any host lacks support.
+
 Keep exact pins with saved models. For a pack upgrade, review the definition,
 update selections, rule registrations and constraint references together,
 then validate a copy before saving. Keep the old artifact for recovery.
@@ -103,7 +139,7 @@ authorization, rule approval and upgrades.
 
 Original Modeling Foundation definitions and synthetic data under Apache-2.0.
 See LICENSE and NOTICE in the archive. No external standard, certification or
-endorsement is claimed. See the [public metamodel guide](https://github.com/anarchitects/anarchitecture-modeling/tree/modeling-metamodel%400.1.1/packages/modeling-metamodel)
+endorsement is claimed. See the [public metamodel guide](https://github.com/anarchitects/anarchitecture-modeling/tree/modeling-metamodel%400.1.2/packages/modeling-metamodel)
 and [ER scope](https://github.com/anarchitects/anarchitecture-modeling/issues/271).
 Report ordinary issues in that repository and security concerns privately to
 [johan@anarchitects.dev](mailto:johan@anarchitects.dev).
