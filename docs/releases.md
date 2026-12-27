@@ -84,10 +84,16 @@ links the separate decisions for the tags and publications.
 
 PR title/body edits rerun CI. Enforcement starts after
 `db8b76f81144e2e1e3f9c36dca59ffc8dfcd0594`; historical messages are preserved.
-The two npm projects carry `lifecycle:released` after their
+The two runtime npm projects carry `lifecycle:released` after their
 [first publication](consumer/release-notes.md). Use ordinary Conventional
 Commits for these projects. Their package names and release histories stay
 the same during the Cargo transition.
+
+The [ER pack](proofs/method-pack-runtime.md) is a separate, unreleased
+Nx project. Use `init(method-pack-er)` for its development. Without explicit
+project names, `version.mjs` selects the packages in
+`tools/publishing/config.json`. This keeps routine runtime releases independent
+of the pack's first tag. Its local archive is for testing only.
 
 For the two semantic Rust projects, the checker reads the package name from
 the commit's Cargo manifest using Python 3.11 or later. It checks the

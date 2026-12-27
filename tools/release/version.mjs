@@ -61,9 +61,14 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   const [mode = 'next', ...selected] = process.argv.slice(2);
+  // Keep the default publication set separate from independently versioned
+  // projects awaiting their first tag. Those require an explicit selection.
   const projects = selected.length
     ? selected
-    : JSON.parse(readFileSync('nx.json', 'utf8')).release.projects;
+    : Object.keys(
+        JSON.parse(readFileSync('tools/publishing/config.json', 'utf8'))
+          .packages,
+      );
   await versionSource(mode, projects);
   console.log(
     'Review and commit the version, lockfile and changelog changes. No commits, tags, pushes or publication were performed.',

@@ -5,6 +5,12 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
+"@anarchitects/method-pack-er@workspace:packages/method-pack/er":
+  version: 0.0.0-use.local
+  resolution: "@anarchitects/method-pack-er@workspace:packages/method-pack/er"
+  languageName: unknown
+  linkType: soft
+
 "@anarchitects/modeling-core@workspace:*, @anarchitects/modeling-core@workspace:packages/modeling-core":
   version: 0.0.0-use.local
   resolution: "@anarchitects/modeling-core@workspace:packages/modeling-core"

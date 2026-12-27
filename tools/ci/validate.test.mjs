@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -124,6 +124,47 @@ test('graph admits bootstrap, core alone, and metamodel -> core', () => {
   delete graph.nodes['modeling-metamodel'];
   delete graph.dependencies['modeling-metamodel'];
   assert.deepEqual(checkProjectGraph(graph), ['modeling-core']);
+});
+
+test('data-only pack builds independently and cannot become a runtime dependency', () => {
+  const graph = graphFixture();
+  const name = 'method-pack-er';
+  const { targetDefaults } = JSON.parse(
+    readFileSync(new URL('../../nx.json', import.meta.url)),
+  );
+  const targets = {};
+  for (const target of ['build', 'test', 'npm-stage', 'binding-check']) {
+    const shared = targetDefaults[target].find((entry) =>
+      entry.filter?.projects.includes('method-pack-*'),
+    );
+    targets[target] = {
+      ...shared,
+      options: {
+        command: shared.options.command.replace(
+          '{projectRoot}',
+          'packages/method-pack/er',
+        ),
+      },
+    };
+  }
+  graph.nodes[name] = {
+    data: {
+      root: 'packages/method-pack/er',
+      tags: ['scope:foundation', 'type:method-pack', 'lifecycle:unreleased'],
+      targets,
+    },
+  };
+  assert.ok(checkProjectGraph(graph).includes(name));
+  for (const runtime of Object.keys(packages)) {
+    graph.dependencies[runtime].push({ target: name });
+    assert.throws(() => checkProjectGraph(graph), /Forbidden dependency/);
+    graph.dependencies[runtime].pop();
+  }
+  const copy = structuredClone(graph);
+  copy.nodes[name].data.targets.build.outputs = ['{projectRoot}/dist/npm'];
+  assert.throws(() => checkProjectGraph(copy), /shared portable build/);
+  graph.nodes[name].data.targets['binding-check'].cache = true;
+  assert.throws(() => checkProjectGraph(graph), /run the consumer probe fresh/);
 });
 
 test('graph rejects reverse edges and incomplete projects', () => {

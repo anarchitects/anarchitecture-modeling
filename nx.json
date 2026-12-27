@@ -2,7 +2,7 @@
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
   "analytics": false,
   "release": {
-    "projects": ["modeling-core", "modeling-metamodel"],
+    "projects": ["modeling-core", "modeling-metamodel", "method-pack-er"],
     "projectsRelationship": "independent",
     "releaseTag": {
       "pattern": "{projectName}@{version}",
@@ -120,14 +120,19 @@
       },
       "{workspaceRoot}/eslint.config.mjs",
       "{workspaceRoot}/vitest.config.mts"
+    ],
+    "methodPackSources": [
+      "default",
+      "{workspaceRoot}/tools/method-packs/archive.py",
+      "{workspaceRoot}/LICENSE",
+      "{workspaceRoot}/NOTICE",
+      { "runtime": "python3 --version" }
     ]
   },
   "targetDefaults": {
     "wasm-build": [
       {
-        "filter": {
-          "projects": ["modeling-core"]
-        },
+        "filter": { "projects": ["modeling-core"] },
         "executor": "nx:noop",
         "dependsOn": [
           { "projects": ["modeling-core-wasm"], "target": "wasm-build" }
@@ -135,9 +140,7 @@
         "outputs": []
       },
       {
-        "filter": {
-          "projects": ["modeling-metamodel"]
-        },
+        "filter": { "projects": ["modeling-metamodel"] },
         "executor": "nx:noop",
         "dependsOn": [
           { "projects": ["modeling-metamodel-wasm"], "target": "wasm-build" }
@@ -175,24 +178,90 @@
       ],
       "outputs": []
     },
-    "build": {
-      "cache": true,
-      "inputs": ["default", "^default"],
-      "dependsOn": ["^build"]
-    },
+    "build": [
+      {
+        "cache": true,
+        "inputs": ["default", "^default"],
+        "dependsOn": ["^build"]
+      },
+      {
+        "filter": { "projects": ["method-pack-*"] },
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "python3 tools/method-packs/archive.py build {projectRoot}"
+        },
+        "cache": true,
+        "inputs": ["methodPackSources"],
+        "outputs": ["{projectRoot}/dist/portable"],
+        "dependsOn": []
+      }
+    ],
     "typecheck": {
       "cache": true,
       "inputs": ["default", "^default"]
     },
-    "test": {
-      "cache": true,
-      "inputs": ["default", "^default"],
-      "dependsOn": ["^build"]
-    },
+    "test": [
+      {
+        "cache": true,
+        "inputs": ["default", "^default"],
+        "dependsOn": ["^build"]
+      },
+      {
+        "filter": { "projects": ["method-pack-*"] },
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "node tools/method-packs/check.mjs {projectRoot}"
+        },
+        "cache": true,
+        "inputs": [
+          "methodPackSources",
+          { "dependentTasksOutputFiles": "**/*" },
+          "{workspaceRoot}/tools/method-packs/**/*",
+          "{workspaceRoot}/tools/conformance/**/*",
+          "!{workspaceRoot}/tools/conformance/rust/target/**/*",
+          "{workspaceRoot}/fixtures/conformance/v1/**/*",
+          "{workspaceRoot}/bindings/portable/**/*",
+          "{workspaceRoot}/packages/*/rust/src/**/*",
+          "productManifests",
+          "{workspaceRoot}/rust-toolchain.toml",
+          "{workspaceRoot}/.cargo/config.toml",
+          { "runtime": "rustc -Vv" }
+        ],
+        "dependsOn": ["build"]
+      }
+    ],
     "lint": {
       "cache": true,
       "inputs": ["default", "^default"]
-    }
+    },
+    "npm-stage": [
+      {
+        "filter": { "projects": ["method-pack-*"] },
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "python3 tools/method-packs/archive.py npm {projectRoot}"
+        },
+        "cache": true,
+        "inputs": [
+          "methodPackSources",
+          { "dependentTasksOutputFiles": "**/*" }
+        ],
+        "outputs": ["{projectRoot}/dist/npm"],
+        "dependsOn": ["build"]
+      }
+    ],
+    "binding-check": [
+      {
+        "filter": { "projects": ["method-pack-*"] },
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "node tools/method-packs/check.mjs {projectRoot} --installed"
+        },
+        "cache": false,
+        "outputs": [],
+        "dependsOn": ["build", "npm-stage"]
+      }
+    ]
   },
   "plugins": [
     {

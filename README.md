@@ -20,6 +20,11 @@ for the separate disclosure and release decisions.
 For a first Node.js example, [create and validate a model](packages/modeling-core/README.md)
 or [check a required property](packages/modeling-metamodel/README.md).
 
+Try the unreleased [Customer–Order ER pack](packages/method-pack/er/README.md)
+from a portable ZIP. The [Method Pack guide](packages/method-pack/README.md)
+explains the shared build and optional npm wrapper. The
+[runtime proof](docs/proofs/method-pack-runtime.md) covers native Rust, Node-API and WASM.
+
 Start with the [consumer guide](docs/consumer/README.md),
 [public API reference](docs/consumer/api.md) and
 [migration guide](docs/consumer/migration.md). The

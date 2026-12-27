@@ -1,0 +1,164 @@
+{
+  "id": "foundation-er",
+  "version": "1.0.0",
+  "contractVersion": "1",
+  "displayName": "Logical Entity–Relationship",
+  "implementation": "scaffold",
+  "dimensions": ["method"],
+  "requires": [],
+  "conflicts": [],
+  "extensions": [],
+  "types": [
+    {
+      "kind": "element",
+      "id": "er:entity",
+      "properties": [],
+      "constraints": [
+        {
+          "id": "er:identifier",
+          "pack": {
+            "id": "foundation-er",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "member",
+      "id": "er:attribute",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "er:entity",
+          "pack": {
+            "id": "foundation-er",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "id": "er:domain",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["text", "integer"]
+          }
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "kind": "relationship",
+      "id": "er:association",
+      "endpointPairs": [
+        {
+          "source": {
+            "role": "er:source",
+            "types": [
+              {
+                "kind": "element",
+                "id": "er:entity",
+                "pack": {
+                  "id": "foundation-er",
+                  "version": "1.0.0",
+                  "contractVersion": "1"
+                }
+              }
+            ]
+          },
+          "target": {
+            "role": "er:target",
+            "types": [
+              {
+                "kind": "element",
+                "id": "er:entity",
+                "pack": {
+                  "id": "foundation-er",
+                  "version": "1.0.0",
+                  "contractVersion": "1"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "properties": [
+        {
+          "id": "er:sourceRole",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        },
+        {
+          "id": "er:sourceCardinality",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["0..1", "1..1", "0..*", "1..*"]
+          }
+        },
+        {
+          "id": "er:targetRole",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        },
+        {
+          "id": "er:targetCardinality",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["0..1", "1..1", "0..*", "1..*"]
+          }
+        }
+      ],
+      "constraints": []
+    }
+  ],
+  "constraints": [
+    {
+      "id": "er:identifier",
+      "mandatory": true,
+      "rule": {
+        "id": "er:identifier-shape",
+        "version": "1.0.0",
+        "operator": {
+          "id": "foundation:member-group",
+          "version": "1"
+        }
+      },
+      "roles": [
+        {
+          "id": "er:parts",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "er:attribute",
+              "pack": {
+                "id": "foundation-er",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 1,
+            "max": null
+          },
+          "ordered": false,
+          "distinct": true
+        }
+      ]
+    }
+  ]
+}
