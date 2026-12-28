@@ -1,6 +1,6 @@
 # Verifying the explicit Nx/Cargo workspace
 
-The [capability-first replay](#capability-first-replay) records the results after the project moves. The original #110 measurements follow.
+The [published nx-rust comparison](#published-nx-rust-comparison) checks graph and boundary parity for #103. The [capability-first replay](#capability-first-replay) records the results after the project moves. The original #110 measurements follow.
 
 On 12 December 2026, the two Cargo crates and their Node consumer passed the graph, scheduling and local cache checks on macOS ARM64. The reference revision is `52b81910c33fc8a672e7ffe662694a715a733b3e`, after the #118 stack merged. The run used Homebrew Rust and Cargo 1.100.1, Node 24.24.0, Yarn 4.18.1 and Nx 24.1.1. The explicit project configuration is the baseline for evaluating a future inference plugin. [Workspace configuration](explicit-cargo-workspace.md) · [Verification issue #110](https://github.com/anarchitects/anarchitecture-modeling/issues/110) · [Plugin evaluation #103](https://github.com/anarchitects/anarchitecture-modeling/issues/103)
 
@@ -63,7 +63,7 @@ The two-crate fixture runs the workspace-local `@nx/conformance/enforce-project-
 | `rust-core → rust-meta` | Edge omitted | Graph assertion identified `rust-core` and stopped the case before conformance ran.                                                       |
 | `rust-core → rust-meta` | Edge present | Rule enforced, exit 1, exactly one violation. The report identified source `rust-core`, tag `type:core` and forbidden target `rust-meta`. |
 
-For #103, substitute the candidate inferred edges for the explicit Nx declarations and repeat the same graph and rule assertions. The fixture keeps the conformance dependency and rule in its own workspace.
+The fixture keeps the conformance dependency and rule in its own workspace. The `--nx-rust` mode substitutes inferred edges for the explicit declarations and repeats the same assertions.
 
 ## CI coverage
 
@@ -105,3 +105,44 @@ CI=true NX_NO_CLOUD=true NX_DAEMON=false NX_ISOLATE_PLUGINS=false \
   node --test tools/ci/*.test.mjs tools/publishing/nx-publish.test.mjs \
   tools/release/check-commits.test.mjs tools/release/policy.test.mjs
 ```
+
+## Published nx-rust comparison
+
+On 28 December 2026, [#299](https://github.com/anarchitects/anarchitecture-modeling/issues/299) compared Modeling `fd1c99e070a251e4cab91e2c6d22027605369b95` with [@anarchitects/nx-rust 0.0.4](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.4) from Plugins `783f7f7d0b9e2341ba78eea96a4d99caadb46c4e`. **Graph-only inference passed. Default task inference failed.** The product workspace still uses explicit configuration.
+
+The npm archive includes the Apache-2.0 license and NOTICE. Its Nx and Devkit peer range is `>=24.1.0 <25`. The run used Nx, Devkit, JS and Conformance 24.1.1, Yarn 4.18.1, Node 24.24.0 and Homebrew Rust/Cargo 1.100.1 on macOS ARM64.
+
+### Reproduce the comparison
+
+Run from the repository root. Provision the pinned tools and Cargo cache first. The [comparison script](../../tools/proofs/nx-cargo/compare-plugin.mjs) clones local HEAD, installs the baseline with the immutable lockfile and adds the exact plugin and Devkit in that clone only. It checks the archive against the release SHA-256 and compares the installed package files with the extracted archive before registration. The separate Conformance fixture installs from that same archive.
+
+```sh
+set -e
+cargo fetch --locked
+scratch=$(mktemp -d)
+npm pack @anarchitects/nx-rust@0.0.4 --ignore-scripts \
+  --registry=https://registry.npmjs.org --pack-destination "$scratch"
+archive="$scratch/anarchitects-nx-rust-0.0.4.tgz"
+node tools/proofs/nx-cargo/compare-plugin.mjs "$archive"
+npm install --prefix "$scratch/deps" --ignore-scripts --no-audit --no-fund --save-exact \
+  nx@24.1.1 @nx/devkit@24.1.1 @nx/js@24.1.1 @nx/conformance@24.1.1 "$archive"
+node tools/proofs/nx-cargo/conformance.mjs "$scratch/deps/node_modules"
+node tools/proofs/nx-cargo/conformance.mjs "$scratch/deps/node_modules" --nx-rust
+```
+
+The release SHA-256 was `b2d1588444d315e43dacc9dc802e05b4b2e7ea21705f80099e146ba6a2f41e9f`. Each script prints its temporary evidence directory. The comparison retains graphs, Cargo metadata, command traces, the default registration error and affected selections. After provisioning, the probes disable Nx Cloud, Yarn networking and automatic toolchain installation, set npm and Cargo offline, and allow only frozen `cargo locate-project` and `cargo metadata` through the Cargo wrapper. Discovery completed without building, installing or changing tracked files. These checks cover tool behavior without an OS-level network sandbox.
+
+### Results and adoption boundary
+
+The clone dropped seven manual dependencies from five Rust project files. It retained project identities, tags, explicit tasks and the distribution and fixture edges. The plugin reads the root Cargo workspace with all features. Disabling all six inferred target names (`build`, `buildRelease`, `test`, `check`, `lint`, `format`) produced these results.
+
+| Check                 | Explicit and graph-only results                                                                                                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Project discovery     | The same 10 projects owned the same 199 tracked files under their roots. Plugin metadata identified the two semantic crates and four private adapters.                                                                                     |
+| Dependencies          | All 12 project edges matched by source, target and type. Frozen Cargo metadata confirmed all seven Rust edges, including both semantic dependencies of each metamodel adapter.                                                             |
+| Targets and selection | All 74 resolved target definitions and all 19 binding archive selections matched. The native builds, tests and binding checks scheduled the same 10 tasks in the same dependency order, including ER build, npm staging and binding check. |
+| Conformance           | Both modes passed metamodel → core, rejected core → metamodel with exactly one boundary violation and detected the omitted reverse edge before invoking the rule.                                                                          |
+
+With task inference enabled, workspace-wide `cargo-build` defaults assigned cache settings intended for native outputs to private bindings. The plugin rejected `modeling-core-node:cargo-build` because those outputs were unverified. Nx could still write a partial graph with exit code 0. The comparison requires `nx show projects --json` to succeed before accepting either graph and tests the specific binding cache rejection separately.
+
+[#300](https://github.com/anarchitects/anarchitecture-modeling/issues/300) should isolate the native cache defaults before testing inferred tasks, or keep those tasks explicit. This comparison checks scheduling only. Execution, restoration, consumer behavior and CI remain open. [#301](https://github.com/anarchitects/anarchitecture-modeling/issues/301) covers maintenance savings, migration and rollback before any adoption decision.
