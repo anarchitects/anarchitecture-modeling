@@ -1,5 +1,4 @@
-// Run against the explicit graph; an inference plugin can later supply these
-// same edges. The dependency installation is separate from the product workspace.
+// The same rule and Cargo fixtures exercise explicit and inferred edges.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
@@ -15,11 +14,19 @@ import { join } from 'node:path';
 import { compareWorkspaceEdges, readCargoMetadata } from './graph.mjs';
 
 const deps = realpathSync(process.argv[2] ?? 'node_modules');
+const inferred = process.argv[3] === '--nx-rust';
+assert.ok(process.argv.length <= 3 || (inferred && process.argv.length === 4));
 const version = '24.1.1';
-for (const name of ['nx', '@nx/js', '@nx/conformance']) {
+const dependencies = {
+  nx: version,
+  '@nx/js': version,
+  '@nx/conformance': version,
+  ...(inferred && { '@nx/devkit': version, '@anarchitects/nx-rust': '0.0.4' }),
+};
+for (const [name, expected] of Object.entries(dependencies)) {
   assert.equal(
     JSON.parse(readFileSync(join(deps, name, 'package.json'))).version,
-    version,
+    expected,
     name,
   );
 }
@@ -35,6 +42,8 @@ const env = {
   NX_TUI: 'false',
   NO_COLOR: '1',
   CI: 'true',
+  CARGO_NET_OFFLINE: 'true',
+  RUSTUP_AUTO_INSTALL: '0',
 };
 const options = { cwd, env, encoding: 'utf8' };
 const write = (file, value) =>
@@ -46,13 +55,9 @@ symlinkSync(deps, join(cwd, 'node_modules'), 'dir');
 write('package.json', {
   name: 'cargo-boundary-proof',
   private: true,
-  devDependencies: {
-    nx: version,
-    '@nx/conformance': version,
-    '@nx/js': version,
-  },
+  devDependencies: dependencies,
 });
-write('nx.json', {
+const config = {
   conformance: {
     rules: [
       {
@@ -72,7 +77,12 @@ write('nx.json', {
       },
     ],
   },
-});
+};
+write('nx.json', config);
+function enableInference() {
+  if (inferred)
+    write('nx.json', { ...config, plugins: ['@anarchitects/nx-rust'] });
+}
 write('Cargo.toml', '[workspace]\nresolver = "3"\nmembers = ["core","meta"]\n');
 for (const name of ['core', 'meta']) {
   mkdirSync(join(cwd, name, 'src'), { recursive: true });
@@ -93,7 +103,7 @@ publish = false
     name: 'rust-' + name,
     projectType: 'library',
     tags: [name === 'core' ? 'type:core' : 'type:metamodel'],
-    implicitDependencies: nxDependencies,
+    ...(!inferred && { implicitDependencies: nxDependencies }),
   });
 }
 const nx = join(
@@ -103,6 +113,8 @@ const nx = join(
 );
 function graph(label) {
   const file = label + '-graph.json';
+  // Reject plugin errors even when Nx can serialize a partial graph.
+  execFileSync(process.execPath, [nx, 'show', 'projects', '--json'], options);
   execFileSync(process.execPath, [nx, 'graph', '--file=' + file], options);
   return JSON.parse(readFileSync(join(cwd, file))).graph;
 }
@@ -112,7 +124,15 @@ function fixtureEdges(label) {
     env,
     join(cwd, label + '-cargo.json'),
   );
-  return compareWorkspaceEdges(metadata, graph(label));
+  const resolved = graph(label);
+  if (inferred && label !== 'missing') {
+    for (const project of ['rust-core', 'rust-meta'])
+      assert.equal(
+        resolved.nodes[project].data.metadata.nxRust.project,
+        project,
+      );
+  }
+  return compareWorkspaceEdges(metadata, resolved);
 }
 function verify(expected, forbidden) {
   const label = forbidden ? 'forbidden' : 'allowed';
@@ -146,12 +166,19 @@ function verify(expected, forbidden) {
   }
   write(label + '-result.json', { edges, exit: run.status, report });
 }
-console.log('Nx / @nx/conformance ' + version + '; fixture ' + cwd);
+console.log(
+  inferred ? 'nx-rust' : 'explicit',
+  'Nx / @nx/conformance ' + version + '; fixture ' + cwd,
+);
+enableInference();
 declare('core', null, []);
 declare('meta', 'core', ['rust-core']);
 verify('rust-meta -> rust-core', false);
 declare('meta', null, []);
 declare('core', 'meta', []);
+// Withhold both providers for the negative control. A missing edge must
+// never look like a compliant graph.
+write('nx.json', config);
 execFileSync('cargo', ['generate-lockfile', '--offline'], options);
 assert.throws(
   () => fixtureEdges('missing'),
@@ -159,4 +186,5 @@ assert.throws(
 );
 console.log('Missing reverse edge rejected before running the rule');
 declare('core', 'meta', ['rust-meta']);
+enableInference();
 verify('rust-core -> rust-meta', true);
