@@ -8,7 +8,6 @@
     "language:rust",
     "lifecycle:unreleased"
   ],
-  "implicitDependencies": ["modeling-core-rust"],
   "targets": {
     "wasm-build": {
       "command": "node bindings/wasm/build.mjs core",
