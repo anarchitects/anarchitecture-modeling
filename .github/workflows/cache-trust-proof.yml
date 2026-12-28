@@ -28,7 +28,10 @@ jobs:
         with:
           node-version: 24
           cache: 'yarn'
-      - run: yarn install --immutable
+      - run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          cargo fetch --locked
+          yarn install --immutable
       - name: Prove anonymous remote denial
         run: node tools/ci/credential-free-proof.mjs
       - name: Verify real packages without Nx Cloud

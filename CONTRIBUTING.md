@@ -20,8 +20,14 @@ Workspace builds and tests also require Rust 1.100.1 and a native linker on a su
 ```sh
 corepack enable
 yarn install --immutable
+cargo fetch --locked
 yarn nx show projects --json
 ```
+
+Nx reads frozen Cargo metadata even for TypeScript tasks. Repeat the fetch
+after a lockfile change. With Clippy and rustfmt installed for the pinned
+toolchain, run `yarn nx run-many -t cargo-check cargo-lint cargo-format`.
+See [Cargo task ownership and troubleshooting](docs/proofs/explicit-cargo-workspace.md).
 
 The two npm projects, `modeling-core` and `modeling-metamodel`, each have
 build, test, lint and typecheck targets. Verify both with:

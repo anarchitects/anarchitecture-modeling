@@ -27,6 +27,7 @@ for (const name of release.projects) {
 }
 
 const cargoTargets = ['cargo-build', 'cargo-build-release', 'cargo-test'];
+const cargoQuality = ['cargo-check', 'cargo-lint', 'cargo-format'];
 const projects = {
   ...releaseProjects,
   'modeling-core-rust': {
@@ -71,6 +72,34 @@ const projects = {
     targets: ['binding-check'],
   },
 };
+
+// The historical #299 comparison also calls checkProjectGraph on the explicit
+// baseline. Check the installed plugin separately on the current CI graph.
+export function checkRustIntegration(graph) {
+  for (const [name, { targets }] of Object.entries(projects)) {
+    const binding =
+      targets?.includes('node-build') || targets?.includes('wasm-build');
+    if (!binding && !targets?.includes('cargo-build')) continue;
+    const data = graph.nodes[name]?.data;
+    if (data?.metadata?.nxRust?.project !== name)
+      throw new Error(`${name}: missing nx-rust discovery`);
+    for (const target of cargoQuality) {
+      const task = data.targets?.[target];
+      if (
+        task?.executor !== '@anarchitects/nx-rust:cargo' ||
+        task.cache !== false ||
+        task.outputs?.length
+      )
+        throw new Error(
+          `${name}:${target}: expected fresh nx-rust check without outputs`,
+        );
+    }
+    if (binding && cargoTargets.some((target) => data.targets[target]))
+      throw new Error(
+        `${name}: unexpected native build or test on a private binding`,
+      );
+  }
+}
 
 // Check the resolved graph, including plugin-inferred targets. Missing packages
 // are allowed during extraction; a present but incomplete package must fail.
@@ -165,6 +194,7 @@ if (
 ) {
   const { graph } = JSON.parse(readFileSync(process.argv[2], 'utf8'));
   const projects = checkProjectGraph(graph);
+  checkRustIntegration(graph);
   for (const name of projects.filter((name) =>
     Object.hasOwn(releaseProjects, name),
   )) {

@@ -78,11 +78,14 @@ applications, frameworks, persistence and method-specific semantics.
 
 ## Development
 
-Use Node 24 and the pinned Yarn 4.18.1. Nx and `@nx/js` are pinned to 24.1.1.
+Use Node 24, Yarn 4.18.1 and Rust/Cargo 1.100.1. Nx 24.1.1 uses
+`@anarchitects/nx-rust` to discover the [Cargo workspace](docs/proofs/explicit-cargo-workspace.md).
+Fetch locked dependencies before the first Nx command and after lockfile changes.
 
 ```sh
 corepack enable
 yarn install --immutable
+cargo fetch --locked
 yarn nx show projects --json
 yarn nx run-many -t build test lint typecheck --projects=modeling-core,modeling-metamodel
 ```

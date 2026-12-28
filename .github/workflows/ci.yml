@@ -40,10 +40,11 @@ jobs:
           node-version: 24
           cache: 'yarn'
 
-      - name: Install the pinned Rust compiler for workspace Node builds
-        run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Prepare frozen Cargo discovery and native builds
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          cargo fetch --locked
       - run: yarn install --immutable
-
       # A lookup failure must widen verification, never fall back to HEAD~1.
       - name: Find affected comparison
         id: shas
@@ -60,6 +61,7 @@ jobs:
       - name: Verify CI selection and graph policy
         run: |
           node --test tools/ci/*.test.mjs
+          yarn nx show projects --json
           yarn nx graph --file=tmp/ci-project-graph.json
           node tools/ci/check-project-graph.mjs tmp/ci-project-graph.json
 

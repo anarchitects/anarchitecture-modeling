@@ -1,6 +1,6 @@
-# Verifying the explicit Nx/Cargo workspace
+# Verifying the Nx/Cargo workspace
 
-The [published nx-rust comparison](#published-nx-rust-comparison) checks graph and boundary parity for #103. The [capability-first replay](#capability-first-replay) records the results after the project moves. The original #110 measurements follow.
+The [workspace integration](#workspace-integration) records #300. The [published nx-rust comparison](#published-nx-rust-comparison) checks graph and boundary parity for #103. The [capability-first replay](#capability-first-replay) records the results after the project moves. The original #110 measurements follow.
 
 On 12 December 2026, the two Cargo crates and their Node consumer passed the graph, scheduling and local cache checks on macOS ARM64. The reference revision is `52b81910c33fc8a672e7ffe662694a715a733b3e`, after the #118 stack merged. The run used Homebrew Rust and Cargo 1.100.1, Node 24.24.0, Yarn 4.18.1 and Nx 24.1.1. The explicit project configuration is the baseline for evaluating a future inference plugin. [Workspace configuration](explicit-cargo-workspace.md) · [Verification issue #110](https://github.com/anarchitects/anarchitecture-modeling/issues/110) · [Plugin evaluation #103](https://github.com/anarchitects/anarchitecture-modeling/issues/103)
 
@@ -108,13 +108,13 @@ CI=true NX_NO_CLOUD=true NX_DAEMON=false NX_ISOLATE_PLUGINS=false \
 
 ## Published nx-rust comparison
 
-On 28 December 2026, [#299](https://github.com/anarchitects/anarchitecture-modeling/issues/299) compared Modeling `fd1c99e070a251e4cab91e2c6d22027605369b95` with [@anarchitects/nx-rust 0.0.4](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.4) from Plugins `783f7f7d0b9e2341ba78eea96a4d99caadb46c4e`. **Graph-only inference passed. Default task inference failed.** The product workspace still uses explicit configuration.
+On 28 December 2026, [#299](https://github.com/anarchitects/anarchitecture-modeling/issues/299) compared Modeling `fd1c99e070a251e4cab91e2c6d22027605369b95` with [@anarchitects/nx-rust 0.0.4](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.4) from Plugins `783f7f7d0b9e2341ba78eea96a4d99caadb46c4e`. **Graph-only inference passed. Default task inference failed.** At this revision the product workspace still used explicit configuration.
 
 The npm archive includes the Apache-2.0 license and NOTICE. Its Nx and Devkit peer range is `>=24.1.0 <25`. The run used Nx, Devkit, JS and Conformance 24.1.1, Yarn 4.18.1, Node 24.24.0 and Homebrew Rust/Cargo 1.100.1 on macOS ARM64.
 
 ### Reproduce the comparison
 
-Run from the repository root. Provision the pinned tools and Cargo cache first. The [comparison script](../../tools/proofs/nx-cargo/compare-plugin.mjs) clones local HEAD, installs the baseline with the immutable lockfile and adds the exact plugin and Devkit in that clone only. It checks the archive against the release SHA-256 and compares the installed package files with the extracted archive before registration. The separate Conformance fixture installs from that same archive.
+Run from the repository root. Provision the pinned tools and Cargo cache first. The [comparison script](../../tools/proofs/nx-cargo/compare-plugin.mjs) checks out the last explicit baseline at `57bdbdc583d9b271f511249770555aafac18faed` (#303) in a temporary clone, installs the baseline with the immutable lockfile and adds the exact plugin and Devkit in that clone only. It checks the archive against the release SHA-256 and compares the installed package files with the extracted archive before registration. The separate Conformance fixture installs from that same archive.
 
 ```sh
 set -e
@@ -145,4 +145,28 @@ The clone dropped seven manual dependencies from five Rust project files. It ret
 
 With task inference enabled, workspace-wide `cargo-build` defaults assigned cache settings intended for native outputs to private bindings. The plugin rejected `modeling-core-node:cargo-build` because those outputs were unverified. Nx could still write a partial graph with exit code 0. The comparison requires `nx show projects --json` to succeed before accepting either graph and tests the specific binding cache rejection separately.
 
-[#300](https://github.com/anarchitects/anarchitecture-modeling/issues/300) should isolate the native cache defaults before testing inferred tasks, or keep those tasks explicit. This comparison checks scheduling only. Execution, restoration, consumer behavior and CI remain open. [#301](https://github.com/anarchitects/anarchitecture-modeling/issues/301) covers maintenance savings, migration and rollback before any adoption decision.
+This initial comparison checked scheduling only. [#301](https://github.com/anarchitects/anarchitecture-modeling/issues/301) covers maintenance savings, migration and rollback before any adoption decision.
+
+## Workspace integration
+
+[#300](https://github.com/anarchitects/anarchitecture-modeling/issues/300) installs the same verified plugin as a development dependency. From a committed integration revision, run the following after [workspace setup](explicit-cargo-workspace.md). The native proof clones the specified revision, so uncommitted changes are excluded. The two Conformance commands in [Reproduce the comparison](#reproduce-the-comparison) exercise the boundary rule independently.
+
+```sh
+export NX_DAEMON=false NX_NO_CLOUD=true
+yarn nx show projects --json
+yarn nx graph --file=tmp/cargo-graph.json
+node tools/ci/check-project-graph.mjs tmp/cargo-graph.json
+node tools/binding-candidates/graph-check.mjs
+yarn nx run-many -t cargo-format cargo-check cargo-lint --parallel=3
+node tools/proofs/nx-cargo/workspace.mjs "$(git rev-parse HEAD)"
+```
+
+Local results on macOS ARM64 with the #299 toolchain, compared with #303:
+
+- **Graph and selection.** Removing seven manual edges from five declarations preserved all 12 project edges, 74 existing targets and 19 archive selections. The plugin added 18 uncached quality targets across the six crates. All passed. Clippy reported the same arithmetic warning from shared `sessions.rs` in the two metamodel adapters. The Method Pack test also selects semantic source edits. Its independent binding check is excluded from the seven-task native measurement.
+- **Execution.** Dev and release builds overlapped. A deliberate core compilation error failed the producing task and skipped the metamodel build and reference consumer on both graphs. All four private Node and WASM builds succeeded in a four-worker run. Their outputs and the consumer probes remain uncached.
+- **Cache.** Both configurations missed on a warm run when separate Apple SDK lookups disagreed. Reading the version from the selected SDK fixed the fingerprint. With that same correction on both sides, warm and clean restoration runs hit six tasks and ran the reference check fresh. All six restored file digests matched their own cold run. Core source, default feature selection, manifest, profile, lockfile, toolchain pin and Cargo configuration changes invalidated both builds. A probe-only edit rebuilt metamodel alone. A nonexistent target, alternate target directory, unusable linker and invalid profile override did not change native execution.
+- **Discovery limit.** Malformed compiler flags can stop the plugin before a task starts. The proof records that failure separately from the linker isolation check. See [Plugins #792 and the clean-shell procedure](explicit-cargo-workspace.md#troubleshoot-discovery). Keep [explicit native staging](explicit-cargo-workspace.md#why-builds-and-tests-stay-explicit) while Plugins #741 remains open.
+- **Consumers and release selection.** The Node addon suite, reproducible npm archives, independent consumer and strict Node16 and NodeNext type checks passed. Preview-only Nx Release reports for core, metamodel and ER matched the explicit baseline with no new versions. Cargo and npm release ownership is unchanged.
+
+Nx Cloud was disabled for the comparison. No remote restoration, distributed execution, hosted Linux binding assembly or publication was exercised. [#301](https://github.com/anarchitects/anarchitecture-modeling/issues/301) covers maintenance, rollback and final acceptance.

@@ -1,4 +1,4 @@
-// Exercise the committed explicit workspace in a clean clone. All changes,
+// Exercise a committed workspace in a clean clone. All changes,
 // commits, caches and deleted build outputs belong to this temporary checkout.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -32,6 +32,8 @@ console.log('Evidence directory:', evidence);
 const env = {
   HOME: process.env.HOME,
   PATH: process.env.PATH,
+  // The final CI replay also builds Node addons with the selected Apple SDK.
+  DEVELOPER_DIR: process.env.DEVELOPER_DIR,
   CI: 'true',
   NO_COLOR: '1',
   NX_DAEMON: 'false',
@@ -49,9 +51,10 @@ const env = {
   GIT_AUTHOR_DATE: '2000-01-01T00:00:00Z',
   GIT_COMMITTER_DATE: '2000-01-01T00:00:00Z',
 };
-const run = (binary, args, extra = {}) =>
+const run = (binary, args, extra = {}, stdio) =>
   execFileSync(binary, args, {
     cwd,
+    stdio,
     env: { ...env, ...extra },
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024,
@@ -76,7 +79,10 @@ const actions = [
   'cargo-test',
   'binding-check',
 ];
-nx('run-many', '-t', ...actions, '--graph=' + graphFile);
+// Method Packs also have a binding-check, independent of the native probe.
+const nativeOnly = '--exclude=method-pack-*';
+nx('show', 'projects', '--json');
+nx('run-many', '-t', ...actions, nativeOnly, '--graph=' + graphFile);
 const { graph, tasks } = JSON.parse(readFileSync(graphFile));
 // Replay the identities declared by the selected revision, including older layouts.
 const semantic = (type) =>
@@ -153,8 +159,12 @@ const packaging =
   graph.nodes['modeling-core'].data.targets['binding-candidate'];
 const coreConsumers = packaging ? ['modeling-core', 'modeling-metamodel'] : [];
 const metaConsumers = packaging ? ['modeling-metamodel'] : [];
+// Method Pack tests read semantic sources directly, but never the example.
+const packs = Object.keys(graph.nodes).filter((name) =>
+  name.startsWith('method-pack-'),
+);
 for (const [file, expected] of [
-  [coreFile, [core, meta, binding, ...coreConsumers, ...adapters]],
+  [coreFile, [core, meta, binding, ...coreConsumers, ...adapters, ...packs]],
   [
     probeFile,
     [
@@ -219,6 +229,7 @@ function profile(label, targets, extra = {}) {
         'run-many',
         '-t',
         ...targets,
+        nativeOnly,
         '--parallel=6',
         '--outputStyle=static',
       ],
@@ -288,6 +299,12 @@ const singleBuild = ['cargo-build'];
 for (const [label, file, addition, fresh] of [
   ['core-source', coreFile, '\n// Changed core input.\n', builds],
   [
+    'default-feature',
+    coreRoot + '/Cargo.toml',
+    '\n[features]\ndefault = ["proof"]\nproof = []\n',
+    builds,
+  ],
+  [
     'crate-manifest',
     metaRoot + '/Cargo.toml',
     '\n# Reviewed crate metadata.\n',
@@ -329,9 +346,30 @@ writeFileSync(
 const isolated = {
   CARGO_BUILD_TARGET: 'nonexistent-target-for-isolation',
   CARGO_TARGET_DIR: join(scratch, 'unexpected-target'),
-  RUSTFLAGS: '--invalid-proof-flag',
+  // Metadata accepts this option, but using it to link the probe would fail.
+  RUSTFLAGS: '-Clinker=nonexistent-nx-proof-linker',
   CARGO_PROFILE_DEV_OPT_LEVEL: 'invalid',
 };
+// Plugins #792. Separate discovery from task execution so an invalid flag
+// cannot prevent the actual build isolation check below from running.
+const invalid = { ...isolated, RUSTFLAGS: '--invalid-proof-flag' };
+if (graph.nodes[core].data.metadata?.nxRust) {
+  assert.throws(
+    () => run('yarn', ['nx', 'show', 'projects', '--json'], invalid, 'pipe'),
+    (error) => {
+      const output = error.stdout + '\n' + error.stderr;
+      save('discovery-failure.log', output);
+      return (
+        error.status === 1 &&
+        /cargo metadata failed[\s\S]*invalid-proof-flag/.test(output)
+      );
+    },
+    'Reassess the discovery limitation in Plugins #792',
+  );
+  console.log('Plugins #792 reproduced: invalid RUSTFLAGS block discovery.');
+} else {
+  run('yarn', ['nx', 'show', 'projects', '--json'], invalid);
+}
 statuses(profile('changed-probe', singleBuild, isolated), [builds[1]]);
 const executable = metaRoot + '/dist/native/dev/binding_probe';
 assert.equal(run(join(cwd, executable), []), 'changed-probe');
@@ -345,6 +383,34 @@ assert.deepEqual(digests(), baseline);
 console.log(
   'Six artifacts restored byte-for-byte; changed probe executed; original executable recovered.',
 );
+// A real compiler failure must stop the dependent library and the consumer.
+appendFileSync(
+  join(cwd, coreFile),
+  '\ncompile_error!("nx-failure-control");\n',
+);
+const failureTrace = join(evidence, 'failure.json');
+assert.throws(
+  () =>
+    run(
+      'yarn',
+      ['nx', 'run', binding + ':binding-check', '--outputStyle=static'],
+      { NX_PROFILE: failureTrace },
+      'pipe',
+    ),
+  (error) => {
+    const output = error.stdout + '\n' + error.stderr;
+    save('failure.log', output);
+    return error.status === 1 && output.includes('error: nx-failure-control');
+  },
+);
+assert.deepEqual(
+  JSON.parse(readFileSync(failureTrace))
+    .filter((event) => event.ph === 'X')
+    .map((event) => [event.name, event.args.status]),
+  [[core + ':cargo-build', 'failure']],
+);
+git('restore', '--', coreFile);
+console.log('Core failure skipped metamodel and the binding consumer.');
 // Replay the CI selector with shared cache access disabled. For the merged
 // explicit baseline, use the same parent/head range observed on GitHub.
 const ciBase =

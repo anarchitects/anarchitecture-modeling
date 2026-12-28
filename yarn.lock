@@ -28,11 +28,26 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@anarchitects/nx-rust@npm:0.0.4":
+  version: 0.0.4
+  resolution: "@anarchitects/nx-rust@npm:0.0.4"
+  dependencies:
+    smol-toml: "npm:1.9.0"
+    tslib: "npm:^2.8.1"
+  peerDependencies:
+    "@nx/devkit": ">=24.1.0 <25"
+    nx: ">=24.1.0 <25"
+  checksum: 10c0/87cc87dc100f757da91cc26c941dacb4123c387e2256683434b30f8785edc1243406f698340ab75b501c38bb93a40a3c3a7837eb9f753720bb34792c622b1434
+  languageName: node
+  linkType: hard
+
 "@anarchitecture-modeling/source@workspace:.":
   version: 0.0.0-use.local
   resolution: "@anarchitecture-modeling/source@workspace:."
   dependencies:
+    "@anarchitects/nx-rust": "npm:0.0.4"
     "@eslint/js": "npm:10.0.1"
+    "@nx/devkit": "npm:24.1.1"
     "@nx/eslint": "npm:24.1.1"
     "@nx/eslint-plugin": "npm:24.1.1"
     "@nx/js": "npm:24.1.1"
@@ -4613,7 +4628,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tslib@npm:2.9.1, tslib@npm:^2.3.0, tslib@npm:^2.4.0":
+"tslib@npm:2.9.1, tslib@npm:^2.3.0, tslib@npm:^2.4.0, tslib@npm:^2.8.1":
   version: 2.9.1
   resolution: "tslib@npm:2.9.1"
   checksum: 10c0/8ff46e7a4d19fa62c23483c89cf5ccc3906e742ef6e6d60bd3826b686143b300b4f6f04161cc1cf31a6b11fe70e1058ae4d4e4a108b5c68326d469684736a83c
