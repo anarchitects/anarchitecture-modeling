@@ -176,8 +176,13 @@ pack for older readers. With the new bindings, npm 0.1.2 reports
 `validation.unsupported-rule` and partial coverage. Rust 0.0.3 rejects
 `memberReference` at artifact loading with `codec.unknown-field`. Existing
 group rules, document formats and pack definitions without this field keep
-their behavior. JSON and YAML authors use the same [example definition](../../packages/modeling-metamodel/rust/tests/assessment/member-reference.json)
-and [bound document](../../packages/modeling-metamodel/rust/tests/assessment/member-reference-document.json).
+their behavior.
+
+The same declaration works in [JSON and YAML Method Packs](#portable-method-packs).
+For example, suppose the `demo:via` property on `shipped` points to
+`ref-ordered`. Validation rejects the reference if that link's
+`foundation:source` group contains only `ordered`. Point the property
+to `ref-shipped`, whose source group contains `shipped`.
 
 ## Typed external references
 
