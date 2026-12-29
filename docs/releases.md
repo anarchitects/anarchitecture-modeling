@@ -134,8 +134,11 @@ use the [npm preview](../tools/release/preview.mjs) and
    own tag. Retain the proposal if any bumping commit touches a potential
    delivery input. This includes the package itself, the semantic code and
    private bindings shipped through npm, and upstream core for metamodel.
-   Breaking intent, unknown paths and shared runtime files keep the broad
-   proposal. Both sides of a rename count.
+   Unknown paths and shared runtime files keep the broad proposal. Both
+   sides of a rename count. Evaluate merged commits individually. Ignore a
+   GitHub PR merge wrapper only when it has two parents, no breaking trailer,
+   the first parent's tree matches the merge base and the result matches
+   the second parent's tree.
 3. Exclude a project only when the changes can be attributed to other
    deliverables or recognized tooling. Examples include CI checks, release
    scripts, conformance tools and the Method Pack cache input. Changes
@@ -147,6 +150,14 @@ use the [npm preview](../tools/release/preview.mjs) and
    `newVersion: null` for packaging checks. The final receipt determines
    which versions to prepare. The first dry run can print additional proposed
    updates. Application checks its result against the selected preview.
+
+Breaking changes normally retain every proposed bump. Core can stay at its
+published version for a break scoped to `modeling-metamodel` or
+`modeling-metamodel-rust` when the commit changes that project and all paths
+belong to metamodel. This includes its private portable adapters. The same
+commit can update the bundled API guide and the metamodel section of the
+runtime baseline. A core baseline change, an edited merge or an unscoped
+break keeps the broad proposal.
 
 This checks eligibility. Nx still decides the bump level for each retained
 project. A shared change can still increase that level. Review compatibility
@@ -163,6 +174,18 @@ package from 0.1.1 to 0.1.2 in a disposable rehearsal. The separate first ER
 preview remained 0.0.1. These are preview results. Recheck on the release
 revision. Regression coverage lives in the [Nx tests](../tools/release/nx-release.test.mjs)
 and [Cargo rehearsal](../tools/release/prove-cargo-release.py).
+
+The [#316](https://github.com/anarchitects/anarchitecture-modeling/pull/316)
+rehearsal at `e940ff8` also exercised the stack of GitHub merges from #300.
+Nx 24.1.1 attributed #292 to both core distributions and #316 to core on
+npm through shared inputs. Core has no metamodel dependency. This case is
+closer to shared-file attribution in
+[Nx #34211](https://github.com/nrwl/nx/issues/34211) than to the downstream
+dependency bump described in regression 3. In a disposable checkout, the
+full preview and prepared checks selected metamodel 0.1.0 on Cargo and
+0.2.0 on npm, retaining core 0.0.2 and 0.1.1 respectively. Review generated
+breaking notes for [stray Git file lists](https://github.com/nrwl/nx/issues/38504)
+before committing release changes.
 
 ## Dependency requirements
 

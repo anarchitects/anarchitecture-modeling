@@ -134,6 +134,11 @@ function dryRun({
     const adapter = 'packages/modeling-core/bindings/napi';
     mkdirSync(join(dir, adapter), { recursive: true });
     json(adapter + '/project.json', { name: 'modeling-core-node' });
+    const baseline = 'tools/boundaries/runtime-baseline.json';
+    if (commits.some((commit) => commit.baseline)) {
+      mkdirSync(dirname(join(dir, baseline)), { recursive: true });
+      json(baseline, { packages: {} });
+    }
     git('init', '--quiet');
     git('config', 'user.name', 'Release fixture');
     git('config', 'user.email', 'fixture@example.invalid');
@@ -145,6 +150,7 @@ function dryRun({
       if (version !== '0.0.0') git('tag', `${name}@${version}`);
     }
     for (const [index, commit] of commits.entries()) {
+      if (commit.merge) git('switch', '--quiet', '-c', 'topic');
       if (commit.project)
         writeFileSync(
           join(dir, projectRoot(commit.project), commit.file ?? 'index.js'),
@@ -152,6 +158,8 @@ function dryRun({
             ? JSON.stringify({ version: index })
             : `export const value = ${index};\n`,
         );
+      if (commit.baseline)
+        json(baseline, { packages: { [commit.baseline]: { hash: index } } });
       if (commit.packInputs) {
         config.namedInputs.methodPackSources = ['{projectRoot}/pack.yaml'];
         json('nx.json', config);
@@ -174,6 +182,23 @@ function dryRun({
       }
       git('add', '.');
       git('commit', '--quiet', '-m', commit.message);
+      if (commit.merge) {
+        git('switch', '--quiet', '-');
+        git('merge', '--no-ff', '--no-commit', 'topic');
+        if (commit.merge === 'edited') {
+          writeFileSync(
+            join(dir, projectRoot(names[0]), 'extra.js'),
+            'export {};',
+          );
+          git('add', '.');
+        }
+        git(
+          'commit',
+          '--quiet',
+          '-m',
+          'Merge pull request #1 from fixture/topic',
+        );
+      }
     }
     const before = {
       head: git('rev-parse', 'HEAD'),
@@ -461,6 +486,46 @@ test('shared validation inputs keep an unchanged core out of the npm release', (
   assert.match(changelogs[meta], /load portable definitions/);
   assert.doesNotMatch(changelogs[meta], /Updated modeling-core/);
   assert.deepEqual(dryRun({ ...fixture, apply: true }), projectsVersionData);
+});
+
+test('a scoped metamodel break survives clean merges without releasing core', () => {
+  const [core, meta] = names;
+  const feature = {
+    project: meta,
+    shared: 'bindings/portable/metamodel/wire.rs',
+    baseline: meta,
+    message:
+      'feat(modeling-metamodel)!: require role membership\n\nBREAKING CHANGE: update the declaration',
+  };
+  const fixture = {
+    versions: { [core]: '0.1.1', [meta]: '0.1.2' },
+    dependency: true,
+    commits: [{ ...feature, merge: 'clean' }],
+  };
+  assert.equal(dryRun(fixture)[core].newVersion, '0.2.0');
+  const { projectsVersionData, changelogs } = dryRun({
+    ...fixture,
+    changelogs: true,
+  });
+  assert.equal(projectsVersionData[core].newVersion, null);
+  assert.equal(projectsVersionData[meta].newVersion, '0.2.0');
+  assert.deepEqual(Object.keys(changelogs), [meta]);
+  assert.match(changelogs[meta], /update the declaration/);
+  assert.deepEqual(dryRun({ ...fixture, apply: true }), projectsVersionData);
+  for (const change of [
+    { merge: 'edited' },
+    { baseline: core },
+    { shared: 'bindings/loader.mjs' },
+    { message: 'feat!: require membership' },
+    { project: core },
+  ]) {
+    const { projectsVersionData: retained } = dryRun({
+      ...fixture,
+      commits: [{ ...feature, ...change }],
+      changelogs: true,
+    });
+    assert.equal(retained[core].newVersion, '0.2.0', JSON.stringify(change));
+  }
 });
 
 test('release selection preserves shared payloads, breaking intent and required dependents', () => {

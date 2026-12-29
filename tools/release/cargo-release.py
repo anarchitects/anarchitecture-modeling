@@ -24,10 +24,11 @@ def clean_source(root):
 def check_lock(work, manifest, env, *, update):
     lock = (work / manifest).with_name("Cargo.lock")
 
-    def external_entries():
-        return [p for p in tomllib.loads(lock.read_text())["package"] if "source" in p]
+    def external_entries(contents):
+        return [p for p in tomllib.loads(contents)["package"] if "source" in p]
 
-    before = external_entries()
+    # The Nx driver may already have refreshed the workspace lock before changelog generation.
+    before = external_entries(git(work, "show", f"HEAD:{lock.relative_to(work).as_posix()}"))
     command = [
         "cargo",
         "metadata",
@@ -37,10 +38,10 @@ def check_lock(work, manifest, env, *, update):
         "--manifest-path",
         manifest,
     ]
-    if update:
+    if update and manifest != "Cargo.toml":
         subprocess.run(command, cwd=work, env=env, check=True, stdout=subprocess.DEVNULL)
-        if external_entries() != before:
-            raise ValueError(f"Unexpected external dependency update in {lock.name}")
+    if external_entries(lock.read_text()) != before:
+        raise ValueError(f"Unexpected external dependency update in {lock.name}")
     subprocess.run([*command, "--locked"], cwd=work, env=env, check=True, stdout=subprocess.DEVNULL)
 
 

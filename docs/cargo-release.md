@@ -87,6 +87,13 @@ python3 tools/release/cargo-release.py preview tmp/cargo-next.json next
 
 Use `first` only after confirming the crate has no previous distribution. It requests the policy’s initial `0.0.1` from Nx. For `next`, each source version must match its latest reachable release tag and that tag's manifest. A matching version under the old name cannot establish a branded release. An optional trailing list selects exact Rust Nx project names. Selecting core includes the dependent metamodel patch when core advances.
 
+After applying manifest versions in the disposable checkout, the driver runs
+offline Cargo metadata before Nx regenerates the graph for changelogs.
+[Plugin discovery stays frozen](https://github.com/anarchitects/anarchitecture-plugins/issues/696#issuecomment-8178564997).
+The driver updates the separate conformance lock as needed, compares external
+packages in both locks with the committed source and verifies locked resolution.
+Prepared previews require current locks and skip the updates.
+
 Inspect the receipt’s source SHA, selected projects, proposed tags and full patch. The patch includes each selected crate’s version and changelog, metamodel’s exact path-and-version dependency, and both the product and conformance lockfiles when affected. Each semantic crate gains its own explicit version on first release. Private adapters keep their workspace version and publication restrictions. Cargo changelog headings omit the rehearsal date so a preview can be applied on a later day.
 
 If the preview selected changes, apply the reviewed receipt from the same clean source during authorized release preparation. An empty patch needs no application.

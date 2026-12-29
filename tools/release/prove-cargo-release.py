@@ -219,6 +219,18 @@ def rehearse(temp, evidence, *, branded=False):
         print(label, "rejected before source changes", flush=True)
 
     run("git", "checkout", "--quiet", baseline)
+    # This pre-plugin fixture lets Cargo prune an unused registry entry in
+    # the early refresh. The guard must compare with the committed lock.
+    with (work / "Cargo.lock").open("a") as out:
+        out.write(
+            '\n[[package]]\nname = "unused-fixture"\nversion = "1.0.0"\n'
+            'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
+        )
+    run("git", "add", "Cargo.lock")
+    change("packages/modeling-metamodel/rust/src/lib.rs", "fix(modeling-metamodel-rust): exercise lock drift")
+    rejected("external-lock-drift", "Unexpected external dependency update in Cargo.lock")
+
+    run("git", "checkout", "--quiet", baseline)
     misplaced = work / "tools/misplaced-semantic"
     misplaced.mkdir()
     (work / "packages/modeling-core/rust/project.json").rename(misplaced / "project.json")
@@ -256,6 +268,19 @@ def rehearse_transition(work, temp, run, driver, release, change):
             ))
     for manifest in ("Cargo.toml", "tools/conformance/rust/Cargo.toml"):
         run("cargo", "metadata", "--offline", "--format-version", "1", "--manifest-path", manifest)
+    # Exercise frozen discovery on every graph rebuild, including the one
+    # between version application and changelog generation. Keep the fixture's
+    # explicit targets and use the installed plugin for graph inference only.
+    config = json.loads((work / "nx.json").read_bytes())
+    config["plugins"].insert(0, {
+        "plugin": "@anarchitects/nx-rust",
+        "include": ["Cargo.toml", "packages/**/Cargo.toml"],
+        "options": {
+            "workspaceManifests": ["Cargo.toml"],
+            "targetNames": dict.fromkeys(("build", "buildRelease", "test", "check", "lint", "format"), False),
+        },
+    })
+    (work / "nx.json").write_text(json.dumps(config, indent=2) + "\n")
     run("git", "add", ".")
     run("git", "commit", "--quiet", "-m", "chore: simulate the approved crate identities")
     first_tags = ["anarchitects-" + project + "@0.0.1" for project in (CORE, META)]
