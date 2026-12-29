@@ -334,6 +334,7 @@ impl Inspector<'_> {
                 &format!("{path}.operator.version"),
             );
             self.unique(c.roles.iter().map(|r| &r.id), &format!("{path}.roles"));
+            self.reference_role(c, &path);
             for r in &c.roles {
                 let path = format!("{path}.roles.{}", r.id);
                 self.name(&r.id, &path);
@@ -352,9 +353,50 @@ impl Inspector<'_> {
             self.version(&e.version, &format!("{path}.extensions.{}", e.id));
         }
     }
+
+    fn reference_role(&mut self, c: &ConstraintDefinition, path: &str) {
+        let op = &c.rule.operator;
+        if op.id != MEMBER_REFERENCE_ROLE_OPERATOR.0 {
+            if c.member_reference.is_some() {
+                self.report(
+                    "invalid-definition",
+                    path,
+                    "Only member-reference-role accepts memberReference.",
+                );
+            }
+            return;
+        }
+        // Unknown versions retain unsupported coverage, even with an exact registration.
+        if !c.rule.supported_operator() {
+            return;
+        }
+        let Some(check) = c.member_reference.as_ref().filter(|_| c.roles.is_empty()) else {
+            self.report(
+                "invalid-definition",
+                path,
+                "Declare memberReference and no local roles for member-reference-role v1.",
+            );
+            return;
+        };
+        let path = format!("{path}.memberReference");
+        self.name(&check.property, &path);
+        self.name(&check.role, &path);
+        self.name(&check.binding.id, &path);
+        self.pin(&check.binding.pack, &path);
+        if !check
+            .binding
+            .resolve(self.packs)
+            .is_some_and(|d| d.roles.iter().any(|r| r.id == check.role))
+        {
+            self.report(
+                "missing-definition",
+                &path,
+                "Select an existing role on the exact pinned relationship constraint.",
+            );
+        }
+    }
 }
 
-// Contract 1.2 pins this declaration. Evidence lookup belongs to its own operation.
 pub(crate) fn inspect_definitions(
     packs: &[PackDefinition],
     errors: &mut Vec<Diagnostic>,
@@ -383,6 +425,83 @@ pub(crate) fn inspect_definitions(
     for p in packs {
         i.required = p.additive_profile.as_ref().map(|_| p.requires.as_slice());
         i.pack(p);
+    }
+    if errors.is_empty()
+        && packs
+            .iter()
+            .flat_map(|p| &p.constraints)
+            .any(|c| c.member_reference.is_some())
+    {
+        inspect_reference_roles(packs, errors);
+    }
+}
+
+// Check the property and its possible targets after applying additive profiles.
+fn inspect_reference_roles(packs: &[PackDefinition], errors: &mut Vec<Diagnostic>) {
+    for owner in packs {
+        for base in &owner.types {
+            let bound = bound_type(packs, &owner.pin, base);
+            let ty = bound.as_ref().unwrap_or(base);
+            for reference in &ty.constraints {
+                let Some(check) = reference
+                    .resolve(packs)
+                    .filter(|d| d.rule.supported_operator())
+                    .and_then(|d| d.member_reference.as_ref())
+                else {
+                    continue;
+                };
+                if let Err(message) = check.inspect_member(ty, packs) {
+                    let path = format!(
+                        "packs.{}@{}.types.{}.{}.constraints.{}",
+                        owner.pin.id,
+                        owner.pin.version,
+                        ty.shape.kind().as_str(),
+                        ty.id,
+                        reference.id
+                    );
+                    errors.push(Diagnostic::new("invalid-definition", path, message));
+                }
+            }
+        }
+    }
+}
+
+impl MemberReferenceRole {
+    fn inspect_member(
+        &self,
+        ty: &TypeDefinition,
+        packs: &[PackDefinition],
+    ) -> Result<(), &'static str> {
+        if ty.shape.kind() != TypeKind::Member {
+            return Err("Attach member-reference-role to a member type.");
+        }
+        let property = ty.properties.iter().find(|p| p.id == self.property);
+        let Some(ValueDefinition::Reference(ReferenceTarget::Typed {
+            kind: TypeKind::Relationship,
+            types,
+        })) = property.map(|p| &p.value)
+        else {
+            return Err("Select a direct relationship reference property on the member type.");
+        };
+        for target in types {
+            let Some(base) = packs.iter().find(|p| p.pin == target.pack).and_then(|p| {
+                p.types
+                    .iter()
+                    .find(|t| t.id == target.id && t.shape.kind() == target.kind)
+            }) else {
+                return Err("Select an existing relationship type.");
+            };
+            let bound = bound_type(packs, &target.pack, base);
+            if !bound
+                .as_ref()
+                .unwrap_or(base)
+                .constraints
+                .contains(&self.binding)
+            {
+                return Err("Every referenced relationship type must allow the pinned constraint.");
+            }
+        }
+        Ok(())
     }
 }
 

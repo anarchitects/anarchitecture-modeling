@@ -47,6 +47,7 @@ fn paired() -> Fixture {
         .constraints
         .push(definition.clone());
     f.pack.constraints.push(ConstraintDefinition {
+        member_reference: None,
         id: definition.id.clone(),
         mandatory: true,
         roles: vec![role("foundation:source"), role("foundation:target")],

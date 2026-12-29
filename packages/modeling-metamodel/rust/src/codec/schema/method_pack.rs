@@ -360,8 +360,16 @@ fn cardinality(c: Cursor) -> Read<Cardinality> {
 }
 
 fn constraint(c: Cursor) -> Read<ConstraintDefinition> {
-    c.keys(&["id", "mandatory", "rule", "roles"])?;
+    c.keys(&["id", "mandatory", "rule", "roles", "memberReference"])?;
     Ok(ConstraintDefinition {
+        member_reference: c.optional("memberReference", |r| {
+            r.keys(&["property", "binding", "role"])?;
+            Ok(MemberReferenceRole {
+                property: r.get("property")?,
+                binding: r.get("binding")?,
+                role: r.get("role")?,
+            })
+        })?,
         id: c.get("id")?,
         mandatory: c.get("mandatory")?,
         rule: c.get("rule")?,

@@ -1,0 +1,252 @@
+{
+  "format": "archimatrix-document",
+  "envelopeVersion": 1,
+  "checkpoint": {
+    "snapshot": {
+      "model": {
+        "id": "orders",
+        "name": "Orders",
+        "profile": {
+          "id": "example",
+          "version": "1"
+        },
+        "revision": "0",
+        "formatVersion": 2,
+        "elements": [
+          {
+            "id": "sale",
+            "type": "demo:table",
+            "name": "Sale",
+            "container": {
+              "kind": "model",
+              "id": "orders"
+            },
+            "properties": {}
+          }
+        ],
+        "members": [
+          {
+            "id": "ordered",
+            "name": "ordered",
+            "owner": {
+              "kind": "element",
+              "id": "sale",
+              "modelId": "orders"
+            },
+            "type": "demo:field",
+            "properties": {
+              "demo:via": {
+                "kind": "reference",
+                "value": {
+                  "kind": "relationship",
+                  "id": "ref-ordered",
+                  "modelId": "orders"
+                }
+              }
+            }
+          },
+          {
+            "id": "shipped",
+            "name": "shipped",
+            "owner": {
+              "kind": "element",
+              "id": "sale",
+              "modelId": "orders"
+            },
+            "type": "demo:field",
+            "properties": {
+              "demo:via": {
+                "kind": "reference",
+                "value": {
+                  "kind": "relationship",
+                  "id": "ref-shipped",
+                  "modelId": "orders"
+                }
+              }
+            }
+          }
+        ],
+        "relationships": [
+          {
+            "id": "ref-ordered",
+            "type": "demo:link",
+            "source": {
+              "kind": "element",
+              "id": "sale",
+              "modelId": "orders"
+            },
+            "target": {
+              "kind": "element",
+              "id": "sale",
+              "modelId": "orders"
+            },
+            "properties": {}
+          },
+          {
+            "id": "ref-shipped",
+            "type": "demo:link",
+            "source": {
+              "kind": "element",
+              "id": "sale",
+              "modelId": "orders"
+            },
+            "target": {
+              "kind": "element",
+              "id": "sale",
+              "modelId": "orders"
+            },
+            "properties": {}
+          }
+        ]
+      },
+      "profile": {
+        "id": "example",
+        "version": "1",
+        "selections": [
+          {
+            "dimension": "method",
+            "pack": {
+              "id": "demo",
+              "version": "2",
+              "contractVersion": "1"
+            }
+          }
+        ]
+      },
+      "constraints": [
+        {
+          "subject": {
+            "kind": "relationship",
+            "id": "ref-ordered",
+            "modelId": "orders"
+          },
+          "instance": {
+            "definition": {
+              "id": "demo:pair",
+              "pack": {
+                "id": "demo",
+                "version": "2",
+                "contractVersion": "1"
+              }
+            },
+            "roles": [
+              {
+                "role": "foundation:target",
+                "group": {
+                  "members": [
+                    {
+                      "kind": "member",
+                      "id": "shipped",
+                      "modelId": "orders"
+                    }
+                  ]
+                }
+              },
+              {
+                "role": "foundation:source",
+                "group": {
+                  "members": [
+                    {
+                      "kind": "member",
+                      "id": "ordered",
+                      "modelId": "orders"
+                    }
+                  ]
+                }
+              }
+            ],
+            "parameters": {}
+          }
+        },
+        {
+          "subject": {
+            "kind": "relationship",
+            "id": "ref-shipped",
+            "modelId": "orders"
+          },
+          "instance": {
+            "definition": {
+              "id": "demo:pair",
+              "pack": {
+                "id": "demo",
+                "version": "2",
+                "contractVersion": "1"
+              }
+            },
+            "roles": [
+              {
+                "role": "foundation:target",
+                "group": {
+                  "members": [
+                    {
+                      "kind": "member",
+                      "id": "ordered",
+                      "modelId": "orders"
+                    }
+                  ]
+                }
+              },
+              {
+                "role": "foundation:source",
+                "group": {
+                  "members": [
+                    {
+                      "kind": "member",
+                      "id": "shipped",
+                      "modelId": "orders"
+                    }
+                  ]
+                }
+              }
+            ],
+            "parameters": {}
+          }
+        },
+        {
+          "subject": {
+            "kind": "member",
+            "id": "ordered",
+            "modelId": "orders"
+          },
+          "instance": {
+            "definition": {
+              "id": "demo:check",
+              "pack": {
+                "id": "demo",
+                "version": "2",
+                "contractVersion": "1"
+              }
+            },
+            "roles": [],
+            "parameters": {}
+          }
+        },
+        {
+          "subject": {
+            "kind": "member",
+            "id": "shipped",
+            "modelId": "orders"
+          },
+          "instance": {
+            "definition": {
+              "id": "demo:check",
+              "pack": {
+                "id": "demo",
+                "version": "2",
+                "contractVersion": "1"
+              }
+            },
+            "roles": [],
+            "parameters": {}
+          }
+        }
+      ],
+      "views": [],
+      "applied": [],
+      "baselines": [],
+      "notationBindings": [],
+      "extensions": []
+    },
+    "commands": []
+  }
+}

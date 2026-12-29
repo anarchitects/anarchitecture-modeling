@@ -2,12 +2,8 @@ use super::*;
 use std::collections::HashSet;
 
 impl Validator<'_> {
-    pub(super) fn check_binding_structure(
-        &mut self,
-        bindings: &[ConstraintBinding],
-        root: &ModelLocation,
-    ) {
-        for (i, b) in bindings.iter().enumerate() {
+    pub(super) fn check_binding_structure(&mut self, root: &ModelLocation) {
+        for (i, b) in self.bindings.iter().enumerate() {
             let mut loc = at!(root, "constraints", i);
             loc.entity = Some(b.subject.clone());
             let mut errors = validate_model_reference(
@@ -36,7 +32,7 @@ impl Validator<'_> {
                 }
             }
             let r = &b.instance.definition;
-            let source = ValidationProvenance::constraint(r, constraint(self.composition, r));
+            let source = ValidationProvenance::constraint(r, r.resolve(&self.composition.packs));
             self.diagnostics.extend(
                 errors
                     .into_iter()
@@ -60,7 +56,7 @@ impl Validator<'_> {
                     .find(|t| t.ty.shape.kind() == kind && t.ty.id == id)
             })
             .is_some_and(|t| t.ty.constraints.contains(r));
-        let Some(def) = constraint(self.composition, r).filter(|_| allowed) else {
+        let Some(def) = r.resolve(&self.composition.packs).filter(|_| allowed) else {
             self.error(
                 "validation.incompatible-constraint",
                 location.clone(),
@@ -170,12 +166,21 @@ impl Validator<'_> {
                 at!(location, "parameters"),
                 if operator == ENDPOINT_MEMBER_GROUPS_OPERATOR {
                     "The endpoint-member-groups operator has no parameters; their semantics are not validated."
+                } else if operator == MEMBER_REFERENCE_ROLE_OPERATOR {
+                    "The member-reference-role operator has no instance parameters; their semantics are not validated."
                 } else {
                     "The member-group operator has no parameters; their semantics are not validated."
                 },
                 Some(&source),
                 Severity::Warning,
             );
+        }
+        if operator == MEMBER_REFERENCE_ROLE_OPERATOR {
+            // Composition requires this configuration for v1.
+            if let Some(check) = &def.member_reference {
+                self.member_reference_role(&b.subject, check, &source);
+            }
+            return;
         }
         if operator == ENDPOINT_MEMBER_GROUPS_OPERATOR {
             self.endpoint_groups(b, def, location, &source);
@@ -194,6 +199,81 @@ impl Validator<'_> {
             self.group_owner(
                 role, owner, &at!(location, "roles", i), &source,
                 "Use members owned by the constrained element; cross-element groups require a different rule.",
+            );
+        }
+    }
+
+    fn member_reference_role(
+        &mut self,
+        subject: &ModelEntityReference,
+        check: &MemberReferenceRole,
+        source: &ValidationProvenance,
+    ) {
+        // Composition verifies the member type. Structural validation resolves its identity.
+        let ModelEntityReference::Member(member) = subject else {
+            return;
+        };
+        let Some((index, data)) = self
+            .model
+            .members
+            .iter()
+            .enumerate()
+            .find(|(_, m)| m.id == member.id)
+        else {
+            return;
+        };
+        let location = ModelLocation {
+            model_id: self.model.id.clone(),
+            entity: Some(subject.clone()),
+            path: vec![
+                "model".into(),
+                "members".into(),
+                index.into(),
+                "properties".into(),
+                check.property.as_str().into(),
+            ],
+        };
+        let Some(ModelValue::Reference(relationship @ ModelEntityReference::Relationship(_))) =
+            data.properties.get(&check.property)
+        else {
+            self.error(
+                "validation.member-reference",
+                location,
+                "Supply a relationship reference for this bound member.",
+                source,
+            );
+            return;
+        };
+        let mut matches = self.bindings.iter().filter(|binding| {
+            binding.subject == *relationship && binding.instance.definition == check.binding
+        });
+        let Some(binding) = matches.next() else {
+            self.error(
+                "validation.missing-reference-binding",
+                location,
+                "Bind the specified constraint on the referenced relationship.",
+                source,
+            );
+            return;
+        };
+        if matches.next().is_some() {
+            self.error(
+                "validation.ambiguous-reference-binding",
+                location,
+                "Bind the specified constraint only once on the referenced relationship.",
+                source,
+            );
+            return;
+        }
+        // Common role validation diagnoses absent or duplicate groups at the binding.
+        if let Some(role) = binding.instance.roles.iter().find(|r| r.role == check.role)
+            && !role.group.members.contains(member)
+        {
+            self.error(
+                "validation.member-reference-role",
+                location,
+                "Reference a relationship whose specified role contains this member.",
+                source,
             );
         }
     }

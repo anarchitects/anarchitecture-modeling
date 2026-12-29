@@ -84,6 +84,7 @@ fn rejects(p: &ProfileDefinition, r: &[PackDefinition], code: &str, path: &str) 
 }
 fn rule() -> ConstraintDefinition {
     ConstraintDefinition {
+        member_reference: None,
         id: "sample:group".into(),
         mandatory: true,
         roles: vec![],

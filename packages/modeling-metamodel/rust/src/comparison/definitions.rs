@@ -107,12 +107,23 @@ fn constraint(d: &mut ConstraintDefinition) -> DocumentJson {
             ("memberTypes", unordered(&mut r.member_types, plain)),
         ])
     });
-    object([
-        ("id", text(&d.id)),
-        ("mandatory", Bool(d.mandatory)),
-        ("rule", d.rule.document_data()),
-        ("roles", roles),
-    ])
+    let mut fields = vec![
+        ("id".into(), text(&d.id)),
+        ("mandatory".into(), Bool(d.mandatory)),
+        ("rule".into(), d.rule.document_data()),
+        ("roles".into(), roles),
+    ];
+    if let Some(check) = &d.member_reference {
+        fields.push((
+            "memberReference".into(),
+            object([
+                ("property", text(&check.property)),
+                ("binding", check.binding.document_data()),
+                ("role", text(&check.role)),
+            ]),
+        ));
+    }
+    Object(fields)
 }
 pub(crate) fn pack(p: &mut PackDefinition) -> DocumentJson {
     let mut fields = vec![

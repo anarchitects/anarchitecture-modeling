@@ -80,6 +80,12 @@ export interface MemberRoleDefinition {
     readonly distinct: boolean;
 }
 export interface ConstraintDefinition {
+    /** Pack-owned configuration for foundation:member-reference-role v1. */
+    readonly memberReference?: {
+        readonly property: NamespacedId;
+        readonly binding: ConstraintReference;
+        readonly role: NamespacedId;
+    };
     readonly id: NamespacedId;
     readonly mandatory: boolean;
     readonly roles: readonly MemberRoleDefinition[];

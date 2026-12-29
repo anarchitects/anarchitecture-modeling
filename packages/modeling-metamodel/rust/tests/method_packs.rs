@@ -11,6 +11,7 @@ const MANIFEST: &str = r#"{
     "definition":"pack.json","requires":[],"conflicts":[],
     "examples":["examples/one.json"],"license":"Apache-2.0"
 }"#;
+
 const DEFINITION: &str = r#"{
     "id":"demo","version":"2","contractVersion":"1",
     "displayName":"Demo","implementation":"complete","dimensions":["method"],
@@ -22,6 +23,9 @@ const DEFINITION: &str = r#"{
     "constraints":[{"id":"demo:check","roles":[],"mandatory":true,
         "rule":{"id":"demo:rule","version":"1","operator":{"id":"foundation:member-group","version":"1"}}}]
 }"#;
+
+#[path = "assessment/member_reference.rs"]
+mod member_reference;
 
 fn profile() -> ProfileDefinition {
     ProfileDefinition {

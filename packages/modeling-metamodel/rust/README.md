@@ -103,6 +103,21 @@ and requires equal lengths. The member at index `i` pairs with index `i`
 on the other side. Use a new pack version when adding this rule. Keep the
 previous pack for readers using 0.0.1, which cannot validate the new rule.
 
+The unreleased `MEMBER_REFERENCE_ROLE_OPERATOR` checks the referring
+member's identity in one named role on the referenced relationship.
+Set `ConstraintDefinition::member_reference` to `Some(MemberReferenceRole {
+property, binding, role })` with the property ID, exact constraint reference
+and role ID. Use empty local roles and parameters. Bind the new constraint
+to the member and register its exact rule alongside the relationship rule.
+An absent or ambiguous relationship binding invalidates the member reference.
+An unregistered rule leaves coverage partial.
+
+**Rust source migration from 0.0.3.** Add `member_reference: None` to
+existing `ConstraintDefinition` literals. Include the field or use `..` in
+exhaustive patterns. This requires a source-breaking crate release. Existing
+pack JSON omits the field and retains its behavior. Adopt the operator under
+a new semantic pack pin and keep the previous pin for older readers.
+
 Strict and draft documents use separate version-1 envelopes with model
 format 2. Check codec limits and the returned result before replacing data.
 Typed encoding is deterministic but can change field order. Keep the original
