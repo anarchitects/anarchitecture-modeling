@@ -84,7 +84,7 @@ applications, frameworks, persistence and method-specific semantics.
 
 ## Development
 
-Use Node 24, Yarn 4.18.1 and Rust/Cargo 1.100.1. Nx 24.1.1 uses
+Use Node 24, Yarn 4.19.0 and Rust/Cargo 1.100.1. Nx 24.2.1 uses
 `@anarchitects/nx-rust` to discover the [Cargo workspace](docs/proofs/explicit-cargo-workspace.md).
 Fetch locked dependencies before the first Nx command and after lockfile changes.
 

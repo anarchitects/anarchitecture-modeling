@@ -16,12 +16,18 @@ import { compareWorkspaceEdges, readCargoMetadata } from './graph.mjs';
 const deps = realpathSync(process.argv[2] ?? 'node_modules');
 const inferred = process.argv[3] === '--nx-rust';
 assert.ok(process.argv.length <= 3 || (inferred && process.argv.length === 4));
-const version = '24.1.1';
+const { devDependencies } = JSON.parse(
+  readFileSync(new URL('../../../package.json', import.meta.url)),
+);
+const version = devDependencies.nx;
 const dependencies = {
   nx: version,
   '@nx/js': version,
   '@nx/conformance': version,
-  ...(inferred && { '@nx/devkit': version, '@anarchitects/nx-rust': '0.0.5' }),
+  ...(inferred && {
+    '@nx/devkit': version,
+    '@anarchitects/nx-rust': devDependencies['@anarchitects/nx-rust'],
+  }),
 };
 for (const [name, expected] of Object.entries(dependencies)) {
   assert.equal(

@@ -26,7 +26,8 @@ for (const name of release.projects) {
     };
 }
 
-const cargoTargets = ['cargo-build', 'cargo-build-release', 'cargo-test'];
+const cargoBuilds = ['cargo-build', 'cargo-build-release'];
+const cargoTargets = [...cargoBuilds, 'cargo-test'];
 const cargoQuality = ['cargo-check', 'cargo-lint', 'cargo-format'];
 const projects = {
   ...releaseProjects,
@@ -140,6 +141,32 @@ export function checkProjectGraph(graph) {
       else if (target === 'binding-check') {
         if (resolved.cache !== false)
           errors.push(`${name}: run the consumer probe fresh`);
+      } else if (
+        cargoBuilds.includes(target) &&
+        resolved.executor === '@anarchitects/nx-rust:stage'
+      ) {
+        // Historical comparisons use cached explicit builds. With staging,
+        // only compilation may hit the cache, never verification or delivery.
+        const check = data.targets[target + '-check'];
+        const compile = data.targets[target + '-compile'];
+        const profile = target === 'cargo-build' ? 'dev' : 'release';
+        const output = `{workspaceRoot}/${data.root}/dist/native/${profile}`;
+        if (
+          resolved.cache !== false ||
+          resolved.outputs?.[0] !== output ||
+          check?.executor !== resolved.executor ||
+          check.cache !== false ||
+          check.outputs?.[0] !== output + '-inputs' ||
+          compile?.executor !== '@anarchitects/nx-rust:cargo' ||
+          compile.cache !== true ||
+          !compile.inputs?.some((input) => input.dependentTasksOutputFiles) ||
+          compile.outputs?.[0] !== output + '-compiled' ||
+          !compile.dependsOn?.includes(target + '-check') ||
+          !resolved.dependsOn?.includes(target + '-compile')
+        )
+          errors.push(
+            `${name}:${target}: expected fresh checks and staging around cached compilation`,
+          );
       } else if (target === 'node-build' || target === 'wasm-build') {
         if (resolved.cache !== false || !resolved.inputs?.length)
           errors.push(`${name}: declare inputs and build the binding fresh`);

@@ -1,8 +1,27 @@
 # Verifying the Nx/Cargo workspace
 
-For the current pin, see [discovery isolation](#discovery-isolation). The [workspace integration](#workspace-integration) records #300. The [published nx-rust comparison](#published-nx-rust-comparison) checks graph and boundary parity for #103. The [capability-first replay](#capability-first-replay) records the results after the project moves. The original #110 measurements follow.
+For the current pin, see [native build staging](#native-build-staging). The [workspace integration](#workspace-integration) records #300. The [published nx-rust comparison](#published-nx-rust-comparison) checks graph and boundary parity for #103. The [capability-first replay](#capability-first-replay) records the results after the project moves. The original #110 measurements follow.
 
 On 12 December 2026, the two Cargo crates and their Node consumer passed the graph, scheduling and local cache checks on macOS ARM64. The reference revision is `52b81910c33fc8a672e7ffe662694a715a733b3e`, after the #118 stack merged. The run used Homebrew Rust and Cargo 1.100.1, Node 24.24.0, Yarn 4.18.1 and Nx 24.1.1. The explicit project configuration is the baseline for evaluating a future inference plugin. [Workspace configuration](explicit-cargo-workspace.md) · [Verification issue #110](https://github.com/anarchitects/anarchitecture-modeling/issues/110) · [Plugin evaluation #103](https://github.com/anarchitects/anarchitecture-modeling/issues/103)
+
+## Native build staging
+
+On 29 December 2026, Modeling upgraded from `bda0a5b` (0.0.5) to [nx-rust 0.0.6](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.6). The installed files matched the npm archive with SHA-256 `831bfd82e66fc4e299821db9e21e4555e268e16f14ef5a3505b0ff682081a559`. [Plugins #798](https://github.com/anarchitects/anarchitecture-plugins/pull/798) added selection and staging. [Plugins #799](https://github.com/anarchitects/anarchitecture-plugins/pull/799) verified local caching. This replay used the Modeling toolchain on macOS ARM64 with Rust/Cargo 1.100.1, Nx/Devkit 24.2.1, Yarn 4.19.0 and Node 24.24.0.
+
+Run the [workspace integration commands](#workspace-integration) from the committed revision. The [workspace proof](../../tools/proofs/nx-cargo/workspace.mjs) disables Nx Cloud, remote cache and the daemon in a disposable clone. Each semantic crate builds in both profiles. The metamodel input check waits for the matching public core build. The metamodel test waits for core dev, and the fresh Node consumer waits for metamodel dev.
+
+| Native task group               | Cold    | Warm and after deleting both output trees and Cargo scratch |
+| ------------------------------- | ------- | ----------------------------------------------------------- |
+| Input checks and public staging | 8 fresh | 8 fresh                                                     |
+| Compilation                     | 4 fresh | 4 local hits                                                |
+| Explicit Cargo tests            | 2 fresh | 2 local hits                                                |
+| Node reference consumer         | 1 fresh | 1 fresh                                                     |
+
+Dev and release compilation overlapped. All six restored files matched their cold SHA-256 digests and the restored dev probe executed. Editing core source, default features, workspace profile, lockfile, toolchain file or Cargo config invalidated both dev compilations. A metamodel-only manifest or probe edit now rebuilds only metamodel. Restoring the probe recovered both cache hits and the original executable. Invalid compiler flags, target and profile overrides failed admission. A caller target directory stayed unused. An intentional core compiler error stopped the public build, metamodel and consumer.
+
+The 11 projects and 12 edges, including seven Cargo edges, were unchanged. All 19 archive selections and 18 quality tasks passed with the existing Clippy warning in `sessions.rs`. Conformance accepted the allowed edge and rejected the reverse edge. The omitted edge failed graph comparison. No shared cache or distributed execution was exercised.
+
+**Rollback.** In a disposable clone, switch from the migration revision to `bda0a5b` and back. Between revisions move aside both semantic `dist/native` trees (including the plugin's intermediate directories) and `tmp/cargo`. Run `yarn install --immutable`, use an empty local Nx cache and repeat the [native task command](explicit-cargo-workspace.md#nx-tasks-and-artifacts) at each revision. The observed task counts were 15, 7 and 15. All three builds produced the same six public paths, passed 66 Rust tests including doctests and ran the reference consumer successfully. Reapplying 0.0.6 reproduced the migrated graph. For a later rollback, revert only the migration, preserving unrelated changes. Removing only `localCache` keeps staging and runs it fresh.
 
 ## Discovery isolation
 
@@ -13,14 +32,14 @@ On macOS ARM64 with the #301 toolchain, enabling `isolateDiscovery` on the exist
 - **Discovery.** Each cold graph matched the clean graph with one override at a time. The cases used invalid plain and encoded Rust flags and nonexistent compiler and workspace wrappers. Removing the option in a disposable checkout reproduced all four metadata failures. The upgrade preserved 11 projects, 12 edges (seven from Cargo) and 98 target definitions.
 - **Execution.** A workspace wrapper observed the requested `RUSTFLAGS` on the core Node-API compilation. A compiler wrapper observed `CARGO_ENCODED_RUSTFLAGS` on the inferred core check. The cacheable native probe still rebuilt with an invalid ambient flag. Six artifacts restored byte for byte and the consumer ran fresh.
 - **Selection and boundaries.** All 19 archive selections passed. Core source, metamodel probe and root README edits selected 11, six and zero projects respectively. The 18 fresh quality checks passed with the existing Clippy warning in `sessions.rs`. Conformance accepted the allowed edge and reported one violation for the reverse edge. The omitted edge failed graph comparison before enforcement.
-- **Binding ownership.** `otool -D` on the explicit core addon showed a checkout-specific install name. [Plugins #790](https://github.com/anarchitects/anarchitecture-plugins/issues/790) applies to the plugin's native producer. There is no local install-name workaround to remove. A focused Modeling follow-up can test a stable install name across two checkout paths with the existing loader and receipts. [Plugins #741](https://github.com/anarchitects/anarchitecture-plugins/issues/741) still tracks staging and cache parity.
+- **Binding ownership.** `otool -D` on the explicit core addon showed a checkout-specific install name. [Plugins #790](https://github.com/anarchitects/anarchitecture-plugins/issues/790) applies to the plugin's native producer. There is no local install-name workaround to remove. A focused Modeling follow-up can test a stable install name across two checkout paths with the existing loader and receipts. The [0.0.6 migration](#native-build-staging) addresses [Plugins #741](https://github.com/anarchitects/anarchitecture-plugins/issues/741) for the semantic builds.
 
-Run the [workspace integration checks](#workspace-integration) at the current commit. For the inferred Conformance fixture, use a temporary install with the current pin.
+Run the [workspace integration checks](#workspace-integration) at the current commit. The inferred Conformance fixture reads the workspace dependency pins. For the current setup, use a temporary install.
 
 ```sh
 deps=$(mktemp -d)
 npm install --prefix "$deps" --ignore-scripts --no-audit --no-fund --save-exact \
-  nx@24.1.1 @nx/devkit@24.1.1 @nx/js@24.1.1 @nx/conformance@24.1.1 @anarchitects/nx-rust@0.0.5
+  nx@24.2.1 @nx/devkit@24.2.1 @nx/js@24.2.1 @nx/conformance@24.2.1 @anarchitects/nx-rust@0.0.6
 node tools/proofs/nx-cargo/conformance.mjs "$deps/node_modules" --nx-rust
 ```
 
@@ -35,7 +54,7 @@ CI=true NX_NO_CLOUD=true NX_DAEMON=false NX_ISOLATE_PLUGINS=false \
 
 deps=$(mktemp -d)
 npm install --prefix "$deps" --ignore-scripts --no-audit --no-fund --save-exact \
-  nx@24.1.1 @nx/js@24.1.1 @nx/conformance@24.1.1
+  nx@24.2.1 @nx/js@24.2.1 @nx/conformance@24.2.1
 node tools/proofs/nx-cargo/conformance.mjs "$deps/node_modules"
 ```
 
@@ -169,7 +188,7 @@ This initial comparison checked scheduling only. See [migration and rollback](#m
 
 ## Workspace integration
 
-[#300](https://github.com/anarchitects/anarchitecture-modeling/issues/300) installs the same verified plugin as a development dependency. From a committed integration revision, run the following after [workspace setup](explicit-cargo-workspace.md). The native proof clones the specified revision, so uncommitted changes are excluded. Use the [current Conformance fixture](#discovery-isolation) for 0.0.5.
+[#300](https://github.com/anarchitects/anarchitecture-modeling/issues/300) installs the same verified plugin as a development dependency. From a committed integration revision, run the following after [workspace setup](explicit-cargo-workspace.md). The native proof clones the specified revision, so uncommitted changes are excluded. Use the [current Conformance fixture](#discovery-isolation) for inferred edges.
 
 ```sh
 export NX_DAEMON=false NX_NO_CLOUD=true
@@ -186,7 +205,7 @@ Local results on macOS ARM64 with the #299 toolchain, compared with #303:
 - **Graph and selection.** Removing seven manual edges from five declarations preserved all 12 project edges, 74 existing targets and 19 archive selections. The plugin added 18 uncached quality targets across the six crates. All passed. Clippy reported the same arithmetic warning from shared `sessions.rs` in the two metamodel adapters. The Method Pack test also selects semantic source edits. Its independent binding check is excluded from the seven-task native measurement.
 - **Execution.** Dev and release builds overlapped. A deliberate core compilation error failed the producing task and skipped the metamodel build and reference consumer on both graphs. All four private Node and WASM builds succeeded in a four-worker run. Their outputs and the consumer probes remain uncached.
 - **Cache.** Both configurations missed on a warm run when separate Apple SDK lookups disagreed. Reading the version from the selected SDK fixed the fingerprint. With that same correction on both sides, warm and clean restoration runs hit six tasks and ran the reference check fresh. All six restored file digests matched their own cold run. Core source, default feature selection, manifest, profile, lockfile, toolchain pin and Cargo configuration changes invalidated both builds. A probe-only edit rebuilt metamodel alone. A nonexistent target, alternate target directory, unusable linker and invalid profile override did not change native execution.
-- **Historical discovery limit.** On 0.0.4 malformed compiler flags stopped discovery before the native helper ran. The [0.0.5 regression checks](#discovery-isolation) replace that expected failure. Keep [explicit native staging](explicit-cargo-workspace.md#why-builds-and-tests-stay-explicit) while Plugins #741 remains open.
+- **Historical discovery limit.** On 0.0.4 malformed compiler flags stopped discovery before the native helper ran. The [0.0.5 regression checks](#discovery-isolation) replace that expected failure. The [native build migration](#native-build-staging) supersedes explicit staging.
 - **Consumers and release selection.** The Node addon suite, reproducible npm archives, independent consumer and strict Node16 and NodeNext type checks passed. Preview-only Nx Release reports for core, metamodel and ER matched the explicit baseline with no new versions. Cargo and npm release ownership is unchanged.
 
 Nx Cloud was disabled for the comparison. No remote restoration, distributed execution, hosted Linux binding assembly or publication was exercised.
@@ -204,7 +223,7 @@ On 29 December 2026, [#301](https://github.com/anarchitects/anarchitecture-model
 | Native helper                           | 86 lines           | 89 lines. Only the SDK fingerprint changed.                                                      |
 | Dependency and CI setup                 | No plugin          | Two direct development pins, one new lockfile package and a locked Cargo fetch in four workflows |
 
-Use `git diff --numstat 57bdbdc 5913117 -- nx.json package.json packages yarn.lock .github/workflows tools/cargo` to reproduce the count. Those 13 files gained 90 lines and lost 44. Tests and proofs in the stack added another 135 net lines. The recurring saving is that a Cargo dependency edit no longer needs a matching Nx declaration, and each product crate gets three checks without maintaining task definitions. The boundary rules still review permitted dependencies independently. The integration increases total configuration and requires a prepared Cargo registry even for TypeScript graph queries. The [explicit task owners](explicit-cargo-workspace.md#why-builds-and-tests-stay-explicit) remain in place after the discovery fix.
+Use `git diff --numstat 57bdbdc 5913117 -- nx.json package.json packages yarn.lock .github/workflows tools/cargo` to reproduce the count. Those 13 files gained 90 lines and lost 44. Tests and proofs in the stack added another 135 net lines. The recurring saving is that a Cargo dependency edit no longer needs a matching Nx declaration, and each product crate gets three checks without maintaining task definitions. The boundary rules still review permitted dependencies independently. The integration increases total configuration and requires a prepared Cargo registry even for TypeScript graph queries. See [current task ownership](explicit-cargo-workspace.md#native-build-and-test-ownership) for the changes since this rehearsal.
 
 ### Results on macOS ARM64
 
@@ -215,4 +234,4 @@ Use `git diff --numstat 57bdbdc 5913117 -- nx.json package.json packages yarn.lo
 - A Rust-only export with no Node, Nx or installed JavaScript dependencies passed `cargo build --frozen` and `cargo test --frozen` (64 tests including doctests). The local run used an isolated Rust 1.100.1 installation and the same Command Line Tools SDK for both revisions.
 - The historical commits produce different release previews. With HEAD held at `5913117`, both trees produced identical preview versions and changelogs. The merged history selects core 0.1.2 and metamodel 0.1.3 and leaves ER unchanged. These were dry runs only. During the staged reverse diff, Nx warned that the historical plugin dependency was absent from the explicit graph. The 19 selection checks above ran separately on clean trees.
 
-**[Local acceptance for #103](https://github.com/anarchitects/anarchitecture-modeling/issues/103#issuecomment-8176180558).** Johan accepted discovery and quality checks at this pin and merged revision. Modeling retains the explicit task and release owners.
+**[Local acceptance for #103](https://github.com/anarchitects/anarchitecture-modeling/issues/103#issuecomment-8176180558).** Johan accepted discovery and quality checks at this pin and merged revision. At this revision Modeling retained the explicit task and release owners.

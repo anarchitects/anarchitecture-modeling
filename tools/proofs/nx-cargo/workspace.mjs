@@ -38,6 +38,7 @@ const env = {
   NX_DAEMON: 'false',
   NX_ISOLATE_PLUGINS: 'false',
   NX_NO_CLOUD: 'true',
+  NX_DISABLE_REMOTE_CACHE: 'true',
   NX_TUI: 'false',
   NX_CACHE_DIRECTORY: join(scratch, 'cache'),
   NX_WORKSPACE_DATA_DIRECTORY: join(scratch, 'nx-data'),
@@ -126,6 +127,25 @@ const expectedTasks = {
   [core + ':cargo-build']: [],
   [core + ':cargo-build-release']: [],
 };
+// Keep the seven public tasks for historical replays. A staged build moves
+// the same-profile prerequisites to its fresh input check.
+const staged =
+  graph.nodes[core].data.targets['cargo-build'].executor ===
+  '@anarchitects/nx-rust:stage';
+const compile = (id) => (staged ? id + '-compile' : id);
+const freshStages = new Set();
+if (staged) {
+  for (const project of [core, meta]) {
+    for (const target of ['cargo-build', 'cargo-build-release']) {
+      const id = project + ':' + target;
+      expectedTasks[id + '-check'] = expectedTasks[id];
+      expectedTasks[compile(id)] = [id + '-check'];
+      expectedTasks[id] = [compile(id)];
+      freshStages.add(id + '-check');
+      freshStages.add(id);
+    }
+  }
+}
 assert.deepEqual(
   Object.fromEntries(
     Object.entries(tasks.dependencies).map(([id, deps]) => [
@@ -146,7 +166,7 @@ for (const target of [
   );
 assert.equal(graph.nodes[binding].data.targets['binding-check'].cache, false);
 console.log(
-  'Cargo/Nx projects and edges, seven native/consumer task prerequisites and fresh-state targets passed',
+  'Cargo/Nx projects and edges, native/consumer task prerequisites and fresh-state targets passed',
 );
 
 if (graph.nodes[core].data.metadata?.nxRust) {
@@ -290,10 +310,18 @@ function profile(label, targets, extra = {}) {
     ),
   );
   const trace = JSON.parse(readFileSync(traceFile)).filter((e) => e.ph === 'X');
-  const selected = Object.keys(expectedTasks)
-    .filter((id) => targets.includes(id.split(':')[1]))
-    .sort();
-  assert.deepEqual(trace.map((event) => event.name).sort(), selected, label);
+  const selected = new Set(
+    Object.keys(expectedTasks).filter((id) =>
+      targets.includes(id.split(':')[1]),
+    ),
+  );
+  for (const id of selected)
+    for (const dep of expectedTasks[id]) selected.add(dep);
+  assert.deepEqual(
+    trace.map((event) => event.name).sort(),
+    [...selected].sort(),
+    label,
+  );
   console.log(
     label,
     trace
@@ -308,7 +336,10 @@ function statuses(trace, expectedFresh) {
     .filter((e) => e.args.status === 'success')
     .map((e) => e.name)
     .sort();
-  assert.deepEqual(fresh, [...expectedFresh].sort());
+  const required = new Set(expectedFresh);
+  for (const event of trace)
+    if (freshStages.has(event.name)) required.add(event.name);
+  assert.deepEqual(fresh, [...required].sort());
   for (const event of trace.filter((e) => e.args.status !== 'success'))
     assert.match(event.args.status, /^local-cache(?:-kept-existing)?$/);
 }
@@ -321,8 +352,8 @@ assert.ok(
         a.tid !== b.tid &&
         a.ts < b.ts + b.dur &&
         b.ts < a.ts + a.dur &&
-        a.name.endsWith('cargo-build') &&
-        b.name.endsWith('cargo-build-release'),
+        a.name.endsWith(compile(':cargo-build')) &&
+        b.name.endsWith(compile(':cargo-build-release')),
     ),
   ),
   'Expected overlapping dev and release builds',
@@ -347,7 +378,7 @@ assert.equal(
   'Restoration reran a Cargo task',
 );
 
-const builds = [core + ':cargo-build', meta + ':cargo-build'];
+const builds = [core, meta].map((project) => compile(project + ':cargo-build'));
 const singleBuild = ['cargo-build'];
 for (const [label, file, addition, fresh] of [
   ['core-source', coreFile, '\n// Changed core input.\n', builds],
@@ -361,6 +392,7 @@ for (const [label, file, addition, fresh] of [
     'crate-manifest',
     metaRoot + '/Cargo.toml',
     '\n# Reviewed crate metadata.\n',
+    !staged &&
     JSON.parse(readFileSync(join(cwd, 'nx.json'))).namedInputs?.productManifests
       ? builds
       : [builds[1]],
@@ -396,12 +428,31 @@ writeFileSync(
   probe,
   prior.replace('env!("CARGO_PKG_NAME")', '"changed-probe"'),
 );
-const isolated = {
+const isolated = { CARGO_TARGET_DIR: join(scratch, 'unexpected-target') };
+const overrides = {
   CARGO_BUILD_TARGET: 'nonexistent-target-for-isolation',
-  CARGO_TARGET_DIR: join(scratch, 'unexpected-target'),
   RUSTFLAGS: '--invalid-proof-flag',
   CARGO_PROFILE_DEV_OPT_LEVEL: 'invalid',
 };
+if (staged) {
+  // Unlike the old runner, localCache rejects uncontrolled inputs before lookup.
+  for (const [key, value] of Object.entries(overrides)) {
+    assert.throws(
+      () =>
+        run(
+          'yarn',
+          ['nx', 'run', core + ':cargo-build'],
+          { [key]: value },
+          'pipe',
+        ),
+      (error) =>
+        error.status === 1 &&
+        (error.stdout + error.stderr).includes(
+          'Uncontrolled compiler setting ' + key,
+        ),
+    );
+  }
+} else Object.assign(isolated, overrides);
 statuses(profile('changed-probe', singleBuild, isolated), [builds[1]]);
 const executable = metaRoot + '/dist/native/dev/binding_probe';
 assert.equal(run(join(cwd, executable), []), 'changed-probe');
@@ -439,7 +490,10 @@ assert.deepEqual(
   JSON.parse(readFileSync(failureTrace))
     .filter((event) => event.ph === 'X')
     .map((event) => [event.name, event.args.status]),
-  [[core + ':cargo-build', 'failure']],
+  [
+    ...(staged ? [[core + ':cargo-build-check', 'success']] : []),
+    [builds[0], 'failure'],
+  ],
 );
 git('restore', '--', coreFile);
 console.log('Core failure skipped metamodel and the binding consumer.');

@@ -14,7 +14,7 @@ licensed specifications, credentials or customer data into contributions.
 
 ## Development prerequisites and verification
 
-Use Node 24, Yarn 4.18.1 from `packageManager`, and installed Nx 24.1.1 tooling.
+Use Node 24, Yarn 4.19.0 from `packageManager`, and installed Nx 24.2.1 tooling.
 Workspace builds and tests also require Rust 1.100.1 and a native linker on a supported Node host (Apple Silicon macOS or Linux x64 glibc/musl). Enable Corepack where necessary, then install without changing the lockfile:
 
 ```sh
