@@ -52,7 +52,9 @@ The [Nx inputs](../../nx.json) cover the project and its dependencies, the works
 
 ### Why builds and tests stay explicit
 
-The plugin’s ordinary builds discard their scratch outputs and its tests run fresh. Modeling requires cacheable native tests and staged libraries plus the metamodel example. The cache defaults apply only to the two semantic projects. Private Node and WASM producers still own their output directories, loaders and receipts and run fresh. Revisit native staging when [Plugins #741](https://github.com/anarchitects/anarchitecture-plugins/issues/741) covers these artifacts and dependencies. Keep Cargo and npm release selection independent.
+The plugin’s ordinary builds discard their scratch outputs and its tests run fresh. In [nx.json](../../nx.json), `targetNames` disables `build`, `buildRelease` and `test` for all six crates. The three cache defaults apply only to the semantic pair. Revisit [Plugins #741](https://github.com/anarchitects/anarchitecture-plugins/issues/741#issuecomment-8166430265) when a published runner can isolate build state, fingerprint the SDK, cache native tests and restore both profiles including `binding_probe`. Repeat the parallel and restoration checks before removing the helper.
+
+Private Node and WASM producers keep their host options, output directories, loaders and receipts. They run fresh, as do the reference probe and package checks. Keep these owners until an alternative reproduces their artifacts and independent consumer checks. Metamodel's `cargo-package-candidates` and `cargo-consumer-proof` exercise staged archives and isolated consumers. Cargo and npm retain independent release selection. Reassess release automation separately against [Plugins #696](https://github.com/anarchitects/anarchitecture-plugins/issues/696).
 
 ### Troubleshoot discovery
 
@@ -64,6 +66,23 @@ env -u RUSTFLAGS -u CARGO_ENCODED_RUSTFLAGS -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_
 ```
 
 This changes the environment of the entire command. Use it for the isolated native tasks. Keep intentional caller settings for custom binding builds. [Plugins #792](https://github.com/anarchitects/anarchitecture-plugins/issues/792) tracks separate discovery settings.
+
+## Rehearse migration and rollback
+
+The [verified configuration](nx-cargo-verification.md#migration-and-rollback) uses `@anarchitects/nx-rust@0.0.4`, Nx and Devkit 24.1.1, Yarn 4.18.1, Node 24.24.0 and Rust/Cargo 1.100.1. Use a full clone with release tags, a consistent compiler and SDK, and the prepared Cargo registry. Run from the repository root.
+
+```sh
+cargo fetch --locked
+node tools/proofs/nx-cargo/rollback.mjs
+```
+
+The script creates a disposable clone, prints its evidence directory and runs the following sequence there. It leaves the calling checkout alone.
+
+1. Start at the last explicit tree `57bdbdc`. Apply the reviewed diff to `5913117`. The script requires a clean checkout at the exact source revision and runs `git apply --check --index` before applying either direction. A repeat at the destination does nothing.
+2. Apply the reverse diff to restore the five project declarations, the original Cargo defaults, root dependencies, lockfile, workflows and checks. This removes plugin registration. Verify the complete tree against `57bdbdc` and run `yarn install --immutable`. Verify that the plugin is absent.
+3. Reapply the forward diff and reinstall from the immutable lockfile. Each state gets a fresh Nx cache, a graph comparison, native builds and tests, an output deletion and restoration check, and a fresh Node probe.
+
+For a later rollback, port the reviewed changes onto a branch from the current revision. Preserve unrelated work and the independent SDK fix (`ead8dbb`). The historical patches cover the whole stack and are specific to those two revisions. Repeat the [workspace and consumer checks](nx-cargo-verification.md#workspace-integration) against the intended configuration.
 
 ## Original explicit verification
 
