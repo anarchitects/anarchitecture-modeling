@@ -140,6 +140,11 @@ for (const [name, data] of Object.entries(projectsVersionData)) {
 if (mode === 'prepared-next') assert.ok(tags.length, 'No Cargo updates');
 if (tags.length && !prepared) {
   await apply();
+  // Nx rebuilds the graph for changelogs. nx-rust reads the workspace
+  // with --frozen, so sync the local crate versions in this scratch copy first.
+  execFileSync('cargo', ['metadata', '--offline', '--format-version', '1'], {
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
   const selected = Object.keys(projectsVersionData).filter(
     (name) => projectsVersionData[name].newVersion,
   );

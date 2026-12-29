@@ -72,22 +72,82 @@ function couldShip(project, file, sha) {
   return !runtime[2] || owner[2].startsWith('rust/');
 }
 
+// A stacked PR may wrap a change already in the log in a merge commit.
+// Only skip when the base tree was unchanged and the merge added no edits.
+function isCleanMerge(sha) {
+  const base = git('merge-base', sha + '^1', sha + '^2').trim();
+  const [before, first, second, result] = git(
+    'rev-parse',
+    ...[base, sha + '^1', sha + '^2', sha].map((ref) => ref + '^{tree}'),
+  )
+    .trim()
+    .split('\n');
+  return before === first && second === result;
+}
+
+// Core does not depend on metamodel. A scoped breaking change still needs
+// evidence in the owning project and must account for every changed path.
+function metamodelOnly(sha, scope, files) {
+  if (!['modeling-metamodel', 'modeling-metamodel-rust'].includes(scope))
+    return false;
+  const root = 'packages/modeling-metamodel/';
+  if (
+    !files.some((file) =>
+      file.startsWith(scope.endsWith('-rust') ? root + 'rust/' : root),
+    )
+  )
+    return false;
+  return files.every((file) => {
+    if (
+      file.startsWith(root) ||
+      file.startsWith('bindings/portable/metamodel/') ||
+      file.startsWith('bindings/portable/js/metamodel/')
+    )
+      return true;
+    // The common API guide accompanies both packages. A metamodel feature
+    // can document its API here without changing the core runtime.
+    if (file === 'docs/consumer/api.md') return true;
+    if (file !== 'tools/boundaries/runtime-baseline.json') return false;
+    const withoutMetamodel = (ref) => {
+      if (!git('ls-tree', '--name-only', ref, '--', file)) return null;
+      const snapshot = JSON.parse(git('show', ref + ':' + file));
+      delete snapshot.packages['modeling-metamodel'];
+      return snapshot;
+    };
+    return isDeepStrictEqual(
+      withoutMetamodel(sha + '^'),
+      withoutMetamodel(sha),
+    );
+  });
+}
+
 function hasReleaseInput(project, tag, types) {
   const log = git(
     'log',
     '-z',
-    '--format=%H%x00%B',
+    '--format=%H%x00%P%x00%B',
     'refs/tags/' + tag + '..HEAD',
   );
   const fields = log.split('\0');
-  for (let i = 0; i + 1 < fields.length; i += 2) {
+  for (let i = 0; i + 2 < fields.length; i += 3) {
     const sha = fields[i],
-      message = fields[i + 1];
-    // Preserve breaking intent even in tooling commits. Nx remains the
-    // authority on severity. Ignore only explicitly non-bumping history.
-    const header = /^([a-z][a-z0-9-]*)(?:\([^)]+\))?: /.exec(message);
-    if (!header || /^BREAKING[ -]CHANGE:/m.test(message)) return true;
-    if (types[header[1]]?.semverBump === 'none') continue;
+      parents = fields[i + 1].split(' '),
+      message = fields[i + 2];
+    const trailer = /^BREAKING[ -]CHANGE:/m.test(message);
+    if (parents.length > 1) {
+      if (
+        parents.length === 2 &&
+        /^Merge pull request #\d+ from /.test(message) &&
+        !trailer &&
+        isCleanMerge(sha)
+      )
+        continue;
+      return true;
+    }
+    const header = /^([a-z][a-z0-9-]*)(?:\(([^)]+)\))?(!)?: /.exec(message);
+    if (!header) return true;
+    const breaking = Boolean(header[3]) || trailer;
+    if (!breaking && types[header[1]]?.semverBump === 'none') continue;
     const files = git(
       'diff-tree',
       '--root',
@@ -100,6 +160,14 @@ function hasReleaseInput(project, tag, types) {
     )
       .split('\0')
       .filter(Boolean);
+    if (breaking) {
+      if (
+        ['modeling-core', 'modeling-core-rust'].includes(project) &&
+        metamodelOnly(sha, header[2], files)
+      )
+        continue;
+      return true;
+    }
     if (!files.length || files.some((file) => couldShip(project, file, sha)))
       return true;
   }
