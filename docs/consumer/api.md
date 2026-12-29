@@ -110,6 +110,80 @@ row integrity and SQL generation remain outside this check.
 Missing registration, an unknown operator version or additional parameters
 leave coverage incomplete. Check `semantics` before relying on the result.
 
+## Member references to relationship roles
+
+The unreleased `foundation:member-reference-role` version `1` checks that
+a member belongs to a named group on the exact relationship it references.
+For example, two order fields may point to different links between the
+same two tables. A typed reference alone accepts either link.
+
+Add a constraint to the pack and include its exact reference in the
+member type's `constraints`. Here `pack` is the defining pack's exact pin,
+`demo:via` is a direct relationship reference property and `demo:pair`
+is the endpoint constraint allowed on each possible relationship type.
+
+```ts
+const rule = {
+  id: 'demo:membership',
+  version: '1',
+  operator: { id: 'foundation:member-reference-role', version: '1' },
+} as const;
+const constraint = {
+  id: 'demo:check',
+  mandatory: true,
+  rule,
+  roles: [],
+  memberReference: {
+    property: 'demo:via',
+    binding: { pack, id: 'demo:pair' },
+    role: 'foundation:source',
+  },
+} as const;
+const binding = {
+  subject: member,
+  instance: {
+    definition: { pack, id: constraint.id },
+    roles: [],
+    parameters: {},
+  },
+} as const;
+```
+
+Supply a binding for each constrained member. Register `{ pack, rule }`
+alongside the endpoint rule. The pack fixes the property, constraint pin
+and role. Instance parameters cannot redirect the check. The runtime
+compares full member references, regardless of group position. Membership
+in a different role or on a different link cannot satisfy the check.
+Choosing a business key or interpreting the link remains application work.
+
+| Condition                                  | Diagnostic                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------ |
+| Reference points to a missing relationship | `model.missing-reference` during structural validation                         |
+| Required member binding absent             | `validation.missing-constraint`                                                |
+| Relationship lacks the pinned binding      | `validation.missing-reference-binding`                                         |
+| Multiple matching bindings                 | `validation.ambiguous-reference-binding`                                       |
+| Binding omits or repeats the named role    | `validation.missing-role` or `validation.duplicate-role`                       |
+| Role excludes the referring member         | `validation.member-reference-role` at the member property with rule provenance |
+
+These are invalid inputs. A bound member without a relationship value
+receives `validation.member-reference`. A missing registration, unsupported operator
+version or extra parameters leave semantic coverage partial. Check both
+status and coverage before accepting the model. The Rust artifact loader
+rejects unknown operators at admission.
+
+Pin a new semantic pack version when adopting this rule. Keep the prior
+pack for older readers. With the new bindings, npm 0.1.2 reports
+`validation.unsupported-rule` and partial coverage. Rust 0.0.3 rejects
+`memberReference` at artifact loading with `codec.unknown-field`. Existing
+group rules, document formats and pack definitions without this field keep
+their behavior.
+
+The same declaration works in [JSON and YAML Method Packs](#portable-method-packs).
+For example, suppose the `demo:via` property on `shipped` points to
+`ref-ordered`. Validation rejects the reference if that link's
+`foundation:source` group contains only `ordered`. Point the property
+to `ref-shipped`, whose source group contains `shipped`.
+
 ## Typed external references
 
 Since metamodel 0.0.4, a module pinned to contract `1.2` can declare an `externalReferenceProperty(id, required)` on an element, member or relationship. Supply the tagged record with `ref:encoding` set to `foundation:external-reference/1`, a namespaced `ref:authority` and an opaque `ref:id`. Optional kind, type and revision are exact target expectations. Source identifies the assertion's origin. Local relationships still require local element endpoints.

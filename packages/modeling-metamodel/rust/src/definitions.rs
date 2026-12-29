@@ -7,6 +7,8 @@ pub const MEMBER_GROUP_OPERATOR: (&str, &str) = ("foundation:member-group", "1")
 /// The two roles declare their own member types, bounds and distinctness.
 pub const ENDPOINT_MEMBER_GROUPS_OPERATOR: (&str, &str) =
     ("foundation:endpoint-member-groups", "1");
+/// Check a member's relationship reference against the named role of one exact binding.
+pub const MEMBER_REFERENCE_ROLE_OPERATOR: (&str, &str) = ("foundation:member-reference-role", "1");
 pub const PROFILE_DIMENSIONS: [Dimension; 5] = [
     Dimension::Abstraction,
     Dimension::Method,
@@ -75,6 +77,20 @@ pub struct TypeReference {
 pub struct ConstraintReference {
     pub pack: PackReference,
     pub id: String,
+}
+
+impl ConstraintReference {
+    pub(crate) fn resolve<'a>(
+        &self,
+        packs: &'a [PackDefinition],
+    ) -> Option<&'a ConstraintDefinition> {
+        packs
+            .iter()
+            .find(|p| p.pin == self.pack)?
+            .constraints
+            .iter()
+            .find(|c| c.id == self.id)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -178,16 +194,30 @@ impl RuleReference {
     pub(crate) fn supported_operator(&self) -> bool {
         matches!(
             (self.operator.id.as_str(), self.operator.version.as_str()),
-            MEMBER_GROUP_OPERATOR | ENDPOINT_MEMBER_GROUPS_OPERATOR
+            MEMBER_GROUP_OPERATOR
+                | ENDPOINT_MEMBER_GROUPS_OPERATOR
+                | MEMBER_REFERENCE_ROLE_OPERATOR
         )
     }
 }
+#[derive(Clone, Debug, PartialEq)]
+pub struct MemberReferenceRole {
+    /// Direct relationship-valued property on the constrained member.
+    pub property: String,
+    /// Exact constraint required on the referenced relationship.
+    pub binding: ConstraintReference,
+    /// Role whose group must include the constrained member.
+    pub role: String,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct ConstraintDefinition {
     pub id: String,
     pub mandatory: bool,
     pub roles: Vec<MemberRole>,
     pub rule: RuleReference,
+    /// Required for [`MEMBER_REFERENCE_ROLE_OPERATOR`]. Use `None` for group operators.
+    pub member_reference: Option<MemberReferenceRole>,
 }
 
 #[derive(Clone, Debug, PartialEq)]

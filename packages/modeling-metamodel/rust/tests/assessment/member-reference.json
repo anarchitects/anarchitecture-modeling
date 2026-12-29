@@ -1,0 +1,195 @@
+{
+  "id": "demo",
+  "version": "2",
+  "contractVersion": "1",
+  "displayName": "Member reference example",
+  "implementation": "complete",
+  "dimensions": ["method"],
+  "requires": [],
+  "conflicts": [],
+  "extensions": [],
+  "types": [
+    {
+      "kind": "element",
+      "id": "demo:table",
+      "properties": [],
+      "constraints": []
+    },
+    {
+      "kind": "member",
+      "id": "demo:field",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "demo:table",
+          "pack": {
+            "id": "demo",
+            "version": "2",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "id": "demo:via",
+          "required": true,
+          "value": {
+            "kind": "reference",
+            "target": {
+              "kind": "relationship",
+              "types": [
+                {
+                  "kind": "relationship",
+                  "id": "demo:link",
+                  "pack": {
+                    "id": "demo",
+                    "version": "2",
+                    "contractVersion": "1"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "constraints": [
+        {
+          "id": "demo:check",
+          "pack": {
+            "id": "demo",
+            "version": "2",
+            "contractVersion": "1"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "relationship",
+      "id": "demo:link",
+      "endpointPairs": [
+        {
+          "source": {
+            "role": "demo:from",
+            "types": [
+              {
+                "kind": "element",
+                "id": "demo:table",
+                "pack": {
+                  "id": "demo",
+                  "version": "2",
+                  "contractVersion": "1"
+                }
+              }
+            ]
+          },
+          "target": {
+            "role": "demo:to",
+            "types": [
+              {
+                "kind": "element",
+                "id": "demo:table",
+                "pack": {
+                  "id": "demo",
+                  "version": "2",
+                  "contractVersion": "1"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "properties": [],
+      "constraints": [
+        {
+          "id": "demo:pair",
+          "pack": {
+            "id": "demo",
+            "version": "2",
+            "contractVersion": "1"
+          }
+        }
+      ]
+    }
+  ],
+  "constraints": [
+    {
+      "id": "demo:pair",
+      "mandatory": true,
+      "rule": {
+        "id": "demo:pairing",
+        "version": "1",
+        "operator": {
+          "id": "foundation:endpoint-member-groups",
+          "version": "1"
+        }
+      },
+      "roles": [
+        {
+          "id": "foundation:source",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "demo:field",
+              "pack": {
+                "id": "demo",
+                "version": "2",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 1,
+            "max": 1
+          },
+          "ordered": true,
+          "distinct": true
+        },
+        {
+          "id": "foundation:target",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "demo:field",
+              "pack": {
+                "id": "demo",
+                "version": "2",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 1,
+            "max": 1
+          },
+          "ordered": true,
+          "distinct": true
+        }
+      ]
+    },
+    {
+      "id": "demo:check",
+      "mandatory": true,
+      "rule": {
+        "id": "demo:membership",
+        "version": "1",
+        "operator": {
+          "id": "foundation:member-reference-role",
+          "version": "1"
+        }
+      },
+      "roles": [],
+      "memberReference": {
+        "property": "demo:via",
+        "binding": {
+          "id": "demo:pair",
+          "pack": {
+            "id": "demo",
+            "version": "2",
+            "contractVersion": "1"
+          }
+        },
+        "role": "foundation:source"
+      }
+    }
+  ]
+}

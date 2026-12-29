@@ -166,6 +166,13 @@ each `foundation:target` member to the target. Both lists must be ordered
 and equally long. See the [pack and registration example](../../docs/consumer/api.md#ordered-relationship-member-groups).
 Use a new pack version for this rule. The 0.1.0 reader reports it as unsupported.
 
+The unreleased `foundation:member-reference-role` version `1` can also
+require a member's relationship reference to point back to that member in
+a specified binding and role. Declare `memberReference` in the pack, bind
+the constraint to each applicable member and register its rule. See the
+[example and diagnostics](../../docs/consumer/api.md#member-references-to-relationship-roles).
+Readers through 0.1.2 cannot enforce this rule.
+
 Contract 1.2 supports typed external reference properties. The host
 supplies trusted observations and freshness policy for each assessment. Offline
 reopen preserves the reference and reports partial coverage. See the

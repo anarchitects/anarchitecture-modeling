@@ -27,7 +27,10 @@ record!(MemberRole, {
     ordered: "ordered", distinct: "distinct",
 });
 record!(RuleReference, { id: "id", version: "version", operator: "operator" });
-record!(ConstraintDefinition, { id: "id", mandatory: "mandatory", roles: "roles", rule: "rule" });
+record!(MemberReferenceRole, { property: "property", binding: "binding", role: "role" });
+record!(ConstraintDefinition, {
+    id: "id", mandatory: "mandatory", roles: "roles", rule: "rule",
+}, optional { member_reference: "memberReference" });
 record!(TypeDefinition, { id: "id", properties: "properties", constraints: "constraints" }, flatten shape);
 record!(PackDefinition, {
     display_name: "displayName",

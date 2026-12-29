@@ -135,7 +135,7 @@
         "lib/change-rules.d.ts": "a19e1992adb1397804c160af30d64c03175de3b3ad199a54949a09b0a45ae34a",
         "lib/codec-json.d.ts": "5caecbb0068521b607088ae6bbebd3113950ffcbdbfcfe11041f67de0ce40ae1",
         "lib/composition.d.ts": "1849832f90fddf531954e97b198bd27111b15da3fecbea3bf27229021aad6397",
-        "lib/contracts.d.ts": "851688c6ef48f0da17496a4a6d3e66833ad3ebd48beb99529d2d577b4a3a4c90",
+        "lib/contracts.d.ts": "982a76414c1593863b3e95a465e4b4d34492618d383964892b34f60f057b1450",
         "lib/default-plans.d.ts": "bc950b46206205c62f410abfb57530e540fea4541bd75b68e8b03cac2df3eefc",
         "lib/definition-checks.d.ts": "dca8eaeae0b20e11e7e3cac782b7b23791e4d9a93673267bef7bdf5cfa3b15ac",
         "lib/document-assessment.d.ts": "f26704c88a1ee400af90da64553cd842abd2b7f58099d356756c31a6bbb92f93",

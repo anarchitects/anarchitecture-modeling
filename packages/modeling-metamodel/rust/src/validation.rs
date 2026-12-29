@@ -149,18 +149,6 @@ fn entity_type<'a>(
         _ => None,
     }
 }
-fn constraint<'a>(
-    composition: &'a ComposedProfile,
-    r: &ConstraintReference,
-) -> Option<&'a ConstraintDefinition> {
-    composition
-        .packs
-        .iter()
-        .find(|p| p.pin == r.pack)?
-        .constraints
-        .iter()
-        .find(|c| c.id == r.id)
-}
 enum Entity<'a> {
     Element(&'a ModelElement),
     Member(&'a ModelMember),
@@ -174,6 +162,7 @@ struct EffectiveDefinition<'a> {
 struct Validator<'a> {
     evidence: crate::external::EvidenceLookup<'a>,
     model: &'a ModelDocument,
+    bindings: &'a [ConstraintBinding],
     composition: &'a ComposedProfile,
     diagnostics: Vec<ValidationDiagnostic>,
     external_references: Vec<ExternalReferenceResult>,
@@ -216,7 +205,6 @@ impl Validator<'_> {
         definitions: &[EffectiveDefinition],
         entity: Entity,
         mut location: ModelLocation,
-        bindings: &[ConstraintBinding],
     ) {
         let model_id = self.model.id.clone();
         let (kind, id, properties, subject) = match entity {
@@ -298,9 +286,10 @@ impl Validator<'_> {
             _ => {}
         }
         for r in &entry.ty.constraints {
-            if let Some(d) = constraint(self.composition, r)
+            if let Some(d) = r.resolve(&self.composition.packs)
                 && d.mandatory
-                && !bindings
+                && !self
+                    .bindings
                     .iter()
                     .any(|b| b.subject == subject && b.instance.definition == *r)
             {
@@ -353,6 +342,7 @@ pub(crate) fn validate_composed<'a, T>(
     let mut validator = Validator {
         evidence: crate::external::EvidenceLookup::new(evidence),
         model,
+        bindings: input.constraints,
         composition,
         external_references: vec![],
         diagnostics: structural
@@ -361,7 +351,7 @@ pub(crate) fn validate_composed<'a, T>(
             .map(|d| ValidationDiagnostic::structural(d, None))
             .collect(),
     };
-    validator.check_binding_structure(input.constraints, &root);
+    validator.check_binding_structure(&root);
     let structure = if validator.diagnostics.is_empty() {
         StructureStatus::Valid
     } else {
@@ -448,7 +438,6 @@ pub(crate) fn validate_composed<'a, T>(
                 &definitions,
                 Entity::Element(e),
                 at!(&root, "model", "elements", i),
-                input.constraints,
             );
         }
         for (i, m) in model.members.iter().enumerate() {
@@ -456,7 +445,6 @@ pub(crate) fn validate_composed<'a, T>(
                 &definitions,
                 Entity::Member(m),
                 at!(&root, "model", "members", i),
-                input.constraints,
             );
         }
         for (i, r) in model.relationships.iter().enumerate() {
@@ -464,7 +452,6 @@ pub(crate) fn validate_composed<'a, T>(
                 &definitions,
                 Entity::Relationship(r),
                 at!(&root, "model", "relationships", i),
-                input.constraints,
             );
         }
         for (i, b) in input.constraints.iter().enumerate() {

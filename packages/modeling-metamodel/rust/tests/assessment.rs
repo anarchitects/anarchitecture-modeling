@@ -133,6 +133,7 @@ fn fixture() -> Fixture {
         conflicts: vec![],
         types,
         constraints: vec![ConstraintDefinition {
+            member_reference: None,
             id: constraint.id.clone(),
             mandatory: true,
             roles: vec![role],
