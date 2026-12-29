@@ -4,7 +4,7 @@
   "license": "Apache-2.0",
   "private": true,
   "devDependencies": {
-    "@anarchitects/nx-rust": "0.0.4",
+    "@anarchitects/nx-rust": "0.0.5",
     "@eslint/js": "10.0.1",
     "@nx/devkit": "24.1.1",
     "@nx/eslint": "24.1.1",
