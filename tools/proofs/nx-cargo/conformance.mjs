@@ -21,7 +21,7 @@ const dependencies = {
   nx: version,
   '@nx/js': version,
   '@nx/conformance': version,
-  ...(inferred && { '@nx/devkit': version, '@anarchitects/nx-rust': '0.0.4' }),
+  ...(inferred && { '@nx/devkit': version, '@anarchitects/nx-rust': '0.0.5' }),
 };
 for (const [name, expected] of Object.entries(dependencies)) {
   assert.equal(
@@ -81,7 +81,15 @@ const config = {
 write('nx.json', config);
 function enableInference() {
   if (inferred)
-    write('nx.json', { ...config, plugins: ['@anarchitects/nx-rust'] });
+    write('nx.json', {
+      ...config,
+      plugins: [
+        {
+          plugin: '@anarchitects/nx-rust',
+          options: { isolateDiscovery: true },
+        },
+      ],
+    });
 }
 write('Cargo.toml', '[workspace]\nresolver = "3"\nmembers = ["core","meta"]\n');
 for (const name of ['core', 'meta']) {

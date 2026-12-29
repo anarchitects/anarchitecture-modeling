@@ -292,6 +292,7 @@
       "include": ["Cargo.toml", "packages/**/Cargo.toml"],
       "options": {
         "workspaceManifests": ["Cargo.toml"],
+        "isolateDiscovery": true,
         "targetNames": { "build": false, "buildRelease": false, "test": false }
       }
     },

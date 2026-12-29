@@ -149,6 +149,73 @@ console.log(
   'Cargo/Nx projects and edges, seven native/consumer task prerequisites and fresh-state targets passed',
 );
 
+if (graph.nodes[core].data.metadata?.nxRust) {
+  // Plugins #792. Start each discovery cold and avoid Cargo's flag precedence
+  // masking one bad setting with another.
+  const overrides = {
+    RUSTFLAGS: '--invalid-proof-flag',
+    CARGO_ENCODED_RUSTFLAGS: '--cfg\x1fproof\x1f--invalid-proof-flag',
+    RUSTC_WRAPPER: join(scratch, 'missing-wrapper'),
+    RUSTC_WORKSPACE_WRAPPER: join(scratch, 'missing-workspace-wrapper'),
+  };
+  for (const [key, value] of Object.entries(overrides)) {
+    const file = join(evidence, key + '.json');
+    const extra = {
+      [key]: value,
+      NX_WORKSPACE_DATA_DIRECTORY: join(scratch, 'nx-' + key),
+    };
+    // Nx can serialize a partial graph even when a plugin fails.
+    const names = run('yarn', ['nx', 'show', 'projects', '--json'], extra);
+    assert.deepEqual(
+      JSON.parse(names).sort(),
+      Object.keys(graph.nodes).sort(),
+      key,
+    );
+    run('yarn', ['nx', 'graph', '--file=' + file], extra);
+    const actual = JSON.parse(readFileSync(file)).graph;
+    assert.deepEqual(actual.nodes, graph.nodes, key);
+    assert.deepEqual(actual.dependencies, graph.dependencies, key);
+    console.log(key, 'preserved the project graph');
+  }
+
+  // Both the explicit Node producer and inferred checks inherit build settings.
+  // Observe the flags at rustc itself, not just in a producer receipt.
+  const wrapper = join(scratch, 'rustc-wrapper');
+  const trace = join(evidence, 'compiler.log');
+  writeFileSync(
+    wrapper,
+    '#!/bin/sh\nprintf "%s\\n" "$*" >> "$PROOF_TRACE"\nexec "$@"\n',
+    { mode: 0o755 },
+  );
+  save(
+    'node-build.log',
+    run('yarn', ['nx', 'run', 'modeling-core-node:node-build'], {
+      RUSTFLAGS: '--cfg=nx_discovery_probe',
+      RUSTC_WORKSPACE_WRAPPER: wrapper,
+      PROOF_TRACE: trace,
+    }),
+  );
+  assert.match(
+    readFileSync(trace, 'utf8'),
+    /--crate-name modeling_core_node .*--cfg=nx_discovery_probe/,
+  );
+  save(
+    'cargo-check.log',
+    run('yarn', ['nx', 'run', core + ':cargo-check'], {
+      CARGO_ENCODED_RUSTFLAGS: '--cfg\x1fnx_encoded_probe',
+      RUSTC_WRAPPER: wrapper,
+      PROOF_TRACE: trace,
+    }),
+  );
+  assert.match(
+    readFileSync(trace, 'utf8'),
+    /--crate-name anarchitects_modeling_core .*--cfg nx_encoded_probe/,
+  );
+  console.log(
+    'Node build and Cargo check passed caller flags to compiler wrappers.',
+  );
+}
+
 const coreRoot = graph.nodes[core].data.root;
 const metaRoot = graph.nodes[meta].data.root;
 const coreFile = coreRoot + '/src/lib.rs';
@@ -332,30 +399,9 @@ writeFileSync(
 const isolated = {
   CARGO_BUILD_TARGET: 'nonexistent-target-for-isolation',
   CARGO_TARGET_DIR: join(scratch, 'unexpected-target'),
-  // Metadata accepts this option, but using it to link the probe would fail.
-  RUSTFLAGS: '-Clinker=nonexistent-nx-proof-linker',
+  RUSTFLAGS: '--invalid-proof-flag',
   CARGO_PROFILE_DEV_OPT_LEVEL: 'invalid',
 };
-// Plugins #792. Separate discovery from task execution so an invalid flag
-// cannot prevent the actual build isolation check below from running.
-const invalid = { ...isolated, RUSTFLAGS: '--invalid-proof-flag' };
-if (graph.nodes[core].data.metadata?.nxRust) {
-  assert.throws(
-    () => run('yarn', ['nx', 'show', 'projects', '--json'], invalid, 'pipe'),
-    (error) => {
-      const output = error.stdout + '\n' + error.stderr;
-      save('discovery-failure.log', output);
-      return (
-        error.status === 1 &&
-        /cargo metadata failed[\s\S]*invalid-proof-flag/.test(output)
-      );
-    },
-    'Reassess the discovery limitation in Plugins #792',
-  );
-  console.log('Plugins #792 reproduced: invalid RUSTFLAGS block discovery.');
-} else {
-  run('yarn', ['nx', 'show', 'projects', '--json'], invalid);
-}
 statuses(profile('changed-probe', singleBuild, isolated), [builds[1]]);
 const executable = metaRoot + '/dist/native/dev/binding_probe';
 assert.equal(run(join(cwd, executable), []), 'changed-probe');

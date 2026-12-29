@@ -1,6 +1,6 @@
 # Cargo workspace and Nx task ownership
 
-The root Cargo workspace contains the two semantic libraries and four private Node and WASM adapters. The semantic libraries are the default members. All six product crates resolve against the root `Cargo.lock`. The conformance application under `tools/conformance/rust/` has a separate workspace and lock. Each crate has an explicit Nx identity. The pinned `@anarchitects/nx-rust@0.0.4` plugin discovers only the product workspace. [ADR 0006](../adr/0006-capability-first-project-layout.md)
+The root Cargo workspace contains the two semantic libraries and four private Node and WASM adapters. The semantic libraries are the default members. All six product crates resolve against the root `Cargo.lock`. The conformance application under `tools/conformance/rust/` has a separate workspace and lock. Each crate has an explicit Nx identity. The pinned `@anarchitects/nx-rust@0.0.5` plugin discovers only the product workspace. [ADR 0006](../adr/0006-capability-first-project-layout.md)
 
 | Nx project                            | Dependency and evidence                                                                                                                                                                                                                                                                                  |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -48,7 +48,7 @@ NX_NO_CLOUD=true yarn nx run modeling-metamodel:package-check --skip-nx-cache
 
 Cargo recompiles path dependencies in each task's own build directory. Nx ordering expresses producer and consumer relationships. The only configured target triple is the compiler's native host. The helper supplies it explicitly and keeps Cargo scratch state under `tmp/cargo/<crate>/<host>/<profile>/<action>/<task-hash>/`. Nx restores only the declared final build outputs. Dev and release have separate destinations. Direct Cargo commands use Cargo's own target directory.
 
-The [Nx inputs](../../nx.json) cover the project and its dependencies, the workspace and crate manifests, lockfile, toolchain pin, tracked Cargo configuration, task helper and Nx configuration. The [helper](../../tools/cargo/native.sh) fingerprints the checkout path, selected compiler and Cargo versions, host, sysroot, compiler driver and linker. On macOS it includes the active SDK path and version. The checkout path matters because debug information can contain it. Each invocation uses a fresh Cargo home and a controlled environment with an explicit compiler path and toolchain. Caller flags, profile overrides, wrappers, registry configuration and target-directory overrides are excluded from the Nx lane. Direct Cargo remains available for experiments outside these settings.
+The [Nx inputs](../../nx.json) cover the project and its dependencies, the workspace and crate manifests, lockfile, toolchain pin, tracked Cargo configuration, task helper and Nx configuration. The [helper](../../tools/cargo/native.sh) fingerprints the checkout path, selected compiler and Cargo versions, host, sysroot, compiler driver and linker. On macOS it includes the active SDK path and version. The checkout path matters because debug information can contain it. Each invocation uses a fresh Cargo home and a controlled environment with an explicit compiler path and toolchain. Caller flags, profile overrides, wrappers, registry configuration and target-directory overrides are excluded from these cacheable native tasks. Direct Cargo remains available for experiments outside these settings.
 
 ### Why builds and tests stay explicit
 
@@ -56,20 +56,20 @@ The plugin’s ordinary builds discard their scratch outputs and its tests run f
 
 Private Node and WASM producers keep their host options, output directories, loaders and receipts. They run fresh, as do the reference probe and package checks. Keep these owners until an alternative reproduces their artifacts and independent consumer checks. Metamodel's `cargo-package-candidates` and `cargo-consumer-proof` exercise staged archives and isolated consumers. Cargo and npm retain independent release selection. Reassess release automation separately against [Plugins #696](https://github.com/anarchitects/anarchitecture-plugins/issues/696).
 
+[Plugins #790](https://github.com/anarchitects/anarchitecture-plugins/issues/790) gives the plugin's macOS Node-API producer a stable `@rpath/<addon>` install name. Our [Node producer](../../bindings/node/build.mjs) still owns platform-specific filenames, musl flags, loader and glue copies, and build receipts. Switching producers would require preserving that contract. [Plugins #791](https://github.com/anarchitects/anarchitecture-plugins/issues/791) supports a shared binding member. Modeling keeps separate semantic, Node-API and WASM members.
+
 ### Troubleshoot discovery
 
-If frozen metadata fails, check `cargo metadata --frozen --format-version 1 --all-features` first. The plugin inherits compiler flags and wrappers during discovery, before the native helper can isolate its environment. With incompatible shell overrides, run Nx from a clean shell or clear the specific overrides for that invocation. For example, on macOS and Linux:
+The product registration in [nx.json](../../nx.json) enables `isolateDiscovery: true` ([Plugins #792](https://github.com/anarchitects/anarchitecture-plugins/issues/792)). Only `cargo locate-project` and `cargo metadata` omit `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, `RUSTC_WRAPPER` and `RUSTC_WORKSPACE_WRAPPER`. Run Nx directly with your normal shell settings.
 
-```sh
-env -u RUSTFLAGS -u CARGO_ENCODED_RUSTFLAGS -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER \
-  NX_DAEMON=false yarn nx run node-binding-reference:binding-check
-```
+- If `yarn nx show projects --json` fails, check the pinned toolchain, Cargo configuration, manifests, lockfile and prepared registry. Discovery stays frozen and offline. Direct `cargo metadata --frozen --format-version 1 --all-features` inherits shell overrides and can therefore behave differently.
+- If discovery succeeds but a quality check or binding build fails, check the flags and wrapper paths for that task. Those commands still inherit intentional settings. The cacheable semantic builds and tests use the separate controlled environment in `native.sh`.
 
-This changes the environment of the entire command. Use it for the isolated native tasks. Keep intentional caller settings for custom binding builds. [Plugins #792](https://github.com/anarchitects/anarchitecture-plugins/issues/792) tracks separate discovery settings.
+See the [discovery regression checks](nx-cargo-verification.md#discovery-isolation) for reproduction and results.
 
 ## Rehearse migration and rollback
 
-The [verified configuration](nx-cargo-verification.md#migration-and-rollback) uses `@anarchitects/nx-rust@0.0.4`, Nx and Devkit 24.1.1, Yarn 4.18.1, Node 24.24.0 and Rust/Cargo 1.100.1. Use a full clone with release tags, a consistent compiler and SDK, and the prepared Cargo registry. Run from the repository root.
+The historical [#301 rehearsal](nx-cargo-verification.md#migration-and-rollback) pins `@anarchitects/nx-rust@0.0.4`, Nx and Devkit 24.1.1, Yarn 4.18.1, Node 24.24.0 and Rust/Cargo 1.100.1. Use a full clone with release tags, a consistent compiler and SDK, and the prepared Cargo registry. Run from the repository root.
 
 ```sh
 cargo fetch --locked
