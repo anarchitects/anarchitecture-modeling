@@ -9,14 +9,8 @@
     "lifecycle:unreleased"
   ],
   "targets": {
-    "cargo-build": {
-      "command": "sh tools/cargo/native.sh build modeling-core dev"
-    },
     "cargo-test": {
-      "command": "sh tools/cargo/native.sh test modeling-core test"
-    },
-    "cargo-build-release": {
-      "command": "sh tools/cargo/native.sh build modeling-core release"
+      "command": "sh tools/cargo/native.sh test modeling-core"
     }
   }
 }

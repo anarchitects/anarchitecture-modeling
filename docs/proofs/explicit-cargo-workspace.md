@@ -1,6 +1,6 @@
 # Cargo workspace and Nx task ownership
 
-The root Cargo workspace contains the two semantic libraries and four private Node and WASM adapters. The semantic libraries are the default members. All six product crates resolve against the root `Cargo.lock`. The conformance application under `tools/conformance/rust/` has a separate workspace and lock. Each crate has an explicit Nx identity. The pinned `@anarchitects/nx-rust@0.0.5` plugin discovers only the product workspace. [ADR 0006](../adr/0006-capability-first-project-layout.md)
+The root Cargo workspace contains the two semantic libraries and four private Node and WASM adapters. The semantic libraries are the default members. All six product crates resolve against the root `Cargo.lock`. The conformance application under `tools/conformance/rust/` has a separate workspace and lock. Each crate has an explicit Nx identity. The pinned `@anarchitects/nx-rust@0.0.6` plugin discovers only the product workspace. [ADR 0006](../adr/0006-capability-first-project-layout.md)
 
 | Nx project                            | Dependency and evidence                                                                                                                                                                                                                                                                                  |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -24,7 +24,7 @@ cargo test --frozen
 
 The shared lock retains the exact napi-rs and wasm-bindgen pins. Eight transitive crates had different versions in the Node and WASM locks. The shared resolution uses the existing WASM versions for those crates, including `serde_json 1.0.157`. All 49 registry package versions and checksums appeared in at least one previous product lock. The conformance harness keeps its own versions.
 
-The native tasks use an isolated Cargo home with access to the prepared registry index. The independent consumer proof starts with empty Cargo homes and installs only from staged semantic archives. [Native consumer procedure](native-crate-candidates.md)
+The explicit Nx tests use an isolated Cargo home with access to the prepared registry index. The independent consumer proof starts with empty Cargo homes and installs only from staged semantic archives. [Native consumer procedure](native-crate-candidates.md)
 
 ## Nx tasks and artifacts
 
@@ -35,7 +35,9 @@ yarn nx show projects --json
 yarn nx graph --file=tmp/cargo-graph.json
 node tools/ci/check-project-graph.mjs tmp/cargo-graph.json
 yarn nx run-many -t cargo-check cargo-lint cargo-format
-NX_NO_CLOUD=true yarn nx run-many -t cargo-build cargo-build-release cargo-test binding-check --exclude='method-pack-*' --skip-nx-cache
+# The verified localCache profile requires macOS ARM64 and local execution.
+NX_NO_CLOUD=true NX_DISABLE_REMOTE_CACHE=true NX_DAEMON=false \
+  yarn nx run-many -t cargo-build cargo-build-release cargo-test binding-check --exclude='method-pack-*'
 NX_NO_CLOUD=true yarn nx run modeling-metamodel:package-check --skip-nx-cache
 ```
 
@@ -46,13 +48,17 @@ NX_NO_CLOUD=true yarn nx run modeling-metamodel:package-check --skip-nx-cache
 | `cargo-test`          | Dependency dev builds first                        | Cargo executes the tests in its test profile. Nx caches the successful task result. There are no restorable test files. |
 | `binding-check`       | Requires `modeling-metamodel-rust:cargo-build`     | Runs the native executable and checks the npm package identity on every invocation.                                     |
 
-Cargo recompiles path dependencies in each task's own build directory. Nx ordering expresses producer and consumer relationships. The only configured target triple is the compiler's native host. The helper supplies it explicitly and keeps Cargo scratch state under `tmp/cargo/<crate>/<host>/<profile>/<action>/<task-hash>/`. Nx restores only the declared final build outputs. Dev and release have separate destinations. Direct Cargo commands use Cargo's own target directory.
+### Native build and test ownership
 
-The [Nx inputs](../../nx.json) cover the project and its dependencies, the workspace and crate manifests, lockfile, toolchain pin, tracked Cargo configuration, task helper and Nx configuration. The [helper](../../tools/cargo/native.sh) fingerprints the checkout path, selected compiler and Cargo versions, host, sysroot, compiler driver and linker. On macOS it includes the active SDK path and version. The checkout path matters because debug information can contain it. Each invocation uses a fresh Cargo home and a controlled environment with an explicit compiler path and toolchain. Caller flags, profile overrides, wrappers, registry configuration and target-directory overrides are excluded from these cacheable native tasks. Direct Cargo remains available for experiments outside these settings.
+The [nx-rust registration](../../nx.json) enables `stageBuilds.dev` and `stageBuilds.release` only for the two semantic members. Modeling selects the artifacts and directories. The plugin resolves the host and infers the same-profile dependency on core. Depend on the public `cargo-build` or `cargo-build-release` task. For each profile the plugin runs three steps.
 
-### Why builds and tests stay explicit
+1. The fresh `-check` task fingerprints the frozen Cargo dependency closure, sources, manifests, workspace configuration, toolchain, SDK, linker and selection.
+2. Only `-compile` can restore compilation from the local Nx cache.
+3. The public task verifies the current inputs and file digests, then stages the complete set. Reserve the sibling `-inputs` and `-compiled` directories for the plugin. The uncached Node consumer runs the staged dev executable.
 
-The plugin’s ordinary builds discard their scratch outputs and its tests run fresh. In [nx.json](../../nx.json), `targetNames` disables `build`, `buildRelease` and `test` for all six crates. The three cache defaults apply only to the semantic pair. Revisit [Plugins #741](https://github.com/anarchitects/anarchitecture-plugins/issues/741#issuecomment-8166430265) when a published runner can isolate build state, fingerprint the SDK, cache native tests and restore both profiles including `binding_probe`. Repeat the parallel and restoration checks before removing the helper.
+The [verified local cache](nx-cargo-verification.md#native-build-staging) requires a trusted local macOS ARM64 checkout, a prepared Cargo registry and the three environment settings in the command above. Unrelated bindings may use registry dependencies. Keep user and ancestor Cargo configuration out of this build. The plugin rejects uncontrolled flags, compiler wrappers, target and profile overrides before lookup. For other hosts use [direct Cargo](#direct-native-build-and-test). Fresh staging without `localCache` is available for local experiments, but would change the checked graph and restoration guarantees.
+
+The plugin's inferred tests run fresh. The two explicit `cargo-test` targets retain cached results without file outputs. Their [test helper](../../tools/cargo/native.sh) verifies the repository toolchain pin, fingerprints the checkout, compiler, host, SDK and linker, and runs frozen tests with isolated Cargo state and a task-specific scratch directory. The metamodel test still waits for the public core dev build.
 
 Private Node and WASM producers keep their host options, output directories, loaders and receipts. They run fresh, as do the reference probe and package checks. Keep these owners until an alternative reproduces their artifacts and independent consumer checks. Metamodel's `cargo-package-candidates` and `cargo-consumer-proof` exercise staged archives and isolated consumers. Cargo and npm retain independent release selection. Reassess release automation separately against [Plugins #696](https://github.com/anarchitects/anarchitecture-plugins/issues/696).
 
@@ -63,11 +69,13 @@ Private Node and WASM producers keep their host options, output directories, loa
 The product registration in [nx.json](../../nx.json) enables `isolateDiscovery: true` ([Plugins #792](https://github.com/anarchitects/anarchitecture-plugins/issues/792)). Only `cargo locate-project` and `cargo metadata` omit `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, `RUSTC_WRAPPER` and `RUSTC_WORKSPACE_WRAPPER`. Run Nx directly with your normal shell settings.
 
 - If `yarn nx show projects --json` fails, check the pinned toolchain, Cargo configuration, manifests, lockfile and prepared registry. Discovery stays frozen and offline. Direct `cargo metadata --frozen --format-version 1 --all-features` inherits shell overrides and can therefore behave differently.
-- If discovery succeeds but a quality check or binding build fails, check the flags and wrapper paths for that task. Those commands still inherit intentional settings. The cacheable semantic builds and tests use the separate controlled environment in `native.sh`.
+- If discovery succeeds but a quality check or binding build fails, check the flags and wrapper paths for that task. Those commands still inherit intentional settings. For a cached native build, remove the rejected override from the build environment. The explicit test helper isolates its own compiler settings.
 
 See the [discovery regression checks](nx-cargo-verification.md#discovery-isolation) for reproduction and results.
 
 ## Rehearse migration and rollback
+
+For the 0.0.6 migration, use the [native staging rollback procedure](nx-cargo-verification.md#native-build-staging). The commands below reproduce the original adoption only.
 
 The historical [#301 rehearsal](nx-cargo-verification.md#migration-and-rollback) pins `@anarchitects/nx-rust@0.0.4`, Nx and Devkit 24.1.1, Yarn 4.18.1, Node 24.24.0 and Rust/Cargo 1.100.1. Use a full clone with release tags, a consistent compiler and SDK, and the prepared Cargo registry. Run from the repository root.
 
@@ -92,7 +100,7 @@ For pinned affected comparisons, cache restoration, concurrent builds, boundary-
 
 ## Requirements handed to Plugins on 12 December 2026
 
-Plugins can use Modeling revision `6d3294166e3fefaed08419f66da5c2b2f1c94aab` as a consumer fixture. The root virtual workspace has two members under `crates/`. Today both Nx projects declare the same three target names and six commands in total. The metamodel project also repeats its Cargo path dependency as an Nx edge. Inference could supply the member roots, the local dependency and the standard targets where their behavior matches. Modeling owns the Rust-prefixed project identities, lifecycle and boundary tags, cross-language binding edge, and staged artifact contract. [Core project](../../packages/modeling-core/rust/project.json) · [Metamodel project](../../packages/modeling-metamodel/rust/project.json) · [Binding project](../../fixtures/node-binding-reference/project.json) · [Dated handoff on Plugins #695](https://github.com/anarchitects/anarchitecture-plugins/issues/695#issuecomment-7660597475)
+Plugins can use Modeling revision `6d3294166e3fefaed08419f66da5c2b2f1c94aab` as a consumer fixture. The root virtual workspace has two members under `crates/`. At that revision both Nx projects declare the same three target names and six commands in total. The metamodel project also repeats its Cargo path dependency as an Nx edge. Inference could supply the member roots, the local dependency and the standard targets where their behavior matches. Modeling owns the Rust-prefixed project identities, lifecycle and boundary tags, cross-language binding edge, and staged artifact contract. [Core project](../../packages/modeling-core/rust/project.json) · [Metamodel project](../../packages/modeling-metamodel/rust/project.json) · [Binding project](../../fixtures/node-binding-reference/project.json) · [Dated handoff on Plugins #695](https://github.com/anarchitects/anarchitecture-plugins/issues/695#issuecomment-7660597475)
 
 | Candidate check                                                    | Expected result and source                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -104,9 +112,10 @@ To compare that collision on the explicit checkout and a candidate checkout with
 
 ```sh
 yarn nx show project rust-modeling-metamodel --json
-NX_NO_CLOUD=true yarn nx run node-binding-reference:binding-check --skip-nx-cache
+NX_NO_CLOUD=true NX_DISABLE_REMOTE_CACHE=true NX_DAEMON=false \
+  yarn nx run node-binding-reference:binding-check --skip-nx-cache
 ```
 
-The resolved `cargo-build` command should be `sh tools/cargo/native.sh build modeling-metamodel dev`. Running the binding check should build core and metamodel in that order, stage `crates/modeling-metamodel/dist/native/dev/binding_probe`, and print `Native process and npm metadata both identify modeling-metamodel`. This is the observed explicit behavior and the proposed pass condition for the plugin collision.
+On the historical explicit checkout, the resolved `cargo-build` command should be `sh tools/cargo/native.sh build modeling-metamodel dev`. Running the binding check should build core and metamodel in that order, stage `crates/modeling-metamodel/dist/native/dev/binding_probe`, and print `Native process and npm metadata both identify modeling-metamodel`. This is the observed explicit behavior and the proposed pass condition for the plugin collision.
 
 The measured lane uses Nx 24.1.1, Yarn 4.18.1, Node 24.24.0 and Homebrew Rust/Cargo 1.100.1 on `aarch64-apple-darwin`, with Cargo edition 2024 and resolver 3. The #110 proofs cover local affected selection, restoration, parallel native profiles and graph-backed boundary checks. Plugins #695 also asks about check/lint/format targets and conditional Cargo edges. Those cases and any broader platform, feature or distributed-cache claims need candidate evidence. Plugins owns design and maintenance. Modeling #103 compares a separately released candidate with this explicit fallback before any adoption. [Toolchain pin](../../rust-toolchain.toml) · [Workspace versions](../../package.json) · [Verification results and limits](nx-cargo-verification.md) · [Adoption criteria](https://github.com/anarchitects/anarchitecture-modeling/issues/103)

@@ -95,7 +95,7 @@
       "{workspaceRoot}/Cargo.lock",
       "{workspaceRoot}/rust-toolchain.toml",
       "{workspaceRoot}/.cargo/config.toml",
-      "{workspaceRoot}/tools/cargo/**/*",
+      "{workspaceRoot}/tools/cargo/native.sh",
       "{workspaceRoot}/nx.json"
     ],
     "default": [
@@ -154,36 +154,6 @@
           { "projects": ["modeling-metamodel-wasm"], "target": "wasm-build" }
         ],
         "outputs": []
-      }
-    ],
-    "cargo-build": [
-      {
-        "filter": {
-          "projects": ["modeling-core-rust", "modeling-metamodel-rust"]
-        },
-        "cache": true,
-        "dependsOn": ["^cargo-build"],
-        "inputs": [
-          "cargoSources",
-          "^cargoSources",
-          { "runtime": "sh tools/cargo/native.sh fingerprint" }
-        ],
-        "outputs": ["{projectRoot}/dist/native/dev"]
-      }
-    ],
-    "cargo-build-release": [
-      {
-        "filter": {
-          "projects": ["modeling-core-rust", "modeling-metamodel-rust"]
-        },
-        "cache": true,
-        "dependsOn": ["^cargo-build-release"],
-        "inputs": [
-          "cargoSources",
-          "^cargoSources",
-          { "runtime": "sh tools/cargo/native.sh fingerprint" }
-        ],
-        "outputs": ["{projectRoot}/dist/native/release"]
       }
     ],
     "cargo-test": [
@@ -293,7 +263,55 @@
       "options": {
         "workspaceManifests": ["Cargo.toml"],
         "isolateDiscovery": true,
-        "targetNames": { "build": false, "buildRelease": false, "test": false }
+        "targetNames": { "build": false, "buildRelease": false, "test": false },
+        "members": {
+          "packages/modeling-core/rust/Cargo.toml": {
+            "targetNames": {
+              "build": "cargo-build",
+              "buildRelease": "cargo-build-release"
+            },
+            "stageBuilds": {
+              "dev": {
+                "outputPath": "packages/modeling-core/rust/dist/native/dev",
+                "artifacts": [
+                  { "kind": "rlib", "name": "anarchitects_modeling_core" }
+                ],
+                "localCache": {}
+              },
+              "release": {
+                "outputPath": "packages/modeling-core/rust/dist/native/release",
+                "artifacts": [
+                  { "kind": "rlib", "name": "anarchitects_modeling_core" }
+                ],
+                "localCache": {}
+              }
+            }
+          },
+          "packages/modeling-metamodel/rust/Cargo.toml": {
+            "targetNames": {
+              "build": "cargo-build",
+              "buildRelease": "cargo-build-release"
+            },
+            "stageBuilds": {
+              "dev": {
+                "outputPath": "packages/modeling-metamodel/rust/dist/native/dev",
+                "artifacts": [
+                  { "kind": "rlib", "name": "anarchitects_modeling_metamodel" },
+                  { "kind": "example", "name": "binding_probe" }
+                ],
+                "localCache": {}
+              },
+              "release": {
+                "outputPath": "packages/modeling-metamodel/rust/dist/native/release",
+                "artifacts": [
+                  { "kind": "rlib", "name": "anarchitects_modeling_metamodel" },
+                  { "kind": "example", "name": "binding_probe" }
+                ],
+                "localCache": {}
+              }
+            }
+          }
+        }
       }
     },
     {

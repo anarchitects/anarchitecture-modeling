@@ -10,7 +10,7 @@ credential checks, hosted-probe scope and the measured decision to retain one ru
 Johan accepts the outcome. PWG's parallel Meta #56 review
 retains its registration/distribution scope.
 
-The [Cargo workspace](proofs/explicit-cargo-workspace.md) adds two semantic projects, four private adapters and a Node binding fixture. The Rust plugin reads Cargo edges and supplies quality checks. Modeling owns the staged artifacts and consumer tasks.
+The [Cargo workspace](proofs/explicit-cargo-workspace.md) adds two semantic projects, four private adapters and a Node binding fixture. The Rust plugin infers Cargo edges, quality checks and both native build profiles. Modeling selects the staged files and owns the cached tests, private binding producers and fresh consumer tasks.
 
 ## Package identities and boundaries
 

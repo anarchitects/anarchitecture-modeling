@@ -17,14 +17,8 @@
       "command": "python3 tools/cargo/stage-candidates.py",
       "cache": false
     },
-    "cargo-build": {
-      "command": "sh tools/cargo/native.sh build modeling-metamodel dev"
-    },
     "cargo-test": {
-      "command": "sh tools/cargo/native.sh test modeling-metamodel test"
-    },
-    "cargo-build-release": {
-      "command": "sh tools/cargo/native.sh build modeling-metamodel release"
+      "command": "sh tools/cargo/native.sh test modeling-metamodel"
     }
   }
 }
