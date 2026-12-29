@@ -7,7 +7,7 @@
       "name": "registry-consumer",
       "dependencies": {
         "@anarchitects/modeling-core": "0.1.1",
-        "@anarchitects/modeling-metamodel": "0.1.2",
+        "@anarchitects/modeling-metamodel": "0.2.0",
         "tslib": "2.9.1"
       },
       "devDependencies": {
@@ -27,9 +27,9 @@
       }
     },
     "node_modules/@anarchitects/modeling-metamodel": {
-      "version": "0.1.2",
-      "resolved": "https://registry.npmjs.org/@anarchitects/modeling-metamodel/-/modeling-metamodel-0.1.2.tgz",
-      "integrity": "sha512-JJY/SK4DJTPYoBQFylzq69te3a2dq6HOBLBzN+QJZpQ9RrPuTjYhs8GS1ysSCmMSWdGbtoTX36T9LZ/yjmmQHQ==",
+      "version": "0.2.0",
+      "resolved": "https://registry.npmjs.org/@anarchitects/modeling-metamodel/-/modeling-metamodel-0.2.0.tgz",
+      "integrity": "sha512-QnnarLn2dcA2qFIqFE9s3+qt2F5LsW3vo/qqa9T33LPsmTciM2gbIq45gND5MoLJuedEkJcHhEpGtiD4b/NhVQ==",
       "license": "Apache-2.0",
       "dependencies": {
         "@anarchitects/modeling-core": "0.1.1",

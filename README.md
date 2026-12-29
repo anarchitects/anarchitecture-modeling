@@ -1,9 +1,9 @@
 # Modeling Foundation
 
 Modeling Foundation supplies host-neutral model, validation, editing and checkpoint
-operations. Use the [npm packages](docs/consumer/README.md#installation-and-compatibility)
-at **0.1.1** or the [Rust crates](#native-rust) at **0.0.2**.
-Metamodel depends on core in each distribution.
+operations. Use [npm](docs/consumer/README.md#installation-and-compatibility)
+metamodel **0.2.0** with core **0.1.1** or [Rust](#native-rust) metamodel
+**0.1.0** with core **0.0.2**.
 
 The npm package names, root imports and TypeScript declarations are preserved.
 Node loads a prebuilt addon. Browsers load WASM and require `await init()` for
@@ -20,10 +20,15 @@ for the separate disclosure and release decisions.
 For a first Node.js example, [create and validate a model](packages/modeling-core/README.md)
 or [check a required property](packages/modeling-metamodel/README.md).
 
-Try the unreleased [Customer–Order ER pack](packages/method-pack/er/README.md)
-from a portable ZIP. The [Method Pack guide](packages/method-pack/README.md)
-explains the shared build and optional npm wrapper. The
-[runtime proof](docs/proofs/method-pack-runtime.md) covers native Rust, Node-API and WASM.
+Try the [Customer–Order ER pack](packages/method-pack/er/README.md) from the
+[portable ZIP](https://github.com/anarchitects/anarchitecture-modeling/releases/tag/method-pack-er%400.0.1)
+or [npm wrapper](https://www.npmjs.com/package/@anarchitects/method-pack-er/v/0.0.1).
+The [Method Pack guide](packages/method-pack/README.md) explains the shared build.
+Explore the [dimensional pack](packages/method-pack/dimensional/README.md)
+with one order-line model in [JSON](packages/method-pack/dimensional/examples/order-line.json)
+and [YAML](packages/method-pack/dimensional/examples/order-line.yaml).
+See the [ER runtime proof](docs/proofs/method-pack-runtime.md) and
+[dimensional validation results](docs/proofs/dimensional-pack-readiness.md).
 
 Start with the [consumer guide](docs/consumer/README.md),
 [public API reference](docs/consumer/api.md) and
@@ -32,31 +37,32 @@ Start with the [consumer guide](docs/consumer/README.md),
 and run against packed APIs. Install the verified public pair from npm:
 
 ```sh
-npm install --save-exact @anarchitects/modeling-core@0.1.1 @anarchitects/modeling-metamodel@0.1.1
+npm install --save-exact @anarchitects/modeling-core@0.1.1 @anarchitects/modeling-metamodel@0.2.0
 ```
 
-See the [release notes](docs/consumer/release-notes.md), [published artifact checks](docs/proofs/published-252/README.md)
-and [recovery instructions](docs/consumer/migration.md#upgrading-to-011). The earlier
+See the [release notes](docs/consumer/release-notes.md) and
+[upgrade and recovery instructions](docs/consumer/migration.md#upgrading-to-metamodel-020). The earlier
 [binding candidates](docs/consumer/binding-candidates.md) used different
 archives. Archimatrix remains pinned to `0.0.3`.
 
 ### Native Rust
 
 Use the published guides to [create a model](https://crates.io/crates/anarchitects-modeling-core/0.0.2)
-or [diagnose a missing pack](https://crates.io/crates/anarchitects-modeling-metamodel/0.0.2).
+or [diagnose a missing pack](https://crates.io/crates/anarchitects-modeling-metamodel/0.1.0).
 In a Rust 2024 application, add the following to `Cargo.toml`. A core-only
 application can omit metamodel. Metamodel requires branded core at exactly 0.0.2.
 
 ```toml
 [dependencies]
 anarchitects-modeling-core = "=0.0.2"
-anarchitects-modeling-metamodel = "=0.0.2"
+anarchitects-modeling-metamodel = "=0.1.0"
 ```
 
 Import [anarchitects_modeling_core](https://docs.rs/anarchitects-modeling-core/0.0.2/anarchitects_modeling_core/)
-and [anarchitects_modeling_metamodel](https://docs.rs/anarchitects-modeling-metamodel/0.0.2/anarchitects_modeling_metamodel/).
+and [anarchitects_modeling_metamodel](https://docs.rs/anarchitects-modeling-metamodel/0.1.0/anarchitects_modeling_metamodel/).
 Keep the application lockfile and use `cargo build --locked` on reinstalls.
-Both examples passed with Rust and Cargo 1.100.1 on Apple Silicon macOS 27.2.1.
+When upgrading, update existing `ConstraintDefinition` literals and exhaustive
+matches as described in the [Rust release notes](packages/modeling-metamodel/rust/CHANGELOG.anarchitects.md).
 No JavaScript tooling is required.
 
 **Already using `modeling-core` or `modeling-metamodel`?** The original

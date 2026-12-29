@@ -19,6 +19,23 @@ import {
 import config from '../publishing/config.json' with { type: 'json' };
 import { fixtureInputs } from '../conformance/typescript.mjs';
 
+test('workspace Method Packs share a canonical JSON definition and policy', () => {
+  const { release } = JSON.parse(readFileSync('nx.json'));
+  for (const project of release.projects.filter((name) =>
+    name.startsWith('method-pack-'),
+  )) {
+    const root = join(
+      'packages/method-pack',
+      project.slice('method-pack-'.length),
+    );
+    const { id, version, contractVersion } = JSON.parse(
+      readFileSync(join(root, 'pack.json')),
+    );
+    const policy = JSON.parse(readFileSync(join(root, 'tests/consumer.json')));
+    assert.deepEqual(policy.pack, { id, version, contractVersion }, project);
+  }
+});
+
 test('a second method builds reproducibly and stages npm from the ZIP alone', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'method-pack-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -214,6 +231,16 @@ test('one YAML source produces the same portable definition as JSON', (t) => {
   assert.throws(build, /exactly one/);
   save('pack.json', JSON.stringify(pack, null, 2) + '\n');
   const expected = readFileSync(build());
+  save('examples/sample.yaml', stringify(snapshot));
+  assert.deepEqual(readFileSync(build()), expected);
+  save('examples/sample.yaml', stringify({ ...snapshot, views: ['drift'] }));
+  assert.throws(build, /sample.yaml differs from sample.json/);
+  save('examples/sample.yaml', 'model: &anchor {}');
+  assert.throws(build, /Invalid Method Pack YAML/);
+  rmSync(join(root, 'examples/sample.yaml'));
+  save('examples/orphan.yml', stringify(snapshot));
+  assert.throws(build, /requires a matching JSON example/);
+  rmSync(join(root, 'examples/orphan.yml'));
   const yaml = stringify(pack);
   save('pack.yaml', yaml);
   assert.throws(build, /exactly one/);

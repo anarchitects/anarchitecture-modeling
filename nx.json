@@ -2,7 +2,12 @@
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
   "analytics": false,
   "release": {
-    "projects": ["modeling-core", "modeling-metamodel", "method-pack-er"],
+    "projects": [
+      "modeling-core",
+      "modeling-metamodel",
+      "method-pack-er",
+      "method-pack-dimensional"
+    ],
     "projectsRelationship": "independent",
     "releaseTag": {
       "pattern": "{projectName}@{version}",

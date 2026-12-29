@@ -1,0 +1,335 @@
+# Same snapshot as order-line.json. The build compares both forms.
+model:
+  formatVersion: 2
+  id: sales
+  revision: '0'
+  name: Order line sales
+  profile:
+    id: sales-star
+    version: '1'
+  elements:
+    - id: sale
+      type: dim:fact
+      name: Sale
+      container: { kind: model, id: sales }
+      properties:
+        dim:grain: { kind: scalar, value: One row per line of a sales order }
+    - id: customer
+      type: dim:dimension
+      name: Customer
+      container: { kind: model, id: sales }
+      properties: {}
+    - id: product
+      type: dim:dimension
+      name: Product
+      container: { kind: model, id: sales }
+      properties: {}
+    - id: date
+      type: dim:dimension
+      name: Date
+      container: { kind: model, id: sales }
+      properties: {}
+  members:
+    - id: order
+      type: dim:grain-field
+      name: Order number
+      owner: { kind: element, modelId: sales, id: sale }
+      properties: {}
+    - id: line
+      type: dim:grain-field
+      name: Line number
+      owner: { kind: element, modelId: sales, id: sale }
+      properties: {}
+    - id: quantity
+      type: dim:measure
+      name: Quantity
+      owner: { kind: element, modelId: sales, id: sale }
+      properties:
+        dim:aggregation: { kind: scalar, value: sum }
+        dim:unit: { kind: scalar, value: count }
+    - id: net
+      type: dim:measure
+      name: Net sales
+      owner: { kind: element, modelId: sales, id: sale }
+      properties:
+        dim:aggregation: { kind: scalar, value: sum }
+        dim:unit: { kind: scalar, value: EUR }
+    - id: customer-key
+      type: dim:surrogate-key
+      name: Customer key
+      owner: { kind: element, modelId: sales, id: customer }
+      properties: {}
+    - id: customer-id
+      type: dim:attribute
+      name: Customer number
+      owner: { kind: element, modelId: sales, id: customer }
+      properties: {}
+    - id: customer-label
+      type: dim:attribute
+      name: Customer name
+      owner: { kind: element, modelId: sales, id: customer }
+      properties: {}
+    - id: product-key
+      type: dim:surrogate-key
+      name: Product key
+      owner: { kind: element, modelId: sales, id: product }
+      properties: {}
+    - id: product-id
+      type: dim:attribute
+      name: Product code
+      owner: { kind: element, modelId: sales, id: product }
+      properties: {}
+    - id: product-label
+      type: dim:attribute
+      name: Product family
+      owner: { kind: element, modelId: sales, id: product }
+      properties: {}
+    - id: date-key
+      type: dim:surrogate-key
+      name: Date key
+      owner: { kind: element, modelId: sales, id: date }
+      properties: {}
+    - id: date-id
+      type: dim:attribute
+      name: Calendar day
+      owner: { kind: element, modelId: sales, id: date }
+      properties: {}
+    - id: date-label
+      type: dim:attribute
+      name: Month
+      owner: { kind: element, modelId: sales, id: date }
+      properties: {}
+    - id: buyer
+      type: dim:dimension-role
+      name: Sold to
+      owner: { kind: element, modelId: sales, id: sale }
+      properties:
+        dim:via:
+          kind: reference
+          value: { kind: relationship, modelId: sales, id: ref-buyer }
+    - id: item
+      type: dim:dimension-role
+      name: Product sold
+      owner: { kind: element, modelId: sales, id: sale }
+      properties:
+        dim:via:
+          kind: reference
+          value: { kind: relationship, modelId: sales, id: ref-item }
+    - id: ordered
+      type: dim:dimension-role
+      name: Order date
+      owner: { kind: element, modelId: sales, id: sale }
+      properties:
+        dim:via:
+          kind: reference
+          value: { kind: relationship, modelId: sales, id: ref-ordered }
+    - id: shipped
+      type: dim:dimension-role
+      name: Shipment date
+      owner: { kind: element, modelId: sales, id: sale }
+      properties:
+        dim:via:
+          kind: reference
+          value: { kind: relationship, modelId: sales, id: ref-shipped }
+  relationships:
+    - id: ref-buyer
+      type: dim:reference
+      source: { kind: element, modelId: sales, id: sale }
+      target: { kind: element, modelId: sales, id: customer }
+      properties: {}
+    - id: ref-item
+      type: dim:reference
+      source: { kind: element, modelId: sales, id: sale }
+      target: { kind: element, modelId: sales, id: product }
+      properties: {}
+    - id: ref-ordered
+      type: dim:reference
+      source: { kind: element, modelId: sales, id: sale }
+      target: { kind: element, modelId: sales, id: date }
+      properties: {}
+    - id: ref-shipped
+      type: dim:reference
+      source: { kind: element, modelId: sales, id: sale }
+      target: { kind: element, modelId: sales, id: date }
+      properties: {}
+profile:
+  id: sales-star
+  version: '1'
+  selections:
+    - dimension: method
+      pack: { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+constraints:
+  - subject: { kind: element, modelId: sales, id: sale }
+    instance:
+      definition:
+        id: dim:fact-structure
+        pack:
+          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+      roles:
+        - role: dim:grain-members
+          group:
+            members:
+              - { kind: member, modelId: sales, id: order }
+              - { kind: member, modelId: sales, id: line }
+        - role: dim:measures
+          group:
+            members:
+              - { kind: member, modelId: sales, id: quantity }
+              - { kind: member, modelId: sales, id: net }
+        - role: dim:roles
+          group:
+            members:
+              - { kind: member, modelId: sales, id: buyer }
+              - { kind: member, modelId: sales, id: item }
+              - { kind: member, modelId: sales, id: ordered }
+              - { kind: member, modelId: sales, id: shipped }
+      parameters: {}
+  - subject: { kind: element, modelId: sales, id: customer }
+    instance:
+      definition:
+        id: dim:dimension-identity
+        pack:
+          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+      roles:
+        - role: dim:business-id
+          group:
+            members:
+              - { kind: member, modelId: sales, id: customer-id }
+        - role: dim:lookup-key
+          group:
+            members:
+              - { kind: member, modelId: sales, id: customer-key }
+      parameters: {}
+  - subject: { kind: element, modelId: sales, id: product }
+    instance:
+      definition:
+        id: dim:dimension-identity
+        pack:
+          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+      roles:
+        - role: dim:business-id
+          group:
+            members:
+              - { kind: member, modelId: sales, id: product-id }
+        - role: dim:lookup-key
+          group:
+            members:
+              - { kind: member, modelId: sales, id: product-key }
+      parameters: {}
+  - subject: { kind: element, modelId: sales, id: date }
+    instance:
+      definition:
+        id: dim:dimension-identity
+        pack:
+          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+      roles:
+        - role: dim:business-id
+          group:
+            members:
+              - { kind: member, modelId: sales, id: date-id }
+        - role: dim:lookup-key
+          group:
+            members:
+              - { kind: member, modelId: sales, id: date-key }
+      parameters: {}
+  - subject: { kind: relationship, modelId: sales, id: ref-buyer }
+    instance:
+      definition:
+        id: dim:key-pair
+        pack:
+          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+      roles:
+        - role: foundation:source
+          group:
+            members:
+              - { kind: member, modelId: sales, id: buyer }
+        - role: foundation:target
+          group:
+            members:
+              - { kind: member, modelId: sales, id: customer-key }
+      parameters: {}
+  - subject: { kind: relationship, modelId: sales, id: ref-item }
+    instance:
+      definition:
+        id: dim:key-pair
+        pack:
+          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+      roles:
+        - role: foundation:source
+          group:
+            members:
+              - { kind: member, modelId: sales, id: item }
+        - role: foundation:target
+          group:
+            members:
+              - { kind: member, modelId: sales, id: product-key }
+      parameters: {}
+  - subject: { kind: relationship, modelId: sales, id: ref-ordered }
+    instance:
+      definition:
+        id: dim:key-pair
+        pack:
+          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+      roles:
+        - role: foundation:source
+          group:
+            members:
+              - { kind: member, modelId: sales, id: ordered }
+        - role: foundation:target
+          group:
+            members:
+              - { kind: member, modelId: sales, id: date-key }
+      parameters: {}
+  - subject: { kind: relationship, modelId: sales, id: ref-shipped }
+    instance:
+      definition:
+        id: dim:key-pair
+        pack:
+          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+      roles:
+        - role: foundation:source
+          group:
+            members:
+              - { kind: member, modelId: sales, id: shipped }
+        - role: foundation:target
+          group:
+            members:
+              - { kind: member, modelId: sales, id: date-key }
+      parameters: {}
+  - subject: { kind: member, modelId: sales, id: buyer }
+    instance:
+      definition:
+        id: dim:reference-membership
+        pack:
+          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+      roles: []
+      parameters: {}
+  - subject: { kind: member, modelId: sales, id: item }
+    instance:
+      definition:
+        id: dim:reference-membership
+        pack:
+          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+      roles: []
+      parameters: {}
+  - subject: { kind: member, modelId: sales, id: ordered }
+    instance:
+      definition:
+        id: dim:reference-membership
+        pack:
+          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+      roles: []
+      parameters: {}
+  - subject: { kind: member, modelId: sales, id: shipped }
+    instance:
+      definition:
+        id: dim:reference-membership
+        pack:
+          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+      roles: []
+      parameters: {}
+extensions: []
+views: []
+notationBindings: []
+applied: []
+baselines: []

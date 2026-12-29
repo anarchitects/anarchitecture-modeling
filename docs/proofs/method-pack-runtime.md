@@ -63,7 +63,7 @@ The public native byte loader pairs `anarchitects-modeling-metamodel`
 public npm APIs, document format, M3 versions and portable format stay
 unchanged. The installed npm 0.1.1 bindings consume the generated definition
 as data. [Distribution #291](https://github.com/anarchitects/anarchitecture-modeling/issues/291)
-tracks the initial ER distribution.
+records the first ER ZIP and npm publication and independent consumer checks.
 
 ## Reproduce
 
@@ -72,15 +72,16 @@ Use the repository toolchain and Node 24 from the workspace root.
 ```sh
 yarn nx run method-pack-er:test
 yarn nx run method-pack-er:binding-check
-NX_NO_CLOUD=true node tools/release/preview.mjs /tmp/er-first.json first method-pack-er
+NX_NO_CLOUD=true node tools/release/preview.mjs /tmp/er-next.json next method-pack-er
 ```
 
 The cacheable test builds a temporary Cargo application outside the
-repository with path dependencies on the two workspace crates. The fresh binding check tests both
-the original and changed ZIP with the same executable. It also installs their
+repository with path dependencies on the two workspace crates. The fresh
+binding check loads the original and changed ZIP with the same standalone
+executable built against published crates. It also installs their
 optional npm wrappers in isolated directories, compares each file with its ZIP
 counterpart and runs the same [cases](../../packages/method-pack/er/tests/cases.mjs)
-through the native executable and the integrity-pinned [npm 0.1.1 pair](../../tools/proofs/published/0.1.1/npm-lock.json).
+through the workspace Rust runner and the [locked npm pair](../../tools/method-packs/consumer/npm-lock.json).
 It exercises the Node-API roots and initializes both WASM exports under
 Node with a local file response. Browser hosting is outside this check.
 The independent synthetic method in the [v1 corpus](../../fixtures/conformance/v1/inputs.json)
@@ -99,7 +100,10 @@ and potentially a metamodel release before a pack relies on them.
 The independent Nx preview targets only `method-pack-er`. The workspace
 manifest stays private at `0.0.1`. The [distribution check](../method-pack-release.md)
 builds the standalone application with [locked crates.io dependencies](../../tools/method-packs/consumer/Cargo.lock)
-and runs the original cases with [npm metamodel 0.1.2](../../tools/method-packs/consumer/npm-lock.json). The default release workflow still
+and runs the original cases with npm metamodel 0.2.0. These shared checks
+now use Rust metamodel 0.1.0 to cover the [dimensional pack](dimensional-pack-readiness.md).
+The ER definition still supports the [earlier npm 0.1.1 pair](../../tools/proofs/published/0.1.1/npm-lock.json).
+The default release workflow still
 targets the existing publishing configuration. Before any distribution,
 the capability owner must review the data archive, rights, documentation,
 release controls and registry onboarding under the [release policy](../releases.md).

@@ -7,7 +7,8 @@ rights review and [release authorization](releases.md).
 
 ## Select one project
 
-For the initial ER release, Nx selects `method-pack-er@0.0.1`. Its semantic
+For the first [ER release](https://github.com/anarchitects/anarchitecture-modeling/releases/tag/method-pack-er%400.0.1),
+Nx selected `method-pack-er@0.0.1`. Its semantic
 pin is `foundation-er@1.0.0`, M3 contract `1`, ZIP manifest format `1`.
 The [ER guide](../packages/method-pack/er/README.md) covers the dialect,
 minimum runtime versions and migration. New operators require compatible
@@ -18,15 +19,20 @@ distribution channel. Use `first` only with empty history and a 0.0.0
 source, then `next` for subsequent releases. Check that the preview selects
 only the intended project. Apply once on a clean branch, review the private
 manifest and Nx changelog and merge the source changes through normal review.
-ER's first source version is already prepared in this change.
+The example below previews a subsequent ER release.
 
 ```sh
 export NX_NO_CLOUD=true NX_DAEMON=false
 project=method-pack-er
-mode=first
+mode=next
 work=$(mktemp -d)
 node tools/release/preview.mjs --changelogs "$work/preview.json" "$mode" "$project"
-# Only before the version has been applied
+```
+
+Stop if the preview returns `newVersion: null`. For a reviewed version
+change, run the following once before preparing the candidate.
+
+```sh
 node tools/release/version.mjs "$mode" "$project"
 ```
 
