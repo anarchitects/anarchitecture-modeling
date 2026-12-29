@@ -61,12 +61,13 @@ def definition_bytes(root):
     if len(sources) != 1:
         raise ValueError("expected exactly one of pack.json, pack.yaml or pack.yml")
     source = sources[0]
-    data = read(source)
-    if source.suffix == ".json":
-        return data
+    return read(source) if source.suffix == ".json" else compile_yaml(source)
+
+
+def compile_yaml(path):
     return subprocess.run(
         ["node", str(Path(__file__).with_name("yaml.mjs"))],
-        input=data,
+        input=read(path),
         stdout=subprocess.PIPE,
         check=True,
     ).stdout
@@ -90,6 +91,16 @@ def build(root, artifact, output):
         if not any(s["pack"] == pin for s in selections):
             raise ValueError(f"{path.name} does not select {pin}")
         snapshots["examples/" + path.name] = data
+    # YAML copies demonstrate authoring. Ship each snapshot exactly once.
+    for path in sorted([*examples.glob("*.yaml"), *examples.glob("*.yml")]):
+        canonical = snapshots.get("examples/" + path.stem + ".json")
+        if canonical is None:
+            raise ValueError(f"{path.name} requires a matching JSON example")
+        # Ignore object key order, preserve array order and distinguish true from 1.
+        if json.dumps(parse(compile_yaml(path)), sort_keys=True) != json.dumps(
+            parse(canonical), sort_keys=True
+        ):
+            raise ValueError(f"{path.name} differs from {path.stem}.json")
     if not snapshots:
         raise ValueError("at least one example is required")
     manifest = {

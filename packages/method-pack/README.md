@@ -4,7 +4,21 @@ Each cleared method lives in `packages/method-pack/<slug>/` and owns its
 definition, examples, validation cases, provenance and release history.
 This directory groups independent Nx projects. The shared runtime belongs
 to modeling-metamodel. A host needs only the selected artifacts and compatible
-runtime. Start with the [ER walkthrough](er/README.md).
+runtime. Start with the [ER walkthrough](er/README.md) or the
+[dimensional order-line example](dimensional/README.md).
+
+## Implementation and independent review
+
+Implement original definitions and tests within the selected scope while
+seeking expert feedback. Record sources, rights and limitations. Resolve
+specific restrictions on source access, reuse, names, brands and assets
+before the affected use. Check distribution rights before publication.
+
+Describe support through the features demonstrated by a particular version.
+For independent validation, record the reviewer, scope, findings and their
+resolution. Claim certification or endorsement only with evidence from the
+issuer covering that artifact and version. A pack review does not certify
+a consuming application or its generated results.
 
 ## What consumers receive
 
@@ -48,7 +62,7 @@ consumer checks self-contained packs with no sibling dependencies.
    Release at `@anarchitects/method-pack-<slug>` with initial version `0.0.0`.
    Refresh the Yarn lockfile and use `init(method-pack-<slug>)` until release.
    The builder derives the artifact coordinate from this workspace metadata.
-4. Choose [one JSON or YAML source](#author-a-definition), add at least
+4. Commit [one canonical pack.json](#author-a-definition), add at least
    one `examples/<name>.json` and a README
    covering the method, rights, limitations and runnable examples. Use
    lowercase hyphenated example names. The optional npm wrapper exposes
@@ -70,9 +84,11 @@ consumer checks self-contained packs with no sibling dependencies.
 
 ## Author a definition
 
-Keep exactly one of `pack.json`, `pack.yaml` or `pack.yml` at the project root.
-They describe the same public M3 fields. For example, a small `pack.yaml`
-can declare one element type without rules.
+All workspace packs use `pack.json` for the M3 definition. Authors can use
+YAML and convert it with the shared compiler. The standalone builder also
+accepts a single `pack.yaml` or `pack.yml` source instead of JSON. Never
+maintain two definitions. A small YAML input can declare one element type
+without rules.
 
 ```yaml
 id: catalog
@@ -100,10 +116,22 @@ for a version. The build rejects duplicate keys, merge keys, anchors,
 aliases, explicit tags, directives, empty values and lossy numbers.
 
 The YAML build uses Node 24 and the workspace's pinned `yaml` development
-dependency. The builder writes only `pack.json` into the ZIP. Keep examples
-and consumer policy in JSON. To switch formats for the same definition,
-replace the source, retain the semantic pin and run the same checks.
-Consumers never need a YAML parser.
+dependency. From the repository root, convert a draft outside the project
+and review the JSON before saving it as `pack.json`.
+
+```sh
+node tools/method-packs/yaml.mjs < draft.yaml > draft.json
+```
+
+### Show an example in both formats
+
+Compare [order-line.json](dimensional/examples/order-line.json) with
+[order-line.yaml](dimensional/examples/order-line.yaml). Both describe the
+same snapshot. An optional `.yaml` or `.yml` example needs a matching
+`.json` file with the same base name. The builder rejects differences in
+values, types or array order. Object key order and comments are immaterial.
+Only the JSON snapshot enters the ZIP and npm wrapper. Keep the independent
+consumer policy in JSON.
 
 ## Load an unpacked ZIP in Rust
 
@@ -111,8 +139,10 @@ The [standalone consumer](../../tools/method-packs/native-consumer.rs)
 uses only the two public crates. Its inputs are the unpacked directory,
 expected artifact ID and version, semantic ID, version, contract and
 dimension. Obtain those expectations independently of the archive.
-The byte loader requires [anarchitects-modeling-metamodel](../modeling-metamodel/rust/README.md#load-a-portable-method-pack)
-0.0.3 with `anarchitects-modeling-core` 0.0.2. Prepare a `MethodPackSource` per unique
+The byte loader first shipped in [anarchitects-modeling-metamodel](../modeling-metamodel/rust/README.md#load-a-portable-method-pack)
+0.0.3. The dimensional pack requires the member reference operator from
+Rust metamodel 0.1.0 with core 0.0.2 or npm metamodel 0.2.0 with core 0.1.1.
+Prepare a `MethodPackSource` per unique
 selected pin and call `load_method_packs(&profile, &sources)`. Supply each
 dependency explicitly. Inspect diagnostics on failure. On success use
 the returned packs and separately approved rules for model assessment.
@@ -125,12 +155,14 @@ compatibility with the published runtimes.
 yarn nx run method-pack-er:build
 yarn nx run method-pack-er:test
 yarn nx run method-pack-er:binding-check
+yarn nx run-many -t test binding-check --projects=method-pack-dimensional
 ```
 
 The [builder](../../tools/method-packs/archive.py) uses the Python standard
 library for JSON sources and ZIP handling. The cacheable test opens the
 portable artifact in a standalone Cargo application and assesses examples
-with the shared Rust consumer. The fresh binding check additionally runs `npm-stage`,
+with the workspace Rust consumer. The fresh binding check loads the ZIP
+with the locked public crates, runs `npm-stage`,
 installs local tarballs, checks byte equality with the ZIP, and runs Node-API
 and Node-hosted WASM with the pinned public runtime. Only `npm-stage`
 creates `dist/npm/package.json`. Its files come from the already-built ZIP.

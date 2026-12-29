@@ -42,7 +42,7 @@ function standaloneConsumer() {
     'tools/method-packs/native-consumer.rs',
     join(app, 'src/main.rs'),
   );
-  if (candidate) {
+  if (installed || candidate) {
     for (const file of ['Cargo.toml', 'Cargo.lock']) {
       copyFileSync(
         join(
@@ -280,11 +280,7 @@ function variant(original) {
 }
 
 async function bindings(suites) {
-  const lock = read(
-    candidate
-      ? 'tools/method-packs/consumer/npm-lock.json'
-      : 'tools/proofs/published/0.1.1/npm-lock.json',
-  );
+  const lock = read('tools/method-packs/consumer/npm-lock.json');
   write(join(temp, 'package.json'), lock.packages['']);
   write(join(temp, 'package-lock.json'), lock);
   npm(temp, 'ci', '--omit=dev', '--prefer-offline');

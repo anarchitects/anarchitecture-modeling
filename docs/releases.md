@@ -89,11 +89,13 @@ The two runtime npm projects carry `lifecycle:released` after their
 Commits for these projects. Their package names and release histories stay
 the same during the Cargo transition.
 
-The [ER pack](proofs/method-pack-runtime.md) is a separate, unreleased
-Nx project. Use `init(method-pack-er)` for its development. Without explicit
+The [ER pack](proofs/method-pack-runtime.md) has its own release history
+starting at [`method-pack-er@0.0.1`](https://github.com/anarchitects/anarchitecture-modeling/releases/tag/method-pack-er%400.0.1).
+Use ordinary Conventional Commits for subsequent changes. Reserve `init`
+for packs awaiting their first release. Without explicit
 project names, `version.mjs` selects the packages in
 `tools/publishing/config.json`. This keeps routine runtime releases independent
-of the pack's first tag. Use the [Method Pack procedure](method-pack-release.md)
+of pack releases. Use the [Method Pack procedure](method-pack-release.md)
 for independent ZIP releases and optional npm candidates. Local Nx build
 and npm staging outputs remain development inputs.
 

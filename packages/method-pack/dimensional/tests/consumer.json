@@ -1,0 +1,41 @@
+{
+  "pack": {
+    "id": "foundation-dimensional",
+    "version": "1.0.0",
+    "contractVersion": "1"
+  },
+  "rules": [
+    {
+      "id": "dim:fact-structure-shape",
+      "version": "1.0.0",
+      "operator": {
+        "id": "foundation:member-group",
+        "version": "1"
+      }
+    },
+    {
+      "id": "dim:dimension-identity-shape",
+      "version": "1.0.0",
+      "operator": {
+        "id": "foundation:member-group",
+        "version": "1"
+      }
+    },
+    {
+      "id": "dim:key-pair-shape",
+      "version": "1.0.0",
+      "operator": {
+        "id": "foundation:endpoint-member-groups",
+        "version": "1"
+      }
+    },
+    {
+      "id": "dim:reference-membership-shape",
+      "version": "1.0.0",
+      "operator": {
+        "id": "foundation:member-reference-role",
+        "version": "1"
+      }
+    }
+  ]
+}

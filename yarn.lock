@@ -5,6 +5,12 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
+"@anarchitects/method-pack-dimensional@workspace:packages/method-pack/dimensional":
+  version: 0.0.0-use.local
+  resolution: "@anarchitects/method-pack-dimensional@workspace:packages/method-pack/dimensional"
+  languageName: unknown
+  linkType: soft
+
 "@anarchitects/method-pack-er@workspace:packages/method-pack/er":
   version: 0.0.0-use.local
   resolution: "@anarchitects/method-pack-er@workspace:packages/method-pack/er"

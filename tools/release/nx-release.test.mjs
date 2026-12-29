@@ -576,60 +576,64 @@ test('release selection preserves shared payloads, breaking intent and required 
   );
 });
 
-test('a pack plus shared checks releases independently of both runtimes', () => {
-  const pack = 'method-pack-er';
-  const { projectsVersionData: data } = dryRun({
-    versions: {
-      'modeling-core': '0.1.1',
-      'modeling-metamodel': '0.1.1',
-      [pack]: '0.0.1',
-    },
-    projects: [...names, pack],
-    changelogs: true,
-    commits: [
-      {
-        message: 'fix(method-pack-er): change an example',
-        packInputs: true,
-        project: pack,
-        file: 'pack.json',
-        shared: 'tools/ci/check.mjs',
-      },
-    ],
-  });
-  assert.equal(data[pack].newVersion, '0.0.2');
-  for (const name of names) assert.equal(data[name].newVersion, null);
-});
-
-test('the preview wrapper isolates first and subsequent ER releases from siblings', () => {
-  const project = 'method-pack-er';
-  const sibling = 'method-pack-sample';
-  for (const first of [true, false]) {
-    const { projectsVersionData, changelogs } = dryRun({
-      fixtureProjects: [...nxJson.release.projects, sibling],
-      versions: {
-        'modeling-core': '0.1.1',
-        'modeling-metamodel': '0.1.2',
-        [sibling]: '0.2.0',
-        [project]: first ? '0.0.0' : '0.0.1',
-      },
-      projects: [project],
-      first,
+const packProjects = nxJson.release.projects.filter((name) =>
+  name.startsWith('method-pack-'),
+);
+for (const project of packProjects) {
+  const versions = {
+    'modeling-core': '0.1.1',
+    'modeling-metamodel': '0.2.0',
+    ...Object.fromEntries(packProjects.map((name) => [name, '0.0.1'])),
+  };
+  test(`${project} plus shared checks leaves all other releases unchanged`, () => {
+    const { projectsVersionData: data } = dryRun({
+      versions,
+      projects: nxJson.release.projects,
       changelogs: true,
       commits: [
         {
+          message: `fix(${project}): change an example`,
+          packInputs: true,
           project,
           file: 'pack.json',
-          message:
-            (first ? 'init' : 'fix') + '(' + project + '): describe the method',
+          shared: 'tools/ci/check.mjs',
         },
       ],
     });
-    assert.deepEqual(Object.keys(projectsVersionData), [project]);
-    assert.deepEqual(Object.keys(changelogs), [project]);
-    assert.match(changelogs[project], /describe the method/);
-    assert.equal(
-      projectsVersionData[project].newVersion,
-      first ? '0.0.1' : '0.0.2',
-    );
-  }
-});
+    for (const name of nxJson.release.projects)
+      assert.equal(
+        data[name].newVersion,
+        name === project ? '0.0.2' : null,
+        name,
+      );
+  });
+
+  test(`the preview wrapper isolates first and subsequent ${project} releases from siblings`, () => {
+    for (const first of [true, false]) {
+      const { projectsVersionData, changelogs } = dryRun({
+        versions: first ? { ...versions, [project]: '0.0.0' } : versions,
+        projects: [project],
+        first,
+        changelogs: true,
+        commits: [
+          {
+            project,
+            file: 'pack.json',
+            message:
+              (first ? 'init' : 'fix') +
+              '(' +
+              project +
+              '): describe the method',
+          },
+        ],
+      });
+      assert.deepEqual(Object.keys(projectsVersionData), [project]);
+      assert.deepEqual(Object.keys(changelogs), [project]);
+      assert.match(changelogs[project], /describe the method/);
+      assert.equal(
+        projectsVersionData[project].newVersion,
+        first ? '0.0.1' : '0.0.2',
+      );
+    }
+  });
+}

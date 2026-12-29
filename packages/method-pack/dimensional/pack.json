@@ -1,0 +1,443 @@
+{
+  "id": "foundation-dimensional",
+  "version": "1.0.0",
+  "contractVersion": "1",
+  "displayName": "Dimensional modeling",
+  "implementation": "scaffold",
+  "dimensions": ["method"],
+  "requires": [],
+  "conflicts": [],
+  "extensions": [],
+  "types": [
+    {
+      "kind": "element",
+      "id": "dim:fact",
+      "properties": [
+        {
+          "id": "dim:grain",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        }
+      ],
+      "constraints": [
+        {
+          "id": "dim:fact-structure",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "element",
+      "id": "dim:dimension",
+      "properties": [],
+      "constraints": [
+        {
+          "id": "dim:dimension-identity",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "member",
+      "id": "dim:grain-field",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "dim:fact",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [],
+      "constraints": []
+    },
+    {
+      "kind": "member",
+      "id": "dim:measure",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "dim:fact",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "id": "dim:aggregation",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["sum", "non-additive"]
+          }
+        },
+        {
+          "id": "dim:unit",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["count", "EUR"]
+          }
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "kind": "member",
+      "id": "dim:dimension-role",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "dim:fact",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "id": "dim:via",
+          "required": true,
+          "value": {
+            "kind": "reference",
+            "target": {
+              "kind": "relationship",
+              "types": [
+                {
+                  "kind": "relationship",
+                  "id": "dim:reference",
+                  "pack": {
+                    "id": "foundation-dimensional",
+                    "version": "1.0.0",
+                    "contractVersion": "1"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "constraints": [
+        {
+          "id": "dim:reference-membership",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "member",
+      "id": "dim:surrogate-key",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "dim:dimension",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [],
+      "constraints": []
+    },
+    {
+      "kind": "member",
+      "id": "dim:attribute",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "dim:dimension",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [],
+      "constraints": []
+    },
+    {
+      "kind": "relationship",
+      "id": "dim:reference",
+      "endpointPairs": [
+        {
+          "source": {
+            "role": "dim:from-fact",
+            "types": [
+              {
+                "kind": "element",
+                "id": "dim:fact",
+                "pack": {
+                  "id": "foundation-dimensional",
+                  "version": "1.0.0",
+                  "contractVersion": "1"
+                }
+              }
+            ]
+          },
+          "target": {
+            "role": "dim:to-dimension",
+            "types": [
+              {
+                "kind": "element",
+                "id": "dim:dimension",
+                "pack": {
+                  "id": "foundation-dimensional",
+                  "version": "1.0.0",
+                  "contractVersion": "1"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "properties": [],
+      "constraints": [
+        {
+          "id": "dim:key-pair",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ]
+    }
+  ],
+  "constraints": [
+    {
+      "id": "dim:fact-structure",
+      "mandatory": true,
+      "rule": {
+        "id": "dim:fact-structure-shape",
+        "version": "1.0.0",
+        "operator": {
+          "id": "foundation:member-group",
+          "version": "1"
+        }
+      },
+      "roles": [
+        {
+          "id": "dim:grain-members",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "dim:grain-field",
+              "pack": {
+                "id": "foundation-dimensional",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 1,
+            "max": null
+          },
+          "ordered": true,
+          "distinct": true
+        },
+        {
+          "id": "dim:measures",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "dim:measure",
+              "pack": {
+                "id": "foundation-dimensional",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 1,
+            "max": null
+          },
+          "ordered": false,
+          "distinct": true
+        },
+        {
+          "id": "dim:roles",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "dim:dimension-role",
+              "pack": {
+                "id": "foundation-dimensional",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 1,
+            "max": null
+          },
+          "ordered": false,
+          "distinct": true
+        }
+      ]
+    },
+    {
+      "id": "dim:dimension-identity",
+      "mandatory": true,
+      "rule": {
+        "id": "dim:dimension-identity-shape",
+        "version": "1.0.0",
+        "operator": {
+          "id": "foundation:member-group",
+          "version": "1"
+        }
+      },
+      "roles": [
+        {
+          "id": "dim:business-id",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "dim:attribute",
+              "pack": {
+                "id": "foundation-dimensional",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 1,
+            "max": null
+          },
+          "ordered": true,
+          "distinct": true
+        },
+        {
+          "id": "dim:lookup-key",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "dim:surrogate-key",
+              "pack": {
+                "id": "foundation-dimensional",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 1,
+            "max": 1
+          },
+          "ordered": true,
+          "distinct": true
+        }
+      ]
+    },
+    {
+      "id": "dim:key-pair",
+      "mandatory": true,
+      "rule": {
+        "id": "dim:key-pair-shape",
+        "version": "1.0.0",
+        "operator": {
+          "id": "foundation:endpoint-member-groups",
+          "version": "1"
+        }
+      },
+      "roles": [
+        {
+          "id": "foundation:source",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "dim:dimension-role",
+              "pack": {
+                "id": "foundation-dimensional",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 1,
+            "max": 1
+          },
+          "ordered": true,
+          "distinct": true
+        },
+        {
+          "id": "foundation:target",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "dim:surrogate-key",
+              "pack": {
+                "id": "foundation-dimensional",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 1,
+            "max": 1
+          },
+          "ordered": true,
+          "distinct": true
+        }
+      ]
+    },
+    {
+      "id": "dim:reference-membership",
+      "mandatory": true,
+      "rule": {
+        "id": "dim:reference-membership-shape",
+        "version": "1.0.0",
+        "operator": {
+          "id": "foundation:member-reference-role",
+          "version": "1"
+        }
+      },
+      "roles": [],
+      "memberReference": {
+        "property": "dim:via",
+        "binding": {
+          "id": "dim:key-pair",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        },
+        "role": "foundation:source"
+      }
+    }
+  ]
+}
