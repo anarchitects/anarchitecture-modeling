@@ -1,4 +1,4 @@
-// Evaluate the public plugin in a disposable checkout. No production registration.
+// Replay #299 at the last explicit baseline, even after plugin adoption.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -59,6 +59,12 @@ const write = (file, data) =>
   writeFileSync(join(cwd, file), JSON.stringify(data, null, 2) + '\n');
 execFileSync('git', ['clone', '--quiet', '--no-local', repo, cwd], { env });
 git('remote', 'remove', 'origin');
+git(
+  'checkout',
+  '--quiet',
+  '--detach',
+  '57bdbdc583d9b271f511249770555aafac18faed',
+);
 console.log('Source:', git('rev-parse', 'HEAD'));
 assert.equal(run('yarn', ['--version']), '4.18.1');
 for (const tool of ['cargo', 'rustc']) {

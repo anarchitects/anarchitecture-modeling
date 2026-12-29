@@ -27,8 +27,11 @@ The four producer hosts install that exact pair with scripts disabled and only N
 - Preserve workspace ID `6afb6fd0765b866d7b93eb5e`, added by merged
   [PR #1](https://github.com/anarchitects/anarchitecture-modeling/pull/1) at
   `fc617f2f16378ce1af32db9a8aaa9402ccf8c06e`. Do not reconnect or create another workspace.
-- Nx and `@nx/js` are pinned to 24.0.6; Yarn is pinned to 4.18.1 with
+- Nx, `@nx/devkit` and `@nx/js` are pinned to 24.1.1. Yarn 4.18.1 uses
   `nodeLinker: node-modules`. CI uses Node 24 and `yarn install --immutable`.
+  Jobs running the workspace graph provision Rust 1.100.1 and run
+  `cargo fetch --locked` before frozen discovery by `@anarchitects/nx-rust`.
+  CI checks `nx show projects` before graph export because Nx can write a partial graph after plugin errors.
   Reviewed CI logs report Node 24.22.2 and Yarn 4.18.1; local review used Node 24.22.3.
 - `.yarn/` is ignored and untracked; installation regenerates local state. Keep
   the root `yarn.lock` and `.yarnrc.yml` tracked for reproducible installs.

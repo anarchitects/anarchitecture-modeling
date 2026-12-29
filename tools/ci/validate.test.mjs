@@ -5,7 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { nxArguments, runValidation, selectComparison } from './validate.mjs';
-import { checkProjectGraph, packages } from './check-project-graph.mjs';
+import {
+  checkProjectGraph,
+  checkRustIntegration,
+  packages,
+} from './check-project-graph.mjs';
 
 test('only complete ancestor history narrows verification', (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'modeling-ci-history-'));
@@ -185,4 +189,33 @@ test('graph rejects reverse edges and incomplete projects', () => {
     assert.throws(() => checkProjectGraph(graph));
   }
   assert.throws(() => checkProjectGraph({}));
+});
+
+test('Rust discovery keeps fresh quality checks and native cache ownership separate', () => {
+  const graph = { nodes: {} };
+  for (const capability of Object.keys(packages)) {
+    for (const suffix of ['rust', 'node', 'wasm']) {
+      const name = capability + '-' + suffix;
+      const targets = {};
+      for (const task of ['cargo-check', 'cargo-lint', 'cargo-format'])
+        targets[task] = {
+          executor: '@anarchitects/nx-rust:cargo',
+          cache: false,
+          outputs: [],
+        };
+      graph.nodes[name] = {
+        data: { metadata: { nxRust: { project: name } }, targets },
+      };
+    }
+  }
+  checkRustIntegration(graph);
+  const { targets } = graph.nodes['modeling-core-node'].data;
+  targets['cargo-build'] = { cache: true };
+  assert.throws(() => checkRustIntegration(graph), /unexpected native build/);
+  delete targets['cargo-build'];
+  targets['cargo-lint'].cache = true;
+  assert.throws(() => checkRustIntegration(graph), /fresh nx-rust check/);
+  targets['cargo-lint'].cache = false;
+  delete graph.nodes['modeling-metamodel-wasm'];
+  assert.throws(() => checkRustIntegration(graph), /missing nx-rust discovery/);
 });

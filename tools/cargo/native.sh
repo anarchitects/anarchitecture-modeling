@@ -34,8 +34,11 @@ if [ "$1" = fingerprint ]; then
   native rustc --print sysroot
   native cc --version
   if [ "$(uname -s)" = Darwin ]; then
-    native xcrun --show-sdk-path
-    native xcrun --show-sdk-version
+    # Query the selected SDK itself. With both Xcode and Command Line Tools,
+    # a second xcrun lookup can ask the other installation for its version.
+    sdk=$(native xcrun --show-sdk-path)
+    printf '%s\n' "$sdk"
+    native plutil -extract Version raw "$sdk/SDKSettings.plist"
     native ld -version_details
   else
     native ld --version

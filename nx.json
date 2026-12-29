@@ -151,36 +151,51 @@
         "outputs": []
       }
     ],
-    "cargo-build": {
-      "cache": true,
-      "dependsOn": ["^cargo-build"],
-      "inputs": [
-        "cargoSources",
-        "^cargoSources",
-        { "runtime": "sh tools/cargo/native.sh fingerprint" }
-      ],
-      "outputs": ["{projectRoot}/dist/native/dev"]
-    },
-    "cargo-build-release": {
-      "cache": true,
-      "dependsOn": ["^cargo-build-release"],
-      "inputs": [
-        "cargoSources",
-        "^cargoSources",
-        { "runtime": "sh tools/cargo/native.sh fingerprint" }
-      ],
-      "outputs": ["{projectRoot}/dist/native/release"]
-    },
-    "cargo-test": {
-      "cache": true,
-      "dependsOn": ["^cargo-build"],
-      "inputs": [
-        "cargoSources",
-        "^cargoSources",
-        { "runtime": "sh tools/cargo/native.sh fingerprint" }
-      ],
-      "outputs": []
-    },
+    "cargo-build": [
+      {
+        "filter": {
+          "projects": ["modeling-core-rust", "modeling-metamodel-rust"]
+        },
+        "cache": true,
+        "dependsOn": ["^cargo-build"],
+        "inputs": [
+          "cargoSources",
+          "^cargoSources",
+          { "runtime": "sh tools/cargo/native.sh fingerprint" }
+        ],
+        "outputs": ["{projectRoot}/dist/native/dev"]
+      }
+    ],
+    "cargo-build-release": [
+      {
+        "filter": {
+          "projects": ["modeling-core-rust", "modeling-metamodel-rust"]
+        },
+        "cache": true,
+        "dependsOn": ["^cargo-build-release"],
+        "inputs": [
+          "cargoSources",
+          "^cargoSources",
+          { "runtime": "sh tools/cargo/native.sh fingerprint" }
+        ],
+        "outputs": ["{projectRoot}/dist/native/release"]
+      }
+    ],
+    "cargo-test": [
+      {
+        "filter": {
+          "projects": ["modeling-core-rust", "modeling-metamodel-rust"]
+        },
+        "cache": true,
+        "dependsOn": ["^cargo-build"],
+        "inputs": [
+          "cargoSources",
+          "^cargoSources",
+          { "runtime": "sh tools/cargo/native.sh fingerprint" }
+        ],
+        "outputs": []
+      }
+    ],
     "build": [
       {
         "cache": true,
@@ -267,6 +282,14 @@
     ]
   },
   "plugins": [
+    {
+      "plugin": "@anarchitects/nx-rust",
+      "include": ["Cargo.toml", "packages/**/Cargo.toml"],
+      "options": {
+        "workspaceManifests": ["Cargo.toml"],
+        "targetNames": { "build": false, "buildRelease": false, "test": false }
+      }
+    },
     {
       "plugin": "@nx/js/typescript",
       "options": {

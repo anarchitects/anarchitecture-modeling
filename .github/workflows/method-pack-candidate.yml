@@ -43,6 +43,7 @@ jobs:
       - run: |
           corepack enable
           rustup toolchain install 1.100.1 --profile minimal
+          cargo fetch --locked
           npm install --global npm@11.19.1 --ignore-scripts
           yarn install --immutable
       - name: Check release history, reproduce assets and run public consumers

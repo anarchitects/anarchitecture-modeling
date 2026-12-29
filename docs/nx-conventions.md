@@ -10,7 +10,7 @@ credential checks, hosted-probe scope and the measured decision to retain one ru
 Johan accepts the outcome. PWG's parallel Meta #56 review
 retains its registration/distribution scope.
 
-The [explicit Cargo workspace](proofs/explicit-cargo-workspace.md) extends this TypeScript baseline with two native projects and a Node binding fixture.
+The [Cargo workspace](proofs/explicit-cargo-workspace.md) adds two semantic projects, four private adapters and a Node binding fixture. The Rust plugin reads Cargo edges and supplies quality checks. Modeling owns the staged artifacts and consumer tasks.
 
 ## Package identities and boundaries
 
