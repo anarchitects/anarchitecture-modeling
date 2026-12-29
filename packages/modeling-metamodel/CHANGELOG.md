@@ -1,3 +1,26 @@
+## 0.2.0 (2026-12-29)
+
+### 🚀 Features
+
+- ⚠️ **modeling-metamodel-rust:** validate member references against relationship roles ([#316](https://github.com/anarchitects/anarchitecture-modeling/pull/316), [#311](https://github.com/anarchitects/anarchitecture-modeling/issues/311))
+
+### 📦 Build
+
+- infer Cargo dependencies and quality targets with nx-rust ([b1a9024](https://github.com/anarchitects/anarchitecture-modeling/commit/b1a9024))
+
+### 🏡 Chore
+
+- **modeling-metamodel-rust:** prepare 0.1.0 for member reference validation ([#319](https://github.com/anarchitects/anarchitecture-modeling/pull/319))
+
+### ⚠️ Breaking Changes
+
+- **modeling-metamodel-rust:** validate member references against relationship roles ([#316](https://github.com/anarchitects/anarchitecture-modeling/pull/316), [#311](https://github.com/anarchitects/anarchitecture-modeling/issues/311))
+  Rust metamodel 0.1.0 adds a field to `ConstraintDefinition`. The TypeScript `memberReference` field is optional. Existing Node-API and WASM consumers can keep their imports and pack pins. Use a new pack version to opt into `foundation:member-reference-role`.
+
+### ❤️ Thank You
+
+- Johan Vrolix @vrxj81
+
 ## 0.1.2 (2026-12-27)
 
 ### 🚀 Features

@@ -65,11 +65,29 @@ references. Check host-specific packaging and lifecycle behavior separately; the
 portable example cannot prove that a native extension, server or browser host
 works. Avoid shipping two competing Foundation implementations during transition.
 
+## Upgrading to metamodel 0.2.0
+
+Keep core at 0.1.1. Save your current application and lockfile, then
+[install metamodel 0.2.0](README.md#installation-and-compatibility) and
+rerun your saved documents on each runtime you deploy. Existing imports,
+pack pins and document formats still work.
+
+To enforce [relationship role membership](api.md#member-references-to-relationship-roles),
+declare `memberReference` under a new pack version, bind the constraint
+to each applicable member and register its rule. Test both a valid
+reference and one pointing at another role on the same pair of endpoints.
+Require complete coverage before allowing writes.
+
+Readers through 0.1.2 cannot enforce the rule. For rollback, retain the
+previous pack and matching documents alongside the application lockfile.
+Restore them together. Keep documents using the new pin read-only until
+a compatible reader is available.
+
 ## Upgrading to metamodel 0.1.2
 
 From the 0.1.1 pair, keep core pinned to 0.1.1. Save your current build and
-lockfile, then [install metamodel 0.1.2](README.md#installation-and-compatibility)
-in a separate build when available. Run `npm ls @anarchitects/modeling-core`
+lockfile, then install `@anarchitects/modeling-metamodel@0.1.2`
+in a separate build. Run `npm ls @anarchitects/modeling-core`
 and check that every caller resolves core 0.1.1.
 
 Keep the same imports, document formats and semantic pack pins. If you use

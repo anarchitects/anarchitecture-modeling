@@ -14,7 +14,7 @@ Use **Node.js 24** and ES modules for the quick start. TypeScript declarations
 are included. The package ships prebuilt Rust bindings. You need neither a
 Rust toolchain nor a JavaScript compiler to run the example.
 
-The example imports both packages. Metamodel 0.1.2 requires exactly
+The example imports both packages. Metamodel 0.2.0 requires exactly
 `@anarchitects/modeling-core` 0.1.1. The packages are versioned independently.
 Keep your application lockfile.
 On Linux ARM64 with glibc or Intel macOS, check that the current npm
@@ -166,7 +166,7 @@ each `foundation:target` member to the target. Both lists must be ordered
 and equally long. See the [pack and registration example](../../docs/consumer/api.md#ordered-relationship-member-groups).
 Use a new pack version for this rule. The 0.1.0 reader reports it as unsupported.
 
-The unreleased `foundation:member-reference-role` version `1` can also
+In 0.2.0, `foundation:member-reference-role` version `1` can also
 require a member's relationship reference to point back to that member in
 a specified binding and role. Declare `memberReference` in the pack, bind
 the constraint to each applicable member and register its rule. See the
