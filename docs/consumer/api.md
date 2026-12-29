@@ -1,6 +1,6 @@
 # Public API reference
 
-The package-root exports below describe core 0.1.1 with metamodel 0.1.1 or 0.1.2.
+The package-root exports below describe core 0.1.1 with metamodel 0.2.0.
 The Node root and `/native` are synchronous after import. The browser root
 and `/wasm` also export `init(): Promise<void>`. Await initialization for
 each package before making synchronous calls. See the [host examples](README.md#installation-and-compatibility).
@@ -112,7 +112,8 @@ leave coverage incomplete. Check `semantics` before relying on the result.
 
 ## Member references to relationship roles
 
-The unreleased `foundation:member-reference-role` version `1` checks that
+Metamodel 0.2.0 on npm and 0.1.0 in Rust add the
+`foundation:member-reference-role` operator. Version `1` checks that
 a member belongs to a named group on the exact relationship it references.
 For example, two order fields may point to different links between the
 same two tables. A typed reference alone accepts either link.
@@ -172,7 +173,7 @@ status and coverage before accepting the model. The Rust artifact loader
 rejects unknown operators at admission.
 
 Pin a new semantic pack version when adopting this rule. Keep the prior
-pack for older readers. With the new bindings, npm 0.1.2 reports
+pack for older readers. When given this rule, npm 0.1.2 reports
 `validation.unsupported-rule` and partial coverage. Rust 0.0.3 rejects
 `memberReference` at artifact loading with `codec.unknown-field`. Existing
 group rules, document formats and pack definitions without this field keep

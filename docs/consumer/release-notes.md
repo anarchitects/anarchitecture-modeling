@@ -4,6 +4,18 @@ Version numbers below identify releases and compatibility changes. For normal
 installation, follow the [consumer guide](README.md#installation-and-compatibility)
 and keep your dependency lockfile.
 
+## Metamodel 0.2.0
+
+The Node-API and WASM bindings use Rust metamodel 0.1.0 and require
+`@anarchitects/modeling-core` 0.1.1. A pack can now require that a
+relationship reference point to a link whose named role contains the
+referring member. This distinguishes links with the same endpoints.
+
+The new TypeScript `memberReference` field is optional. Existing packs
+keep their behavior. The Rust source change affects callers constructing
+`ConstraintDefinition` directly. See the [rule example](api.md#member-references-to-relationship-roles)
+and [upgrade instructions](migration.md#upgrading-to-metamodel-020).
+
 ## Metamodel 0.1.2
 
 This update pairs `@anarchitects/modeling-metamodel` 0.1.2 with
