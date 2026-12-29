@@ -1,3 +1,22 @@
+## 0.1.0
+
+### 🚀 Features
+
+- ⚠️ **modeling-metamodel-rust:** validate member references against relationship roles
+
+### 📦 Build
+
+- infer Cargo dependencies and quality targets with nx-rust
+
+### ⚠️ Breaking Changes
+
+- **modeling-metamodel-rust:** validate member references against relationship roles
+  Add `member_reference: None` to existing `ConstraintDefinition` literals and update exhaustive patterns. Existing pack declarations retain their behavior. Use a new pack version to opt into `foundation:member-reference-role`.
+
+### ❤️ Thank You
+
+- Johan Vrolix
+
 ## 0.0.3
 
 ### 🚀 Features
