@@ -2,7 +2,6 @@
 // commits, caches and deleted build outputs belong to this temporary checkout.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import {
   appendFileSync,
   existsSync,
@@ -17,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkCrateEdges } from './graph.mjs';
-import { semanticCrates } from '../../../bindings/cargo-workspace.mjs';
+import { nativeArtifacts } from './artifacts.mjs';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const base = process.argv[2] ?? '52b81910c33fc8a672e7ffe662694a715a733b3e';
@@ -199,25 +198,12 @@ for (const [file, expected] of [
 save('affected.json', JSON.stringify(comparisons, null, 2));
 git('checkout', '--quiet', '--detach', base);
 
-const sha = (file) =>
-  createHash('sha256')
-    .update(readFileSync(join(cwd, file)))
-    .digest('hex');
-const metadata = JSON.parse(
-  readFileSync(join(evidence, 'cargo-metadata.json')),
+const { crates, outputs, digests, sha } = nativeArtifacts(
+  cwd,
+  join(evidence, 'cargo-metadata.json'),
+  coreRoot,
+  metaRoot,
 );
-const crates = semanticCrates(
-  metadata.packages
-    .filter((p) => metadata.workspace_members.includes(p.id))
-    .map((p) => p.name),
-);
-const library = (name) => 'lib' + crates[name].replaceAll('-', '_') + '.rlib';
-const outputs = ['dev', 'release'].flatMap((profile) => [
-  coreRoot + '/dist/native/' + profile + '/' + library('modeling-core'),
-  metaRoot + '/dist/native/' + profile + '/' + library('modeling-metamodel'),
-  metaRoot + '/dist/native/' + profile + '/binding_probe',
-]);
-const digests = () => Object.fromEntries(outputs.map((f) => [f, sha(f)]));
 function profile(label, targets, extra = {}) {
   const traceFile = join(evidence, label + '.json');
   save(

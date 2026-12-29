@@ -3,7 +3,10 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkProjectGraph } from '../ci/check-project-graph.mjs';
+import {
+  checkProjectGraph,
+  checkRustIntegration,
+} from '../ci/check-project-graph.mjs';
 import { checkCrateEdges } from '../proofs/nx-cargo/graph.mjs';
 
 const core = 'modeling-core';
@@ -150,20 +153,11 @@ try {
     );
     const { graph, tasks } = JSON.parse(readFileSync(graphFile));
     if (file === 'packages/modeling-core/rust/src/lib.rs') {
-      assert.deepEqual(
-        checkCrateEdges('.', env, graph, join(dir, 'cargo.json'), {
-          requireBindings: true,
-        }),
-        [
-          'modeling-core-node -> modeling-core-rust',
-          'modeling-core-wasm -> modeling-core-rust',
-          'modeling-metamodel-node -> modeling-core-rust',
-          'modeling-metamodel-node -> modeling-metamodel-rust',
-          'modeling-metamodel-wasm -> modeling-core-rust',
-          'modeling-metamodel-wasm -> modeling-metamodel-rust',
-          'modeling-metamodel-rust -> modeling-core-rust',
-        ].sort(),
-      );
+      checkProjectGraph(graph);
+      checkRustIntegration(graph);
+      checkCrateEdges('.', env, graph, join(dir, 'cargo.json'), {
+        requireBindings: true,
+      });
       for (const [from, to] of [
         [core, meta],
         [core + '-rust', core],
