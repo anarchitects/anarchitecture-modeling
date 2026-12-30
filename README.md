@@ -2,8 +2,8 @@
 
 Modeling Foundation supplies host-neutral model, validation, editing and checkpoint
 operations. Use [npm](docs/consumer/README.md#installation-and-compatibility)
-metamodel **0.2.0** with core **0.1.1** or [Rust](#native-rust) metamodel
-**0.1.0** with core **0.0.2**.
+metamodel **0.2.1** with core **0.1.1** or [Rust](#native-rust) metamodel
+**0.1.1** with core **0.0.2**.
 
 The npm package names, root imports and TypeScript declarations are preserved.
 Node loads a prebuilt addon. Browsers load WASM and require `await init()` for
@@ -27,8 +27,11 @@ The [Method Pack guide](packages/method-pack/README.md) explains the shared buil
 Explore the [dimensional pack](packages/method-pack/dimensional/README.md)
 with one order-line model in [JSON](packages/method-pack/dimensional/examples/order-line.json)
 and [YAML](packages/method-pack/dimensional/examples/order-line.yaml).
-See the [ER runtime proof](docs/proofs/method-pack-runtime.md) and
-[dimensional validation results](docs/proofs/dimensional-pack-readiness.md).
+The [relational pack](packages/method-pack/relational/README.md) models
+the tables, composite keys, foreign keys and a view in a sales schema.
+See the [ER runtime proof](docs/proofs/method-pack-runtime.md),
+[dimensional validation results](docs/proofs/dimensional-pack-readiness.md)
+and [relational handoff](docs/proofs/relational-pack-readiness.md).
 
 Start with the [consumer guide](docs/consumer/README.md),
 [public API reference](docs/consumer/api.md) and
@@ -37,29 +40,29 @@ Start with the [consumer guide](docs/consumer/README.md),
 and run against packed APIs. Install the verified public pair from npm:
 
 ```sh
-npm install --save-exact @anarchitects/modeling-core@0.1.1 @anarchitects/modeling-metamodel@0.2.0
+npm install --save-exact @anarchitects/modeling-core@0.1.1 @anarchitects/modeling-metamodel@0.2.1
 ```
 
 See the [release notes](docs/consumer/release-notes.md) and
-[upgrade and recovery instructions](docs/consumer/migration.md#upgrading-to-metamodel-020). The earlier
+[upgrade and recovery instructions](docs/consumer/migration.md#upgrading-to-metamodel-021). The earlier
 [binding candidates](docs/consumer/binding-candidates.md) used different
 archives. Archimatrix remains pinned to `0.0.3`.
 
 ### Native Rust
 
 Use the published guides to [create a model](https://crates.io/crates/anarchitects-modeling-core/0.0.2)
-or [diagnose a missing pack](https://crates.io/crates/anarchitects-modeling-metamodel/0.1.0).
+or [diagnose a missing pack](https://crates.io/crates/anarchitects-modeling-metamodel/0.1.1).
 In a Rust 2024 application, add the following to `Cargo.toml`. A core-only
 application can omit metamodel. Metamodel requires branded core at exactly 0.0.2.
 
 ```toml
 [dependencies]
 anarchitects-modeling-core = "=0.0.2"
-anarchitects-modeling-metamodel = "=0.1.0"
+anarchitects-modeling-metamodel = "=0.1.1"
 ```
 
 Import [anarchitects_modeling_core](https://docs.rs/anarchitects-modeling-core/0.0.2/anarchitects_modeling_core/)
-and [anarchitects_modeling_metamodel](https://docs.rs/anarchitects-modeling-metamodel/0.1.0/anarchitects_modeling_metamodel/).
+and [anarchitects_modeling_metamodel](https://docs.rs/anarchitects-modeling-metamodel/0.1.1/anarchitects_modeling_metamodel/).
 Keep the application lockfile and use `cargo build --locked` on reinstalls.
 When upgrading, update existing `ConstraintDefinition` literals and exhaustive
 matches as described in the [Rust release notes](packages/modeling-metamodel/rust/CHANGELOG.anarchitects.md).

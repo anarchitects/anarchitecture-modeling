@@ -6,7 +6,8 @@
       "modeling-core",
       "modeling-metamodel",
       "method-pack-er",
-      "method-pack-dimensional"
+      "method-pack-dimensional",
+      "method-pack-relational"
     ],
     "projectsRelationship": "independent",
     "releaseTag": {

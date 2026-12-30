@@ -17,6 +17,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@anarchitects/method-pack-relational@workspace:packages/method-pack/relational":
+  version: 0.0.0-use.local
+  resolution: "@anarchitects/method-pack-relational@workspace:packages/method-pack/relational"
+  languageName: unknown
+  linkType: soft
+
 "@anarchitects/modeling-core@workspace:*, @anarchitects/modeling-core@workspace:packages/modeling-core":
   version: 0.0.0-use.local
   resolution: "@anarchitects/modeling-core@workspace:packages/modeling-core"

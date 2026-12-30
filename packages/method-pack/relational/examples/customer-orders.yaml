@@ -1,0 +1,576 @@
+model:
+  formatVersion: 2
+  id: sales
+  revision: '0'
+  name: Sales schema
+  profile:
+    id: relational-sales
+    version: '1'
+  elements:
+    - id: shop
+      type: rel:schema
+      name: Sales
+      container:
+        kind: model
+        id: sales
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: sales
+    - id: customer
+      type: rel:table
+      name: Customer
+      container:
+        kind: model
+        id: sales
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: customers
+        rel:schema:
+          kind: reference
+          value:
+            kind: element
+            modelId: sales
+            id: shop
+    - id: order
+      type: rel:table
+      name: Order
+      container:
+        kind: model
+        id: sales
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: orders
+        rel:schema:
+          kind: reference
+          value:
+            kind: element
+            modelId: sales
+            id: shop
+    - id: line
+      type: rel:table
+      name: OrderLine
+      container:
+        kind: model
+        id: sales
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: order_lines
+        rel:schema:
+          kind: reference
+          value:
+            kind: element
+            modelId: sales
+            id: shop
+    - id: summary
+      type: rel:view
+      name: Line amounts
+      container:
+        kind: model
+        id: sales
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: line_amounts
+        rel:schema:
+          kind: reference
+          value:
+            kind: element
+            modelId: sales
+            id: shop
+        rel:inputs:
+          kind: list
+          items:
+            - kind: reference
+              value:
+                kind: element
+                modelId: sales
+                id: order
+            - kind: reference
+              value:
+                kind: element
+                modelId: sales
+                id: line
+  members:
+    - id: c-region
+      name: Region
+      type: rel:integer
+      owner:
+        kind: element
+        modelId: sales
+        id: customer
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: region_id
+        rel:nullable:
+          kind: scalar
+          value: false
+    - id: c-id
+      name: Customer ID
+      type: rel:integer
+      owner:
+        kind: element
+        modelId: sales
+        id: customer
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: customer_id
+        rel:nullable:
+          kind: scalar
+          value: false
+    - id: c-code
+      name: Account code
+      type: rel:code
+      owner:
+        kind: element
+        modelId: sales
+        id: customer
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: account_code
+        rel:nullable:
+          kind: scalar
+          value: false
+        rel:length:
+          kind: scalar
+          value: 24
+    - id: c-email
+      name: Email
+      type: rel:text
+      owner:
+        kind: element
+        modelId: sales
+        id: customer
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: email
+        rel:nullable:
+          kind: scalar
+          value: true
+        rel:length:
+          kind: scalar
+          value: 128
+    - id: o-region
+      name: Region
+      type: rel:integer
+      owner:
+        kind: element
+        modelId: sales
+        id: order
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: region_id
+        rel:nullable:
+          kind: scalar
+          value: false
+    - id: o-id
+      name: Order ID
+      type: rel:integer
+      owner:
+        kind: element
+        modelId: sales
+        id: order
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: order_id
+        rel:nullable:
+          kind: scalar
+          value: false
+    - id: o-number
+      name: Order number
+      type: rel:code
+      owner:
+        kind: element
+        modelId: sales
+        id: order
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: order_number
+        rel:nullable:
+          kind: scalar
+          value: false
+        rel:length:
+          kind: scalar
+          value: 24
+    - id: o-external
+      name: External number
+      type: rel:integer
+      owner:
+        kind: element
+        modelId: sales
+        id: order
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: external_id
+        rel:nullable:
+          kind: scalar
+          value: false
+    - id: o-account
+      name: Customer account
+      type: rel:code
+      owner:
+        kind: element
+        modelId: sales
+        id: order
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: account_code
+        rel:nullable:
+          kind: scalar
+          value: false
+        rel:length:
+          kind: scalar
+          value: 24
+    - id: l-region
+      name: Region
+      type: rel:integer
+      owner:
+        kind: element
+        modelId: sales
+        id: line
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: region_id
+        rel:nullable:
+          kind: scalar
+          value: false
+    - id: l-order
+      name: Order ID
+      type: rel:integer
+      owner:
+        kind: element
+        modelId: sales
+        id: line
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: order_id
+        rel:nullable:
+          kind: scalar
+          value: false
+    - id: l-number
+      name: Line number
+      type: rel:integer
+      owner:
+        kind: element
+        modelId: sales
+        id: line
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: line_number
+        rel:nullable:
+          kind: scalar
+          value: false
+    - id: l-total
+      name: Line amount
+      type: rel:decimal
+      owner:
+        kind: element
+        modelId: sales
+        id: line
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: amount
+        rel:nullable:
+          kind: scalar
+          value: false
+        rel:precision:
+          kind: scalar
+          value: 12
+        rel:scale:
+          kind: scalar
+          value: 2
+    - id: v-order
+      name: Order number
+      type: rel:code
+      owner:
+        kind: element
+        modelId: sales
+        id: summary
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: order_number
+        rel:nullable:
+          kind: scalar
+          value: false
+        rel:length:
+          kind: scalar
+          value: 24
+    - id: v-total
+      name: Line amount
+      type: rel:decimal
+      owner:
+        kind: element
+        modelId: sales
+        id: summary
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: amount
+        rel:nullable:
+          kind: scalar
+          value: false
+        rel:precision:
+          kind: scalar
+          value: 12
+        rel:scale:
+          kind: scalar
+          value: 2
+  relationships:
+    - id: order-customer
+      type: rel:foreign-key
+      source:
+        kind: element
+        modelId: sales
+        id: order
+      target:
+        kind: element
+        modelId: sales
+        id: customer
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: order_customer
+    - id: line-order
+      type: rel:foreign-key
+      source:
+        kind: element
+        modelId: sales
+        id: line
+      target:
+        kind: element
+        modelId: sales
+        id: order
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: line_order
+profile:
+  id: relational-sales
+  version: '1'
+  selections:
+    - dimension: method
+      pack:
+        id: foundation-relational
+        version: 1.0.0
+        contractVersion: '1'
+constraints:
+  - subject:
+      kind: element
+      modelId: sales
+      id: customer
+    instance:
+      definition:
+        id: rel:keys
+        pack:
+          id: foundation-relational
+          version: 1.0.0
+          contractVersion: '1'
+      roles:
+        - role: rel:primary
+          group:
+            members:
+              - kind: member
+                modelId: sales
+                id: c-region
+              - kind: member
+                modelId: sales
+                id: c-id
+        - role: rel:business
+          group:
+            members:
+              - kind: member
+                modelId: sales
+                id: c-region
+              - kind: member
+                modelId: sales
+                id: c-code
+        - role: rel:alternate
+          group:
+            members: []
+      parameters: {}
+  - subject:
+      kind: element
+      modelId: sales
+      id: order
+    instance:
+      definition:
+        id: rel:keys
+        pack:
+          id: foundation-relational
+          version: 1.0.0
+          contractVersion: '1'
+      roles:
+        - role: rel:primary
+          group:
+            members:
+              - kind: member
+                modelId: sales
+                id: o-region
+              - kind: member
+                modelId: sales
+                id: o-id
+        - role: rel:business
+          group:
+            members:
+              - kind: member
+                modelId: sales
+                id: o-region
+              - kind: member
+                modelId: sales
+                id: o-number
+        - role: rel:alternate
+          group:
+            members:
+              - kind: member
+                modelId: sales
+                id: o-external
+      parameters: {}
+  - subject:
+      kind: element
+      modelId: sales
+      id: line
+    instance:
+      definition:
+        id: rel:keys
+        pack:
+          id: foundation-relational
+          version: 1.0.0
+          contractVersion: '1'
+      roles:
+        - role: rel:primary
+          group:
+            members:
+              - kind: member
+                modelId: sales
+                id: l-region
+              - kind: member
+                modelId: sales
+                id: l-order
+              - kind: member
+                modelId: sales
+                id: l-number
+        - role: rel:business
+          group:
+            members: []
+        - role: rel:alternate
+          group:
+            members: []
+      parameters: {}
+  - subject:
+      kind: element
+      modelId: sales
+      id: summary
+    instance:
+      definition:
+        id: rel:projection
+        pack:
+          id: foundation-relational
+          version: 1.0.0
+          contractVersion: '1'
+      roles:
+        - role: rel:outputs
+          group:
+            members:
+              - kind: member
+                modelId: sales
+                id: v-order
+              - kind: member
+                modelId: sales
+                id: v-total
+      parameters: {}
+  - subject:
+      kind: relationship
+      modelId: sales
+      id: order-customer
+    instance:
+      definition:
+        id: rel:pairs
+        pack:
+          id: foundation-relational
+          version: 1.0.0
+          contractVersion: '1'
+      roles:
+        - role: foundation:source
+          group:
+            members:
+              - kind: member
+                modelId: sales
+                id: o-region
+              - kind: member
+                modelId: sales
+                id: o-account
+        - role: foundation:target
+          group:
+            members:
+              - kind: member
+                modelId: sales
+                id: c-region
+              - kind: member
+                modelId: sales
+                id: c-code
+      parameters:
+        foundation:targetConstraint:
+          kind: scalar
+          value: rel:keys
+        foundation:targetRole:
+          kind: scalar
+          value: rel:business
+  - subject:
+      kind: relationship
+      modelId: sales
+      id: line-order
+    instance:
+      definition:
+        id: rel:pairs
+        pack:
+          id: foundation-relational
+          version: 1.0.0
+          contractVersion: '1'
+      roles:
+        - role: foundation:source
+          group:
+            members:
+              - kind: member
+                modelId: sales
+                id: l-region
+              - kind: member
+                modelId: sales
+                id: l-order
+        - role: foundation:target
+          group:
+            members:
+              - kind: member
+                modelId: sales
+                id: o-region
+              - kind: member
+                modelId: sales
+                id: o-id
+      parameters:
+        foundation:targetConstraint:
+          kind: scalar
+          value: rel:keys
+        foundation:targetRole:
+          kind: scalar
+          value: rel:primary
+extensions: []
+views: []
+notationBindings: []
+applied: []
+baselines: []

@@ -100,8 +100,10 @@ and potentially a metamodel release before a pack relies on them.
 The independent Nx preview targets only `method-pack-er`. The workspace
 manifest stays private at `0.0.1`. The [distribution check](../method-pack-release.md)
 builds the standalone application with [locked crates.io dependencies](../../tools/method-packs/consumer/Cargo.lock)
-and runs the original cases with npm metamodel 0.2.0. These shared checks
-now use Rust metamodel 0.1.0 to cover the [dimensional pack](dimensional-pack-readiness.md).
+and runs the original cases with the locked npm bindings. The shared checks
+use Rust metamodel 0.1.1 and npm metamodel 0.2.1 for the
+[relational pack](relational-pack-readiness.md). The [dimensional pack](dimensional-pack-readiness.md)
+was first verified with Rust metamodel 0.1.0 and npm metamodel 0.2.0.
 The ER definition still supports the [earlier npm 0.1.1 pair](../../tools/proofs/published/0.1.1/npm-lock.json).
 The default release workflow still
 targets the existing publishing configuration. Before any distribution,
