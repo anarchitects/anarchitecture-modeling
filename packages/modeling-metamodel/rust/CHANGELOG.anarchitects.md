@@ -1,3 +1,17 @@
+## 0.1.1
+
+### 🚀 Features
+
+- **modeling-metamodel-rust:** validate ordered target groups and paired member types
+
+### 📦 Build
+
+- infer native Cargo builds and staging with nx-rust 0.0.6
+
+### ❤️ Thank You
+
+- Johan Vrolix
+
 ## 0.1.0
 
 ### 🚀 Features
