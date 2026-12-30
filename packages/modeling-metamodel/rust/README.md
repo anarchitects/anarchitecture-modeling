@@ -103,6 +103,16 @@ and requires equal lengths. The member at index `i` pairs with index `i`
 on the other side. Use a new pack version when adding this rule. Keep the
 previous pack for readers using 0.0.1, which cannot validate the new rule.
 
+For an exact target group, `TARGET_MEMBER_GROUP_OPERATOR` adds two checks
+to the ordered endpoint rule. The target sequence must equal a nonempty
+ordered distinct role on one `MEMBER_GROUP_OPERATOR` binding of the target
+element in the same pinned pack. Members at matching positions must have
+the same declared type. Pass exactly two string scalar parameters,
+`foundation:targetConstraint` and `foundation:targetRole`, with the selected
+definition and role IDs. Register both rules. Use a new semantic pin and
+retain the previous definition for older readers. Rust 0.1.0 cannot load
+this operator.
+
 In 0.1.0, `MEMBER_REFERENCE_ROLE_OPERATOR` checks the referring
 member's identity in one named role on the referenced relationship.
 Set `ConstraintDefinition::member_reference` to `Some(MemberReferenceRole {

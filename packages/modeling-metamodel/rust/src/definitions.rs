@@ -7,6 +7,10 @@ pub const MEMBER_GROUP_OPERATOR: (&str, &str) = ("foundation:member-group", "1")
 /// The two roles declare their own member types, bounds and distinctness.
 pub const ENDPOINT_MEMBER_GROUPS_OPERATOR: (&str, &str) =
     ("foundation:endpoint-member-groups", "1");
+/// Ordered endpoint pairs with identical member types. The instance selects
+/// an exact member-group on the target using the same pack pin and the
+/// string parameters `foundation:targetConstraint` and `foundation:targetRole`.
+pub const TARGET_MEMBER_GROUP_OPERATOR: (&str, &str) = ("foundation:target-member-group", "1");
 /// Check a member's relationship reference against the named role of one exact binding.
 pub const MEMBER_REFERENCE_ROLE_OPERATOR: (&str, &str) = ("foundation:member-reference-role", "1");
 pub const PROFILE_DIMENSIONS: [Dimension; 5] = [
@@ -196,6 +200,7 @@ impl RuleReference {
             (self.operator.id.as_str(), self.operator.version.as_str()),
             MEMBER_GROUP_OPERATOR
                 | ENDPOINT_MEMBER_GROUPS_OPERATOR
+                | TARGET_MEMBER_GROUP_OPERATOR
                 | MEMBER_REFERENCE_ROLE_OPERATOR
         )
     }

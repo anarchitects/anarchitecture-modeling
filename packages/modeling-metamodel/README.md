@@ -182,6 +182,40 @@ The [consumer guide](../../docs/consumer/README.md) explains these workflows and
 limits. The [API reference](../../docs/consumer/api.md) lists supported imports and
 result types. Use public package-root imports, not internal file paths.
 
+## Matching an ordered target group
+
+Use `foundation:target-member-group` version `1` when membership and order
+are part of the reference. Give the rule a new identity and use a new
+semantic pack pin. Keep the two roles from the [ordered endpoint
+example](../../docs/consumer/api.md#ordered-relationship-member-groups).
+The relationship instance supplies exactly two parameters.
+
+```ts
+const parameters = {
+  'foundation:targetConstraint': { kind: 'scalar', value: 'pairs:identity' },
+  'foundation:targetRole': { kind: 'scalar', value: 'pairs:columns' },
+} as const;
+```
+
+The target element must bind `pairs:identity` exactly once in the same
+pinned pack using `foundation:member-group` version `1`. Its `pairs:columns`
+role must be ordered, distinct and nonempty. If the role contains CompanyId
+then OrderId, the target endpoint must list those exact references in that
+order. Matching names, a prefix or the same set in reverse order fail.
+Each corresponding source member must have the same declared member type
+as its target. The operator does not compare arbitrary properties, convert
+values or verify the uniqueness of data rows. Restrict eligible member
+types in the pack accordingly.
+
+Register both rules. Invalid or ambiguous selection reports
+`validation.target-selection`, sequence mismatch reports
+`validation.target-group`, and type mismatch reports
+`validation.paired-member-type` at the source position. The previous
+endpoint operator remains available for independent groups. Retain the
+previous pack for Rust 0.1.0 and npm 0.2.0 readers. The former rejects the
+new operator during portable loading and the latter reports incomplete
+coverage.
+
 ## Validation, editing and storage
 
 `valid` means the supplied model satisfies the understood definitions. `invalid`
