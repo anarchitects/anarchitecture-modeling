@@ -191,6 +191,68 @@ test('graph rejects reverse edges and incomplete projects', () => {
   assert.throws(() => checkProjectGraph({}));
 });
 
+test('staged builds enforce host eligibility and local cache safeguards', () => {
+  const name = 'modeling-core-rust';
+  const root = 'packages/modeling-core/rust';
+  const staged = {};
+  const targets = { 'cargo-test': { cache: true, inputs: ['default'] } };
+  const graph = {
+    nodes: {
+      [name]: {
+        data: {
+          root,
+          tags: ['scope:foundation', 'type:core', 'lifecycle:released'],
+          targets,
+          metadata: { nxRust: { staged } },
+        },
+      },
+    },
+    dependencies: { [name]: [] },
+  };
+  for (const profile of ['dev', 'release']) {
+    const build = profile === 'dev' ? 'cargo-build' : 'cargo-build-release';
+    const output = '{workspaceRoot}/' + root + '/dist/native/' + profile;
+    const stage = { executor: '@anarchitects/nx-rust:stage', cache: false };
+    targets[build + '-check'] = { ...stage, outputs: [output + '-inputs'] };
+    targets[build + '-compile'] = {
+      executor: '@anarchitects/nx-rust:cargo',
+      dependsOn: [build + '-check'],
+      inputs: [
+        { dependentTasksOutputFiles: '**/*' },
+        { env: 'NX_NO_CLOUD' },
+        { env: 'NX_DISABLE_REMOTE_CACHE' },
+        { env: 'NX_DAEMON' },
+      ],
+      outputs: [output + '-compiled'],
+    };
+    targets[build] = {
+      ...stage,
+      dependsOn: [build + '-compile'],
+      outputs: [output],
+    };
+  }
+  for (const [host, cache] of [
+    ['aarch64-apple-darwin', true],
+    ['x86_64-unknown-linux-gnu', true],
+    ['x86_64-pc-windows-msvc', true],
+    ['x86_64-apple-darwin', false],
+    ['aarch64-unknown-linux-gnu', false],
+    ['x86_64-unknown-linux-musl', false],
+    ['aarch64-pc-windows-msvc', false],
+  ]) {
+    for (const id of ['cargo-build-compile', 'cargo-build-release-compile']) {
+      staged[id] = { host };
+      targets[id].cache = cache;
+    }
+    checkProjectGraph(graph);
+    targets['cargo-build-compile'].cache = !cache;
+    assert.throws(() => checkProjectGraph(graph), /host-qualified/);
+    targets['cargo-build-compile'].cache = cache;
+  }
+  targets['cargo-build-release-compile'].inputs.pop();
+  assert.throws(() => checkProjectGraph(graph), /host-qualified/);
+});
+
 test('Rust discovery keeps fresh quality checks and native cache ownership separate', () => {
   const graph = { nodes: {} };
   for (const capability of Object.keys(packages)) {

@@ -1,6 +1,6 @@
 # Cargo workspace and Nx task ownership
 
-The root Cargo workspace contains the two semantic libraries and four private Node and WASM adapters. The semantic libraries are the default members. All six product crates resolve against the root `Cargo.lock`. The conformance application under `tools/conformance/rust/` has a separate workspace and lock. Each crate has an explicit Nx identity. The pinned `@anarchitects/nx-rust@0.0.6` plugin discovers only the product workspace. [ADR 0006](../adr/0006-capability-first-project-layout.md)
+The root Cargo workspace contains the two semantic libraries and four private Node and WASM adapters. The semantic libraries are the default members. All six product crates resolve against the root `Cargo.lock`. The conformance application under `tools/conformance/rust/` has a separate workspace and lock. Each crate has an explicit Nx identity. The pinned `@anarchitects/nx-rust@0.0.7` plugin discovers only the product workspace. [ADR 0006](../adr/0006-capability-first-project-layout.md)
 
 | Nx project                            | Dependency and evidence                                                                                                                                                                                                                                                                                  |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -35,9 +35,10 @@ yarn nx show projects --json
 yarn nx graph --file=tmp/cargo-graph.json
 node tools/ci/check-project-graph.mjs tmp/cargo-graph.json
 yarn nx run-many -t cargo-check cargo-lint cargo-format
-# The verified localCache profile requires macOS ARM64 and local execution.
+# Use local execution on every host. The explicit test helper requires a POSIX shell.
 NX_NO_CLOUD=true NX_DISABLE_REMOTE_CACHE=true NX_DAEMON=false \
-  yarn nx run-many -t cargo-build cargo-build-release cargo-test binding-check --exclude='method-pack-*'
+  yarn nx run-many -t cargo-build cargo-build-release binding-check --exclude='method-pack-*'
+NX_NO_CLOUD=true NX_DISABLE_REMOTE_CACHE=true NX_DAEMON=false yarn nx run-many -t cargo-test
 NX_NO_CLOUD=true yarn nx run modeling-metamodel:package-check --skip-nx-cache
 ```
 
@@ -56,7 +57,9 @@ The [nx-rust registration](../../nx.json) enables `stageBuilds.dev` and `stageBu
 2. Only `-compile` can restore compilation from the local Nx cache.
 3. The public task verifies the current inputs and file digests, then stages the complete set. Reserve the sibling `-inputs` and `-compiled` directories for the plugin. The uncached Node consumer runs the staged dev executable.
 
-The [verified local cache](nx-cargo-verification.md#native-build-staging) requires a trusted local macOS ARM64 checkout, a prepared Cargo registry and the three environment settings in the command above. Unrelated bindings may use registry dependencies. Keep user and ancestor Cargo configuration out of this build. The plugin rejects uncontrolled flags, compiler wrappers, target and profile overrides before lookup. For other hosts use [direct Cargo](#direct-native-build-and-test). Fresh staging without `localCache` is available for local experiments, but would change the checked graph and restoration guarantees.
+The [portable native proof](nx-cargo-verification.md#portable-local-cache) checks the same registration on every runner. Leave `target` unset. macOS ARM64, Linux x64 glibc and Windows x64 MSVC can restore local compilations. Intel macOS, Linux ARM64 glibc, Linux x64 musl and Windows ARM64 MSVC build fresh automatically. Both profiles stage `libanarchitects_modeling_core.rlib` and `libanarchitects_modeling_metamodel.rlib` under their respective owners. The example is `binding_probe.exe` on Windows and `binding_probe` elsewhere.
+
+Use a trusted checkout, a prepared Cargo registry and the three environment settings above, including on fresh hosts. Keep remote caching and distributed execution off. Use the native linker and SDK. Windows x64 needs the Visual Studio C++ Build Tools and Windows SDK with x64 libraries. In PowerShell, set `$env:NX_NO_CLOUD='true'`, `$env:NX_DISABLE_REMOTE_CACHE='true'` and `$env:NX_DAEMON='false'` before the build command. Keep user and ancestor Cargo configuration out of this build. Fix unexpected flags, compiler wrappers, target or profile overrides before retrying. The fresh fallback applies to host eligibility only. Invalid inputs and damaged artifacts still fail verification.
 
 The plugin's inferred tests run fresh. The two explicit `cargo-test` targets retain cached results without file outputs. Their [test helper](../../tools/cargo/native.sh) verifies the repository toolchain pin, fingerprints the checkout, compiler, host, SDK and linker, and runs frozen tests with isolated Cargo state and a task-specific scratch directory. The metamodel test still waits for the public core dev build.
 
@@ -75,7 +78,7 @@ See the [discovery regression checks](nx-cargo-verification.md#discovery-isolati
 
 ## Rehearse migration and rollback
 
-For the 0.0.6 migration, use the [native staging rollback procedure](nx-cargo-verification.md#native-build-staging). The commands below reproduce the original adoption only.
+For the current pin, see [portable cache rollback](nx-cargo-verification.md#portable-local-cache). For the 0.0.6 migration, use the [native staging rollback procedure](nx-cargo-verification.md#native-build-staging). The commands below reproduce the original adoption only.
 
 The historical [#301 rehearsal](nx-cargo-verification.md#migration-and-rollback) pins `@anarchitects/nx-rust@0.0.4`, Nx and Devkit 24.1.1, Yarn 4.18.1, Node 24.24.0 and Rust/Cargo 1.100.1. Use a full clone with release tags, a consistent compiler and SDK, and the prepared Cargo registry. Run from the repository root.
 

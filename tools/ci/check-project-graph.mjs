@@ -29,6 +29,13 @@ for (const name of release.projects) {
 const cargoBuilds = ['cargo-build', 'cargo-build-release'];
 const cargoTargets = [...cargoBuilds, 'cargo-test'];
 const cargoQuality = ['cargo-check', 'cargo-lint', 'cargo-format'];
+// The plugin selects the execution mode. Keep the reviewed expectation here
+// so a lost cache hit or caching an unqualified host both fail verification.
+export const nativeCacheHosts = new Set([
+  'aarch64-apple-darwin',
+  'x86_64-unknown-linux-gnu',
+  'x86_64-pc-windows-msvc',
+]);
 const projects = {
   ...releaseProjects,
   'modeling-core-rust': {
@@ -149,6 +156,7 @@ export function checkProjectGraph(graph) {
         // only compilation may hit the cache, never verification or delivery.
         const check = data.targets[target + '-check'];
         const compile = data.targets[target + '-compile'];
+        const host = data.metadata?.nxRust?.staged?.[target + '-compile']?.host;
         const profile = target === 'cargo-build' ? 'dev' : 'release';
         const output = `{workspaceRoot}/${data.root}/dist/native/${profile}`;
         if (
@@ -158,14 +166,18 @@ export function checkProjectGraph(graph) {
           check.cache !== false ||
           check.outputs?.[0] !== output + '-inputs' ||
           compile?.executor !== '@anarchitects/nx-rust:cargo' ||
-          compile.cache !== true ||
+          !host ||
+          compile.cache !== nativeCacheHosts.has(host) ||
+          !['NX_NO_CLOUD', 'NX_DISABLE_REMOTE_CACHE', 'NX_DAEMON'].every(
+            (key) => compile.inputs?.some((input) => input.env === key),
+          ) ||
           !compile.inputs?.some((input) => input.dependentTasksOutputFiles) ||
           compile.outputs?.[0] !== output + '-compiled' ||
           !compile.dependsOn?.includes(target + '-check') ||
           !resolved.dependsOn?.includes(target + '-compile')
         )
           errors.push(
-            `${name}:${target}: expected fresh checks and staging around cached compilation`,
+            `${name}:${target}: expected fresh checks and staging around host-qualified local compilation`,
           );
       } else if (target === 'node-build' || target === 'wasm-build') {
         if (resolved.cache !== false || !resolved.inputs?.length)

@@ -1,7 +1,7 @@
 // Exercise a committed workspace in a clean clone. All changes,
 // commits, caches and deleted build outputs belong to this temporary checkout.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import {
   appendFileSync,
   existsSync,
@@ -12,14 +12,26 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { devNull, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  checkProjectGraph,
+  checkRustIntegration,
+  nativeCacheHosts,
+} from '../../ci/check-project-graph.mjs';
 import { checkCrateEdges } from './graph.mjs';
 import { nativeArtifacts } from './artifacts.mjs';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
-const base = process.argv[2] ?? '52b81910c33fc8a672e7ffe662694a715a733b3e';
+// The native matrix exercises HEAD without the POSIX test and wrapper fixtures.
+const native = process.argv[2] === '--native';
+const base = native
+  ? execFileSync('git', ['rev-parse', 'HEAD'], {
+      cwd: repo,
+      encoding: 'utf8',
+    }).trim()
+  : (process.argv[2] ?? '52b81910c33fc8a672e7ffe662694a715a733b3e');
 assert.match(base, /^[a-f0-9]{40}$/);
 const scratch = realpathSync(
   mkdtempSync(join(tmpdir(), 'modeling-cargo-proof-')),
@@ -29,6 +41,8 @@ const evidence = join(scratch, 'evidence');
 mkdirSync(evidence);
 console.log('Evidence directory:', evidence);
 const env = {
+  // Keep the native SDK and runner environment available on all hosts.
+  ...(native ? process.env : {}),
   HOME: process.env.HOME,
   PATH: process.env.PATH,
   // The final CI replay also builds Node addons with the selected Apple SDK.
@@ -43,7 +57,7 @@ const env = {
   NX_CACHE_DIRECTORY: join(scratch, 'cache'),
   NX_WORKSPACE_DATA_DIRECTORY: join(scratch, 'nx-data'),
   GIT_CONFIG_NOSYSTEM: '1',
-  GIT_CONFIG_GLOBAL: '/dev/null',
+  GIT_CONFIG_GLOBAL: devNull,
   GIT_AUTHOR_NAME: 'Foundation fixture',
   GIT_COMMITTER_NAME: 'Foundation fixture',
   GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
@@ -69,14 +83,30 @@ execFileSync(
 git('checkout', '--quiet', '--detach', base);
 git('remote', 'remove', 'origin');
 const save = (name, value) => writeFileSync(join(evidence, name), value + '\n');
-save('install.log', run('yarn', ['install', '--immutable']));
-const nx = (...args) => run('yarn', ['nx', ...args]);
+save(
+  'install.log',
+  execSync('corepack yarn install --immutable', {
+    cwd,
+    env,
+    encoding: 'utf8',
+    timeout: 180000,
+  }),
+);
+// Invoke the installed Nx CLI directly so arguments never pass through .cmd.
+const nxRoot = join(cwd, 'node_modules/nx');
+const cli = join(
+  nxRoot,
+  JSON.parse(readFileSync(join(nxRoot, 'package.json'))).bin.nx,
+);
+const runNx = (args, extra, stdio) =>
+  run(process.execPath, [cli, ...args], extra, stdio);
+const nx = (...args) => runNx(args);
 const graphFile = join(evidence, 'graph.json');
 const binding = 'node-binding-reference';
 const actions = [
   'cargo-build',
   'cargo-build-release',
-  'cargo-test',
+  ...(native ? [] : ['cargo-test']),
   'binding-check',
 ];
 // Method Packs also have a binding-check, independent of the native probe.
@@ -121,12 +151,14 @@ assert.deepEqual(
 const expectedTasks = {
   [binding + ':binding-check']: [meta + ':cargo-build'],
   [meta + ':cargo-build']: [core + ':cargo-build'],
-  [meta + ':cargo-test']: [core + ':cargo-build'],
   [meta + ':cargo-build-release']: [core + ':cargo-build-release'],
-  [core + ':cargo-test']: [],
   [core + ':cargo-build']: [],
   [core + ':cargo-build-release']: [],
 };
+if (!native) {
+  expectedTasks[meta + ':cargo-test'] = [core + ':cargo-build'];
+  expectedTasks[core + ':cargo-test'] = [];
+}
 // Keep the seven public tasks for historical replays. A staged build moves
 // the same-profile prerequisites to its fresh input check.
 const staged =
@@ -134,6 +166,15 @@ const staged =
   '@anarchitects/nx-rust:stage';
 const compile = (id) => (staged ? id + '-compile' : id);
 const freshStages = new Set();
+if (native) {
+  assert.ok(staged);
+  checkProjectGraph(graph);
+  checkRustIntegration(graph);
+}
+const host = /^host: (\S+)/m.exec(run('rustc', ['-vV']))[1];
+if (native && process.argv[3]) assert.equal(host, process.argv[3]);
+const cacheable = !staged || nativeCacheHosts.has(host);
+console.log(host, cacheable ? 'local compilation cache' : 'fresh compilation');
 if (staged) {
   for (const project of [core, meta]) {
     for (const target of ['cargo-build', 'cargo-build-release']) {
@@ -143,6 +184,10 @@ if (staged) {
       expectedTasks[id] = [compile(id)];
       freshStages.add(id + '-check');
       freshStages.add(id);
+      const data = graph.nodes[project].data;
+      assert.equal(data.metadata.nxRust.staged[target + '-compile'].host, host);
+      assert.equal(data.targets[target + '-compile'].cache, cacheable);
+      if (!cacheable) freshStages.add(compile(id));
     }
   }
 }
@@ -169,7 +214,7 @@ console.log(
   'Cargo/Nx projects and edges, native/consumer task prerequisites and fresh-state targets passed',
 );
 
-if (graph.nodes[core].data.metadata?.nxRust) {
+if (!native && graph.nodes[core].data.metadata?.nxRust) {
   // Plugins #792. Start each discovery cold and avoid Cargo's flag precedence
   // masking one bad setting with another.
   const overrides = {
@@ -185,13 +230,13 @@ if (graph.nodes[core].data.metadata?.nxRust) {
       NX_WORKSPACE_DATA_DIRECTORY: join(scratch, 'nx-' + key),
     };
     // Nx can serialize a partial graph even when a plugin fails.
-    const names = run('yarn', ['nx', 'show', 'projects', '--json'], extra);
+    const names = runNx(['show', 'projects', '--json'], extra);
     assert.deepEqual(
       JSON.parse(names).sort(),
       Object.keys(graph.nodes).sort(),
       key,
     );
-    run('yarn', ['nx', 'graph', '--file=' + file], extra);
+    runNx(['graph', '--file=' + file], extra);
     const actual = JSON.parse(readFileSync(file)).graph;
     assert.deepEqual(actual.nodes, graph.nodes, key);
     assert.deepEqual(actual.dependencies, graph.dependencies, key);
@@ -209,7 +254,7 @@ if (graph.nodes[core].data.metadata?.nxRust) {
   );
   save(
     'node-build.log',
-    run('yarn', ['nx', 'run', 'modeling-core-node:node-build'], {
+    runNx(['run', 'modeling-core-node:node-build'], {
       RUSTFLAGS: '--cfg=nx_discovery_probe',
       RUSTC_WORKSPACE_WRAPPER: wrapper,
       PROOF_TRACE: trace,
@@ -221,7 +266,7 @@ if (graph.nodes[core].data.metadata?.nxRust) {
   );
   save(
     'cargo-check.log',
-    run('yarn', ['nx', 'run', core + ':cargo-check'], {
+    runNx(['run', core + ':cargo-check'], {
       CARGO_ENCODED_RUSTFLAGS: '--cfg\x1fnx_encoded_probe',
       RUSTC_WRAPPER: wrapper,
       PROOF_TRACE: trace,
@@ -249,7 +294,7 @@ const metaConsumers = packaging ? ['modeling-metamodel'] : [];
 const packs = Object.keys(graph.nodes).filter((name) =>
   name.startsWith('method-pack-'),
 );
-for (const [file, expected] of [
+const affectedCases = [
   [coreFile, [core, meta, binding, ...coreConsumers, ...adapters, ...packs]],
   [
     probeFile,
@@ -262,7 +307,8 @@ for (const [file, expected] of [
     ],
   ],
   ['README.md', []],
-]) {
+];
+for (const [file, expected] of native ? [] : affectedCases) {
   git('checkout', '--quiet', '--detach', base);
   appendFileSync(join(cwd, file), '\n');
   git('add', '--', file);
@@ -285,7 +331,7 @@ for (const [file, expected] of [
 save('affected.json', JSON.stringify(comparisons, null, 2));
 git('checkout', '--quiet', '--detach', base);
 
-const { crates, outputs, digests, sha } = nativeArtifacts(
+const { crates, outputs, digests, sha, probePath } = nativeArtifacts(
   cwd,
   join(evidence, 'cargo-metadata.json'),
   coreRoot,
@@ -295,10 +341,8 @@ function profile(label, targets, extra = {}) {
   const traceFile = join(evidence, label + '.json');
   save(
     label + '.log',
-    run(
-      'yarn',
+    runNx(
       [
-        'nx',
         'run-many',
         '-t',
         ...targets,
@@ -368,10 +412,23 @@ for (const file of outputs.filter((file) => file.includes('/dev/'))) {
 }
 save('outputs.json', JSON.stringify(baseline, null, 2));
 statuses(profile('warm', actions), [binding + ':binding-check']);
+if (cacheable) assert.deepEqual(digests(), baseline);
 for (const dir of [coreRoot + '/dist', metaRoot + '/dist', 'tmp/cargo'])
-  rmSync(join(cwd, dir), { recursive: true });
+  rmSync(join(cwd, dir), { recursive: true, force: true });
 statuses(profile('restored', actions), [binding + ':binding-check']);
-assert.deepEqual(digests(), baseline);
+const restored = digests();
+if (cacheable) assert.deepEqual(restored, baseline);
+for (const profile of ['dev', 'release'])
+  assert.equal(
+    run(join(cwd, probePath(profile)), []),
+    crates['modeling-metamodel'],
+  );
+console.log(
+  cacheable
+    ? 'Six artifact SHA-256 digests restored.'
+    : 'Six artifacts rebuilt fresh.',
+  probePath('release'),
+);
 assert.equal(
   existsSync(join(cwd, 'tmp/cargo')),
   false,
@@ -417,9 +474,39 @@ for (const [label, file, addition, fresh] of [
     builds,
   ],
 ]) {
+  if (native && !['core-source', 'toolchain'].includes(label)) continue;
   appendFileSync(join(cwd, file), addition);
-  statuses(profile(label, singleBuild), fresh);
+  if (native) statuses(profile(label, actions), Object.keys(expectedTasks));
+  else statuses(profile(label, singleBuild), fresh);
   git('restore', '--', file);
+}
+if (native) {
+  statuses(profile('reverted', actions), [binding + ':binding-check']);
+  if (cacheable) assert.deepEqual(digests(), baseline);
+
+  // A warm native cache must never satisfy a foreign target request.
+  const config = join(cwd, 'nx.json');
+  const workspace = JSON.parse(readFileSync(config));
+  const rust = workspace.plugins.find(
+    (p) => p.plugin === '@anarchitects/nx-rust',
+  );
+  const foreign = host.startsWith('aarch64')
+    ? 'x86_64-unknown-linux-gnu'
+    : 'aarch64-unknown-linux-gnu';
+  rust.options.members[coreRoot + '/Cargo.toml'].stageBuilds.dev.target =
+    foreign;
+  writeFileSync(config, JSON.stringify(workspace));
+  assert.throws(
+    () => runNx(['run', core + ':cargo-build'], {}, 'pipe'),
+    (error) =>
+      error.status === 1 &&
+      (error.stdout + error.stderr).includes(
+        'Expected native target ' + host + ', received ' + foreign,
+      ),
+  );
+  git('restore', '--', 'nx.json');
+  console.log('Rejected foreign target', foreign);
+  process.exit(0);
 }
 const probe = join(cwd, probeFile);
 const prior = readFileSync(probe, 'utf8');
@@ -438,13 +525,7 @@ if (staged) {
   // Unlike the old runner, localCache rejects uncontrolled inputs before lookup.
   for (const [key, value] of Object.entries(overrides)) {
     assert.throws(
-      () =>
-        run(
-          'yarn',
-          ['nx', 'run', core + ':cargo-build'],
-          { [key]: value },
-          'pipe',
-        ),
+      () => runNx(['run', core + ':cargo-build'], { [key]: value }, 'pipe'),
       (error) =>
         error.status === 1 &&
         (error.stdout + error.stderr).includes(
@@ -454,18 +535,15 @@ if (staged) {
   }
 } else Object.assign(isolated, overrides);
 statuses(profile('changed-probe', singleBuild, isolated), [builds[1]]);
-const executable = metaRoot + '/dist/native/dev/binding_probe';
+const executable = probePath('dev');
 assert.equal(run(join(cwd, executable), []), 'changed-probe');
 assert.notEqual(sha(executable), baseline[executable]);
 assert.equal(existsSync(isolated.CARGO_TARGET_DIR), false);
 git('restore', '--', probeFile);
 statuses(profile('original-probe', singleBuild, isolated), []);
 assert.equal(run(join(cwd, executable), []), crates['modeling-metamodel']);
-assert.equal(sha(executable), baseline[executable]);
-assert.deepEqual(digests(), baseline);
-console.log(
-  'Six artifacts restored byte-for-byte; changed probe executed; original executable recovered.',
-);
+if (cacheable) assert.deepEqual(digests(), baseline);
+console.log('Changed probe executed and original executable recovered.');
 // A real compiler failure must stop the dependent library and the consumer.
 appendFileSync(
   join(cwd, coreFile),
@@ -474,9 +552,8 @@ appendFileSync(
 const failureTrace = join(evidence, 'failure.json');
 assert.throws(
   () =>
-    run(
-      'yarn',
-      ['nx', 'run', binding + ':binding-check', '--outputStyle=static'],
+    runNx(
+      ['run', binding + ':binding-check', '--outputStyle=static'],
       { NX_PROFILE: failureTrace },
       'pipe',
     ),

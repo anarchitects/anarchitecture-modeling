@@ -15,6 +15,7 @@ on:
       - 'tools/release/distribution-identities.mjs'
       - 'tools/release/selection.mjs'
       - 'tools/proofs/nx-cargo/**'
+      - 'tools/ci/check-project-graph.mjs'
       - 'tools/binding-candidates/**'
       - 'tools/binding-parity/**'
       - 'tools/publishing/**'
@@ -39,6 +40,34 @@ permissions:
 env:
   MODELING_SOURCE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
 jobs:
+  native-cache:
+    if: github.event_name == 'pull_request'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            host: aarch64-apple-darwin
+          - runner: ubuntu-24.04
+            host: x86_64-unknown-linux-gnu
+          - runner: windows-2025
+            host: x86_64-pc-windows-msvc
+          # Recognized host with fresh compilation under the same registration.
+          - runner: ubuntu-24.04-arm
+            host: aarch64-unknown-linux-gnu
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - run: cargo fetch --locked
+      - run: node tools/proofs/nx-cargo/workspace.mjs --native ${{ matrix.host }}
   ubuntu:
     runs-on: ubuntu-24.04
     steps:

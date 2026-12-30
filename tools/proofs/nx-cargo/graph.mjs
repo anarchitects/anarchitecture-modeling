@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { dirname, relative } from 'node:path';
+import { dirname, relative, sep } from 'node:path';
 
 import { semanticCrates } from '../../../bindings/cargo-workspace.mjs';
 
@@ -87,7 +87,9 @@ export function compareWorkspaceEdges(metadata, graph, allowUnregistered = []) {
   const members = new Set(metadata.workspace_members);
   const nxNames = new Map();
   for (const pkg of metadata.packages.filter((p) => members.has(p.id))) {
-    const root = relative(metadata.workspace_root, dirname(pkg.manifest_path));
+    const root = relative(metadata.workspace_root, dirname(pkg.manifest_path))
+      .split(sep)
+      .join('/');
     const owner = Object.entries(graph.nodes).find(
       ([, node]) => node.data.root === root,
     );
