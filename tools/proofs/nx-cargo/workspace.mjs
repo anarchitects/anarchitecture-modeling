@@ -12,7 +12,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { devNull, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -40,6 +40,9 @@ const cwd = join(scratch, 'checkout');
 const evidence = join(scratch, 'evidence');
 mkdirSync(evidence);
 console.log('Evidence directory:', evidence);
+// Git for Windows rejects Node's null device path as a config file.
+const gitConfig = join(scratch, 'empty.gitconfig');
+writeFileSync(gitConfig, '');
 const env = {
   // Keep the native SDK and runner environment available on all hosts.
   ...(native ? process.env : {}),
@@ -57,7 +60,7 @@ const env = {
   NX_CACHE_DIRECTORY: join(scratch, 'cache'),
   NX_WORKSPACE_DATA_DIRECTORY: join(scratch, 'nx-data'),
   GIT_CONFIG_NOSYSTEM: '1',
-  GIT_CONFIG_GLOBAL: devNull,
+  GIT_CONFIG_GLOBAL: gitConfig,
   GIT_AUTHOR_NAME: 'Foundation fixture',
   GIT_COMMITTER_NAME: 'Foundation fixture',
   GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
