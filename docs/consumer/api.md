@@ -1,6 +1,6 @@
 # Public API reference
 
-The package-root exports below describe core 0.1.1 with metamodel 0.2.0.
+The package-root exports below describe core 0.1.1 with metamodel 0.2.1.
 The Node root and `/native` are synchronous after import. The browser root
 and `/wasm` also export `init(): Promise<void>`. Await initialization for
 each package before making synchronous calls. See the [host examples](README.md#installation-and-compatibility).
@@ -109,6 +109,22 @@ row integrity and SQL generation remain outside this check.
 
 Missing registration, an unknown operator version or additional parameters
 leave coverage incomplete. Check `semantics` before relying on the result.
+
+## Matching an ordered target group
+
+Metamodel 0.2.1 on npm and 0.1.1 in Rust add `foundation:target-member-group`
+version `1`. Use the ordered source and target roles above with a new rule
+identity. Set the instance parameters `foundation:targetConstraint` and
+`foundation:targetRole` to string scalars naming one member group on the
+target element and an ordered, distinct, nonempty role in that group.
+Both rules must belong to the same pinned pack and be registered.
+
+The target list must match every reference in order. Each source member
+must have the same declared type as the target member at that position.
+Check for `validation.target-selection`, `validation.target-group` and
+`validation.paired-member-type` respectively when selection, order or types
+are invalid. See the [migration guide](migration.md#upgrading-to-metamodel-021)
+before changing a pack pin.
 
 ## Member references to relationship roles
 

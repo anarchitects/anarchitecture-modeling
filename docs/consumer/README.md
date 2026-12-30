@@ -16,11 +16,11 @@ Metamodel pins an exact core version. The two version numbers can differ.
 Keep your application lockfile. A core-only application can omit metamodel.
 
 **Linux ARM64 with glibc and Intel macOS require 0.1.1 or later.**
-Use metamodel 0.2.0 for [member reference validation](api.md#member-references-to-relationship-roles).
-See the [upgrade and rollback steps](migration.md#upgrading-to-metamodel-020).
+Use metamodel 0.2.1 for [ordered target validation](api.md#matching-an-ordered-target-group).
+See the [upgrade and rollback steps](migration.md#upgrading-to-metamodel-021).
 
 ```sh
-npm install --save-exact @anarchitects/modeling-core@0.1.1 @anarchitects/modeling-metamodel@0.2.0
+npm install --save-exact @anarchitects/modeling-core@0.1.1 @anarchitects/modeling-metamodel@0.2.1
 ```
 
 The pair includes prebuilt Node-API addons, browser WASM assets and TypeScript
@@ -319,8 +319,8 @@ Synthetic examples and proofs do **not** certify ArchiMate, 3NF, Kimball, Data V
 or Medallion conformance. No licensed standard taxonomy, universal transformation
 engine, renderer/editor framework, database adapter or governance enforcement
 engine is shipped. Method packs and host applications own those concerns.
-Metamodel 0.2.0 supports bounded additive profiles, external reference
-properties and member references to relationship roles. Consumers on 0.0.3 can use the existing local
+Metamodel 0.2.1 supports bounded additive profiles, external reference
+properties, member references to relationship roles and ordered target groups. Consumers on 0.0.3 can use the existing local
 reference and provenance contracts. See the [API reference](api.md) for the actual supported export surface
 and [migration guide](migration.md) for consumer checks and rollback.
 

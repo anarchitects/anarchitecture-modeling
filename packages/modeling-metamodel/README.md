@@ -14,7 +14,7 @@ Use **Node.js 24** and ES modules for the quick start. TypeScript declarations
 are included. The package ships prebuilt Rust bindings. You need neither a
 Rust toolchain nor a JavaScript compiler to run the example.
 
-The example imports both packages. Metamodel 0.2.0 requires exactly
+The example imports both packages. Metamodel 0.2.1 requires exactly
 `@anarchitects/modeling-core` 0.1.1. The packages are versioned independently.
 Keep your application lockfile.
 On Linux ARM64 with glibc or Intel macOS, check that the current npm
@@ -184,8 +184,8 @@ result types. Use public package-root imports, not internal file paths.
 
 ## Matching an ordered target group
 
-Use `foundation:target-member-group` version `1` when membership and order
-are part of the reference. Give the rule a new identity and use a new
+Starting with 0.2.1, use `foundation:target-member-group` version `1` when
+membership and order are part of the reference. Give the rule a new identity and use a new
 semantic pack pin. Keep the two roles from the [ordered endpoint
 example](../../docs/consumer/api.md#ordered-relationship-member-groups).
 The relationship instance supplies exactly two parameters.
