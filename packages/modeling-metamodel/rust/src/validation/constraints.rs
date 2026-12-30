@@ -70,6 +70,10 @@ impl Validator<'_> {
             def.rule.operator.id.as_str(),
             def.rule.operator.version.as_str(),
         );
+        let endpoint = matches!(
+            operator,
+            ENDPOINT_MEMBER_GROUPS_OPERATOR | TARGET_MEMBER_GROUP_OPERATOR
+        );
         let mut names = HashSet::new();
         for (i, role) in inst.roles.iter().enumerate() {
             let at = at!(location, "roles", i);
@@ -105,7 +109,7 @@ impl Validator<'_> {
             {
                 self.error(
                     "validation.duplicate-member",
-                    if operator == ENDPOINT_MEMBER_GROUPS_OPERATOR {
+                    if endpoint {
                         at!(&at, "group", "members", j)
                     } else {
                         at.clone()
@@ -160,7 +164,7 @@ impl Validator<'_> {
         if count != 1 || !supported {
             return;
         }
-        if inst.parameters.iter().next().is_some() {
+        if operator != TARGET_MEMBER_GROUP_OPERATOR && inst.parameters.iter().next().is_some() {
             self.report(
                 "validation.unsupported-parameters",
                 at!(location, "parameters"),
@@ -182,7 +186,7 @@ impl Validator<'_> {
             }
             return;
         }
-        if operator == ENDPOINT_MEMBER_GROUPS_OPERATOR {
+        if endpoint {
             self.endpoint_groups(b, def, location, &source);
             return;
         }
@@ -297,7 +301,11 @@ impl Validator<'_> {
             self.error(
                 "validation.rule-subject",
                 location.clone(),
-                "The endpoint-member-groups operator requires a relationship subject.",
+                if def.rule.operator.id == TARGET_MEMBER_GROUP_OPERATOR.0 {
+                    "The target-member-group operator requires a relationship subject."
+                } else {
+                    "The endpoint-member-groups operator requires a relationship subject."
+                },
                 provenance,
             );
             return;
@@ -350,6 +358,99 @@ impl Validator<'_> {
                 provenance,
                 "Use a member owned by the relationship endpoint for this role.",
             );
+        }
+        if def.rule.operator.id == TARGET_MEMBER_GROUP_OPERATOR.0 {
+            self.target_group(&binding.instance, &rel.target, location, provenance);
+        }
+    }
+
+    fn target_group(
+        &mut self,
+        instance: &ConstraintInstance,
+        target: &ElementReference,
+        location: &ModelLocation,
+        provenance: &ValidationProvenance,
+    ) {
+        let parameters = &instance.parameters;
+        let (
+            Some(ModelValue::Scalar(Scalar::String(constraint))),
+            Some(ModelValue::Scalar(Scalar::String(role))),
+            2,
+        ) = (
+            parameters.get("foundation:targetConstraint"),
+            parameters.get("foundation:targetRole"),
+            parameters.iter().count(),
+        )
+        else {
+            self.error(
+                "validation.target-selection",
+                at!(location, "parameters"),
+                "Supply only foundation:targetConstraint and foundation:targetRole as strings.",
+                provenance,
+            );
+            return;
+        };
+        let reference = ConstraintReference {
+            pack: instance.definition.pack.clone(),
+            id: constraint.clone(),
+        };
+        let declared = reference.resolve(&self.composition.packs).is_some_and(|d| {
+            (
+                d.rule.operator.id.as_str(),
+                d.rule.operator.version.as_str(),
+            ) == MEMBER_GROUP_OPERATOR
+                && d.roles
+                    .iter()
+                    .any(|r| r.id == *role && r.ordered && r.distinct)
+        });
+        let mut matches = self.bindings.iter().filter(|b| {
+            matches!(&b.subject, ModelEntityReference::Element(e) if e == target)
+                && b.instance.definition == reference
+        });
+        let selected = matches
+            .next()
+            .and_then(|b| b.instance.roles.iter().find(|r| r.role == *role));
+        let Some(expected) = selected
+            .filter(|r| declared && !r.group.members.is_empty() && matches.next().is_none())
+        else {
+            self.error(
+                "validation.target-selection",
+                at!(location, "parameters"),
+                "Select a nonempty ordered distinct role on exactly one target member-group binding in this pack.",
+                provenance,
+            );
+            return;
+        };
+        // endpoint_groups has checked both role names, owners and arity.
+        let source_index = usize::from(instance.roles[0].role != "foundation:source");
+        let source = &instance.roles[source_index].group.members;
+        let destination = &instance.roles[1 - source_index].group.members;
+        if *destination != expected.group.members {
+            self.error(
+                "validation.target-group",
+                at!(location, "roles", 1 - source_index, "group", "members"),
+                "Supply the entire selected target group in declared order.",
+                provenance,
+            );
+        }
+        for (i, (a, b)) in source.iter().zip(destination).enumerate() {
+            let member_type = |r: &MemberReference| {
+                self.model
+                    .members
+                    .iter()
+                    .find(|m| m.id == r.id)
+                    .map(|m| &m.type_id)
+            };
+            if let (Some(left), Some(right)) = (member_type(a), member_type(b))
+                && left != right
+            {
+                self.error(
+                    "validation.paired-member-type",
+                    at!(location, "roles", source_index, "group", "members", i),
+                    "Pair members of the same declared type at this position.",
+                    provenance,
+                );
+            }
         }
     }
 

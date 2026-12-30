@@ -374,3 +374,87 @@ describe('ordered endpoint member groups', () => {
   });
 });
 type Case = ReturnType<typeof fixture>;
+
+describe('target-member-group v1', () => {
+  it('distinguishes a selected target sequence from an arbitrary endpoint group', () => {
+    const { snapshot, binding, target, model, context, roles, rule } =
+      fixture();
+    const pack = binding.instance.definition.pack;
+    const base = context.packs[0];
+    const identity = { pack, id: 'pair:identity' } as const;
+    const keyRule = {
+      id: 'pair:identity-shape',
+      version: '1',
+      operator: { id: 'foundation:member-group', version: '1' },
+    } as const;
+    const matchRule = {
+      ...rule,
+      operator: { id: 'foundation:target-member-group', version: '1' },
+    } as const;
+    const schema: ModelingPackDefinition = {
+      ...base,
+      types: base.types.map((t) =>
+        t.kind === 'element' ? { ...t, constraints: [identity] } : t,
+      ),
+      constraints: [
+        { ...base.constraints[0], rule: matchRule },
+        {
+          id: identity.id,
+          mandatory: false,
+          rule: keyRule,
+          roles: [{ ...roles[0], id: 'pair:columns' }],
+        },
+      ],
+    };
+    const parameters = {
+      'foundation:targetConstraint': { kind: 'scalar', value: identity.id },
+      'foundation:targetRole': { kind: 'scalar', value: 'pair:columns' },
+    } as const;
+    const constraints = [
+      { ...binding, instance: { ...binding.instance, parameters } },
+      {
+        subject: model.relationships[0].target,
+        instance: {
+          definition: identity,
+          parameters: {},
+          roles: [{ role: 'pair:columns', group: { members: [...target] } }],
+        },
+      },
+    ] as const;
+    const rules = [keyRule, matchRule].map((rule) => ({ pack, rule }));
+    const validate = () =>
+      validateModel({
+        model,
+        profile: snapshot.profile,
+        registry: [schema],
+        rules,
+        constraints,
+      });
+    expect(validate()).toMatchObject({
+      status: 'valid',
+      semantics: 'complete',
+    });
+    target.reverse();
+    expect(validate()).toMatchObject({
+      status: 'invalid',
+      diagnostics: [
+        {
+          code: 'validation.target-group',
+          location: {
+            entity: binding.subject,
+            path: [
+              'constraints',
+              0,
+              'instance',
+              'roles',
+              0,
+              'group',
+              'members',
+            ],
+          },
+          provenance: { rule: matchRule },
+        },
+      ],
+    });
+  });
+});
