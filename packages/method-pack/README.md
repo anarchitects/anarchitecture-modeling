@@ -7,6 +7,13 @@ to modeling-metamodel. A host needs only the selected artifacts and compatible
 runtime. Start with the [ER walkthrough](er/README.md) or the
 [dimensional order-line example](dimensional/README.md).
 
+The [Relational example](relational/README.md) pairs composite and business
+keys across Customer, Order and OrderLine. Compare the same snapshot in
+[JSON](relational/examples/customer-orders.json) and
+[YAML](relational/examples/customer-orders.yaml). Its foreign keys use
+`foundation:target-member-group@1` to check the selected key in order
+and match the column types at each position.
+
 ## Implementation and independent review
 
 Implement original definitions and tests within the selected scope while
@@ -142,6 +149,8 @@ dimension. Obtain those expectations independently of the archive.
 The byte loader first shipped in [anarchitects-modeling-metamodel](../modeling-metamodel/rust/README.md#load-a-portable-method-pack)
 0.0.3. The dimensional pack requires the member reference operator from
 Rust metamodel 0.1.0 with core 0.0.2 or npm metamodel 0.2.0 with core 0.1.1.
+For the relational pack use Rust metamodel 0.1.1 or npm metamodel 0.2.1
+with the same respective core versions.
 Prepare a `MethodPackSource` per unique
 selected pin and call `load_method_packs(&profile, &sources)`. Supply each
 dependency explicitly. Inspect diagnostics on failure. On success use
@@ -156,6 +165,7 @@ yarn nx run method-pack-er:build
 yarn nx run method-pack-er:test
 yarn nx run method-pack-er:binding-check
 yarn nx run-many -t test binding-check --projects=method-pack-dimensional
+yarn nx run-many -t test binding-check --projects=method-pack-relational
 ```
 
 The [builder](../../tools/method-packs/archive.py) uses the Python standard

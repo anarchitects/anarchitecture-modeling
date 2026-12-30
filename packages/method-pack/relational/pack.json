@@ -1,0 +1,648 @@
+{
+  "id": "foundation-relational",
+  "version": "1.0.0",
+  "contractVersion": "1",
+  "displayName": "Relational schema",
+  "implementation": "scaffold",
+  "dimensions": ["method"],
+  "requires": [],
+  "conflicts": [],
+  "extensions": [],
+  "types": [
+    {
+      "kind": "element",
+      "id": "rel:schema",
+      "properties": [
+        {
+          "id": "rel:physical-name",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "kind": "element",
+      "id": "rel:table",
+      "properties": [
+        {
+          "id": "rel:physical-name",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        },
+        {
+          "id": "rel:schema",
+          "required": true,
+          "value": {
+            "kind": "reference",
+            "target": {
+              "kind": "element",
+              "types": [
+                {
+                  "kind": "element",
+                  "id": "rel:schema",
+                  "pack": {
+                    "id": "foundation-relational",
+                    "version": "1.0.0",
+                    "contractVersion": "1"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "constraints": [
+        {
+          "id": "rel:keys",
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "element",
+      "id": "rel:view",
+      "properties": [
+        {
+          "id": "rel:physical-name",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        },
+        {
+          "id": "rel:schema",
+          "required": true,
+          "value": {
+            "kind": "reference",
+            "target": {
+              "kind": "element",
+              "types": [
+                {
+                  "kind": "element",
+                  "id": "rel:schema",
+                  "pack": {
+                    "id": "foundation-relational",
+                    "version": "1.0.0",
+                    "contractVersion": "1"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "rel:inputs",
+          "required": true,
+          "value": {
+            "kind": "list",
+            "items": {
+              "kind": "reference",
+              "target": {
+                "kind": "element",
+                "types": [
+                  {
+                    "kind": "element",
+                    "id": "rel:table",
+                    "pack": {
+                      "id": "foundation-relational",
+                      "version": "1.0.0",
+                      "contractVersion": "1"
+                    }
+                  }
+                ]
+              }
+            },
+            "cardinality": {
+              "min": 1,
+              "max": null
+            }
+          }
+        }
+      ],
+      "constraints": [
+        {
+          "id": "rel:projection",
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "member",
+      "id": "rel:integer",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "rel:table",
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        },
+        {
+          "kind": "element",
+          "id": "rel:view",
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "id": "rel:physical-name",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        },
+        {
+          "id": "rel:nullable",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "boolean",
+            "permittedValues": [false]
+          }
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "kind": "member",
+      "id": "rel:code",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "rel:table",
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        },
+        {
+          "kind": "element",
+          "id": "rel:view",
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "id": "rel:physical-name",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        },
+        {
+          "id": "rel:nullable",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "boolean",
+            "permittedValues": [false]
+          }
+        },
+        {
+          "id": "rel:length",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "number",
+            "permittedValues": [24]
+          }
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "kind": "member",
+      "id": "rel:text",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "rel:table",
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        },
+        {
+          "kind": "element",
+          "id": "rel:view",
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "id": "rel:physical-name",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        },
+        {
+          "id": "rel:nullable",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "boolean"
+          }
+        },
+        {
+          "id": "rel:length",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "number",
+            "permittedValues": [64, 128, 256]
+          }
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "kind": "member",
+      "id": "rel:decimal",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "rel:table",
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        },
+        {
+          "kind": "element",
+          "id": "rel:view",
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "id": "rel:physical-name",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        },
+        {
+          "id": "rel:nullable",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "boolean"
+          }
+        },
+        {
+          "id": "rel:precision",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "number",
+            "permittedValues": [12, 18]
+          }
+        },
+        {
+          "id": "rel:scale",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "number",
+            "permittedValues": [2, 4]
+          }
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "kind": "relationship",
+      "id": "rel:foreign-key",
+      "endpointPairs": [
+        {
+          "source": {
+            "role": "rel:referencing",
+            "types": [
+              {
+                "kind": "element",
+                "id": "rel:table",
+                "pack": {
+                  "id": "foundation-relational",
+                  "version": "1.0.0",
+                  "contractVersion": "1"
+                }
+              }
+            ]
+          },
+          "target": {
+            "role": "rel:referenced",
+            "types": [
+              {
+                "kind": "element",
+                "id": "rel:table",
+                "pack": {
+                  "id": "foundation-relational",
+                  "version": "1.0.0",
+                  "contractVersion": "1"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "properties": [
+        {
+          "id": "rel:physical-name",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        }
+      ],
+      "constraints": [
+        {
+          "id": "rel:pairs",
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ]
+    }
+  ],
+  "constraints": [
+    {
+      "id": "rel:keys",
+      "mandatory": true,
+      "rule": {
+        "id": "rel:keys-shape",
+        "version": "1.0.0",
+        "operator": {
+          "id": "foundation:member-group",
+          "version": "1"
+        }
+      },
+      "roles": [
+        {
+          "id": "rel:primary",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "rel:integer",
+              "pack": {
+                "id": "foundation-relational",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            },
+            {
+              "kind": "member",
+              "id": "rel:code",
+              "pack": {
+                "id": "foundation-relational",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 1,
+            "max": null
+          },
+          "ordered": true,
+          "distinct": true
+        },
+        {
+          "id": "rel:business",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "rel:integer",
+              "pack": {
+                "id": "foundation-relational",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            },
+            {
+              "kind": "member",
+              "id": "rel:code",
+              "pack": {
+                "id": "foundation-relational",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 0,
+            "max": null
+          },
+          "ordered": true,
+          "distinct": true
+        },
+        {
+          "id": "rel:alternate",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "rel:integer",
+              "pack": {
+                "id": "foundation-relational",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            },
+            {
+              "kind": "member",
+              "id": "rel:code",
+              "pack": {
+                "id": "foundation-relational",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 0,
+            "max": null
+          },
+          "ordered": true,
+          "distinct": true
+        }
+      ]
+    },
+    {
+      "id": "rel:projection",
+      "mandatory": true,
+      "rule": {
+        "id": "rel:projection-shape",
+        "version": "1.0.0",
+        "operator": {
+          "id": "foundation:member-group",
+          "version": "1"
+        }
+      },
+      "roles": [
+        {
+          "id": "rel:outputs",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "rel:integer",
+              "pack": {
+                "id": "foundation-relational",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            },
+            {
+              "kind": "member",
+              "id": "rel:code",
+              "pack": {
+                "id": "foundation-relational",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            },
+            {
+              "kind": "member",
+              "id": "rel:text",
+              "pack": {
+                "id": "foundation-relational",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            },
+            {
+              "kind": "member",
+              "id": "rel:decimal",
+              "pack": {
+                "id": "foundation-relational",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 1,
+            "max": null
+          },
+          "ordered": true,
+          "distinct": true
+        }
+      ]
+    },
+    {
+      "id": "rel:pairs",
+      "mandatory": true,
+      "rule": {
+        "id": "rel:pairs-shape",
+        "version": "1.0.0",
+        "operator": {
+          "id": "foundation:target-member-group",
+          "version": "1"
+        }
+      },
+      "roles": [
+        {
+          "id": "foundation:source",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "rel:integer",
+              "pack": {
+                "id": "foundation-relational",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            },
+            {
+              "kind": "member",
+              "id": "rel:code",
+              "pack": {
+                "id": "foundation-relational",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 1,
+            "max": null
+          },
+          "ordered": true,
+          "distinct": true
+        },
+        {
+          "id": "foundation:target",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "rel:integer",
+              "pack": {
+                "id": "foundation-relational",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            },
+            {
+              "kind": "member",
+              "id": "rel:code",
+              "pack": {
+                "id": "foundation-relational",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 1,
+            "max": null
+          },
+          "ordered": true,
+          "distinct": true
+        }
+      ]
+    }
+  ]
+}

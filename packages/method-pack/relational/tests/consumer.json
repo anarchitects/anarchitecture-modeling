@@ -1,0 +1,33 @@
+{
+  "pack": {
+    "id": "foundation-relational",
+    "version": "1.0.0",
+    "contractVersion": "1"
+  },
+  "rules": [
+    {
+      "id": "rel:keys-shape",
+      "version": "1.0.0",
+      "operator": {
+        "id": "foundation:member-group",
+        "version": "1"
+      }
+    },
+    {
+      "id": "rel:projection-shape",
+      "version": "1.0.0",
+      "operator": {
+        "id": "foundation:member-group",
+        "version": "1"
+      }
+    },
+    {
+      "id": "rel:pairs-shape",
+      "version": "1.0.0",
+      "operator": {
+        "id": "foundation:target-member-group",
+        "version": "1"
+      }
+    }
+  ]
+}

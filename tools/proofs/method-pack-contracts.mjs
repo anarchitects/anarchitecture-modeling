@@ -14,6 +14,7 @@ import lock from '../method-packs/consumer/npm-lock.json' with { type: 'json' };
 
 const suites = [
   'dimensional-proof',
+  'relational-proof',
   'endpoint-member-groups',
   'semantic-comparison',
   'document-codec',
