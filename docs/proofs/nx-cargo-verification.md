@@ -1,8 +1,27 @@
 # Verifying the Nx/Cargo workspace
 
-For the current pin, see [native build staging](#native-build-staging). The [workspace integration](#workspace-integration) records #300. The [published nx-rust comparison](#published-nx-rust-comparison) checks graph and boundary parity for #103. The [capability-first replay](#capability-first-replay) records the results after the project moves. The original #110 measurements follow.
+For the current pin, see [portable local cache](#portable-local-cache). The [workspace integration](#workspace-integration) records #300. The [published nx-rust comparison](#published-nx-rust-comparison) checks graph and boundary parity for #103. The [capability-first replay](#capability-first-replay) records the results after the project moves. The original #110 measurements follow.
 
 On 12 December 2026, the two Cargo crates and their Node consumer passed the graph, scheduling and local cache checks on macOS ARM64. The reference revision is `52b81910c33fc8a672e7ffe662694a715a733b3e`, after the #118 stack merged. The run used Homebrew Rust and Cargo 1.100.1, Node 24.24.0, Yarn 4.18.1 and Nx 24.1.1. The explicit project configuration is the baseline for evaluating a future inference plugin. [Workspace configuration](explicit-cargo-workspace.md) · [Verification issue #110](https://github.com/anarchitects/anarchitecture-modeling/issues/110) · [Plugin evaluation #103](https://github.com/anarchitects/anarchitecture-modeling/issues/103)
+
+## Portable local cache
+
+[0.0.7](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.7) extends the [0.0.6 staging setup](#native-build-staging) at Modeling `f258d1c`. The installed files matched the npm archive with SHA-256 `0558612a5df13fb586c59aae88da2ecd4ac6b13c582fda89dafa034259712882`. [Plugins #804](https://github.com/anarchitects/anarchitecture-plugins/pull/804) covers the packed plugin. Modeling uses its own [native matrix](../../.github/workflows/node-bindings.yml) with Nx 24.2.1, Yarn 4.19.0, Node 24.24.0 and Rust/Cargo 1.100.1.
+
+From a committed checkout with Corepack and the [native tools](explicit-cargo-workspace.md#native-build-and-test-ownership) available, run the focused replay.
+
+```sh
+cargo fetch --locked
+node tools/proofs/nx-cargo/workspace.mjs --native
+```
+
+The proof installs HEAD in a disposable clone with an empty local cache. It checks the Rust host against the four inferred compilation plans. A cold run executes 13 tasks. On macOS ARM64, Linux x64 glibc and Windows x64 MSVC, four compilations must hit the local cache both warm and after deleting all staged and intermediate files. All six SHA-256 digests must match the cold build. Linux ARM64 glibc exercises the fresh fallback with all 13 tasks executing every time. Each runner checks dev/release separation, executes both staged probes and runs the Node consumer fresh.
+
+Changing core source and then changing the toolchain file independently must rerun both profiles for both crates. The toolchain edit preserves the installed compiler version. Reverting the inputs must recover the original artifacts on qualified hosts. A foreign target must fail even with a warm cache. Each runner owns its cache. No artifacts or cache entries move between hosts.
+
+Use `node tools/proofs/nx-cargo/workspace.mjs "$(git rev-parse HEAD)"` for the wider POSIX replay including the two explicit tests, discovery isolation, affected selection and compiler failure. The no-argument command below retains the #110 baseline.
+
+**Rollback.** In a disposable macOS ARM64 checkout, compare the upgrade with `f258d1c` using the [native task commands](explicit-cargo-workspace.md#nx-tasks-and-artifacts). Use a separate local cache and clean output trees for each revision. Restore the matching manifest and lockfile together and run `yarn install --immutable` after switching. The older pin only qualifies macOS ARM64. Reapply the upgrade and repeat the focused replay. The original #300 and #301 fixtures retain their historical pins.
 
 ## Native build staging
 
@@ -39,7 +58,7 @@ Run the [workspace integration checks](#workspace-integration) at the current co
 ```sh
 deps=$(mktemp -d)
 npm install --prefix "$deps" --ignore-scripts --no-audit --no-fund --save-exact \
-  nx@24.2.1 @nx/devkit@24.2.1 @nx/js@24.2.1 @nx/conformance@24.2.1 @anarchitects/nx-rust@0.0.6
+  nx@24.2.1 @nx/devkit@24.2.1 @nx/js@24.2.1 @nx/conformance@24.2.1 @anarchitects/nx-rust@0.0.7
 node tools/proofs/nx-cargo/conformance.mjs "$deps/node_modules" --nx-rust
 ```
 

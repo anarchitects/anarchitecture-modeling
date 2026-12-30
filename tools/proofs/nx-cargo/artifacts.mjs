@@ -16,11 +16,15 @@ export function nativeArtifacts(cwd, metadataFile, coreRoot, metaRoot) {
       .map((p) => p.name),
   );
   const library = (name) => 'lib' + crates[name].replaceAll('-', '_') + '.rlib';
+  const example =
+    process.platform === 'win32' ? 'binding_probe.exe' : 'binding_probe';
+  const probePath = (profile) =>
+    metaRoot + '/dist/native/' + profile + '/' + example;
   const outputs = ['dev', 'release'].flatMap((profile) => [
     coreRoot + '/dist/native/' + profile + '/' + library('modeling-core'),
     metaRoot + '/dist/native/' + profile + '/' + library('modeling-metamodel'),
-    metaRoot + '/dist/native/' + profile + '/binding_probe',
+    probePath(profile),
   ]);
   const digests = () => Object.fromEntries(outputs.map((f) => [f, sha(f)]));
-  return { crates, outputs, digests, sha };
+  return { crates, outputs, digests, sha, probePath };
 }

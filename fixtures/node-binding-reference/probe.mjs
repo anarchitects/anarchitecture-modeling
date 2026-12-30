@@ -25,7 +25,8 @@ const metamodel = defaults.find(
 );
 const probe = join(
   dirname(metamodel.manifest_path),
-  'dist/native/dev/binding_probe',
+  'dist/native/dev',
+  process.platform === 'win32' ? 'binding_probe.exe' : 'binding_probe',
 );
 const crate = execFileSync(probe, { encoding: 'utf8' }).trimEnd();
 assert.equal(crate, metamodel.name);
