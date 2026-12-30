@@ -1,3 +1,21 @@
+## 0.2.1 (2026-12-30)
+
+### 🚀 Features
+
+- **modeling-metamodel-rust:** validate ordered target groups and paired member types ([#330](https://github.com/anarchitects/anarchitecture-modeling/pull/330), [#329](https://github.com/anarchitects/anarchitecture-modeling/issues/329))
+
+### 📦 Build
+
+- infer native Cargo builds and staging with nx-rust 0.0.6 ([#327](https://github.com/anarchitects/anarchitecture-modeling/pull/327))
+
+### 🏡 Chore
+
+- **modeling-metamodel-rust:** prepare 0.1.1 for ordered target validation ([f8336a6](https://github.com/anarchitects/anarchitecture-modeling/commit/f8336a6))
+
+### ❤️ Thank You
+
+- Johan Vrolix @vrxj81
+
 ## 0.2.0 (2026-12-29)
 
 ### 🚀 Features

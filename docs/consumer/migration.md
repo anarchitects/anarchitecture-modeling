@@ -65,10 +65,24 @@ references. Check host-specific packaging and lifecycle behavior separately; the
 portable example cannot prove that a native extension, server or browser host
 works. Avoid shipping two competing Foundation implementations during transition.
 
+## Upgrading to metamodel 0.2.1
+
+Keep core at 0.1.1. Save your lockfile, pack and documents before
+[installing 0.2.1](README.md#installation-and-compatibility).
+Existing rules and document formats are unchanged. To adopt
+[ordered target validation](api.md#matching-an-ordered-target-group),
+use a new semantic pack pin. Verify a complete match, reversed targets
+and a pair of different member types on each runtime you deploy.
+
+On rollback, restore the previous lockfile, pack and matching documents
+together. Keep documents using the new operator read-only on older hosts.
+The npm 0.2.0 reader reports partial coverage and the Rust 0.1.0 portable
+loader rejects the operator.
+
 ## Upgrading to metamodel 0.2.0
 
 Keep core at 0.1.1. Save your current application and lockfile, then
-[install metamodel 0.2.0](README.md#installation-and-compatibility) and
+install `@anarchitects/modeling-metamodel@0.2.0` and
 rerun your saved documents on each runtime you deploy. Existing imports,
 pack pins and document formats still work.
 

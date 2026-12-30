@@ -4,6 +4,14 @@ Version numbers below identify releases and compatibility changes. For normal
 installation, follow the [consumer guide](README.md#installation-and-compatibility)
 and keep your dependency lockfile.
 
+## Metamodel 0.2.1
+
+Node-API and WASM use Rust metamodel 0.1.1 and retain the exact npm core
+0.1.1 dependency. Packs can opt into [ordered target validation](api.md#matching-an-ordered-target-group)
+to match a whole group on the referenced element and check corresponding
+member types. Existing endpoint checks remain available. See the
+[upgrade and rollback instructions](migration.md#upgrading-to-metamodel-021).
+
 ## Metamodel 0.2.0
 
 The Node-API and WASM bindings use Rust metamodel 0.1.0 and require
