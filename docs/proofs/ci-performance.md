@@ -42,13 +42,28 @@ workflows, with separate clocks. Other workflows are excluded.
 
 The original binding runs had five jobs. The later 13-job matrix added
 native hosts and cache checks. #334 split out the Ubuntu rehearsal and
-#338 added a four-second selection job. Only #338 used all the changes.
+#338 added a four-second selection job. Only #338 in that sample used all the changes.
 Its [required PR check](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52956094213)
 took 134 s, [main push](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52957885747)
 149 s and [binding proof](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52956094220)
 499 s. The [#262 local comparison](../ci.md#local-comparison-for-262)
 took 48.6 s for ordinary prose and 91.8 s for both shipped Rust READMEs.
-Local times exclude runner setup and cannot settle the hosted 120 s goal.
+Local times exclude runner setup.
+
+### Hosted prose check
+
+The [first documentation run on #339](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52958867458)
+at `01fb940` met the 120 s goal in one observation. The required job queued
+for 7 s, ran for 97 s and finished 104 s after creation. Its parallel
+[binding selection](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52958867340)
+queued for 3 s, ran for 5 s and skipped all eight downstream jobs. Combined
+usage was 1.70 Linux runner minutes, with no macOS or Windows work.
+
+All 181 applicable tests passed. The archive fixture, snapshot, independent
+install and consumer upload were omitted. Yarn restored 55,536,501 bytes in
+0.59 s. Nx reported no tasks, so there were no task hits or misses. The log
+shows a 24.6 s gap between that message and the summary. Check whether it
+persists after the #259 usage reset before attributing it to a service.
 
 ## Runner cost and delays
 
