@@ -68,25 +68,39 @@ jobs:
           node --test tools/release/*.test.mjs
 
       - name: Validate affected projects or all projects
+        id: validation
         env:
           COMPARISON_STATUS: ${{ steps.shas.outcome }}
           COMPARISON_BASE: ${{ steps.shas.outputs.base }}
           COMPARISON_HEAD: ${{ steps.shas.outputs.head }}
         run: node tools/ci/validate.mjs
 
-      - name: Verify publishing authorization and deterministic candidate archives
+      - name: Verify publishing authorization
+        shell: bash
         env:
           NX_NO_CLOUD: 'true'
+          IMPACT: ${{ steps.validation.outputs.impact }}
         run: |
+          # This archive fixture builds every package even for an empty Nx selection.
+          if [[ "$IMPACT" == prose ]]; then
+            GLOBIGNORE=tools/publishing/source-versions.test.mjs
+          fi
           node --test tools/publishing/*.test.mjs
-          node tools/publishing/verify-archives.mjs
+
+      - name: Verify deterministic candidate archives
+        if: steps.validation.outputs.impact != 'prose'
+        env:
+          NX_NO_CLOUD: 'true'
+        run: node tools/publishing/verify-archives.mjs
 
       - name: Prove a fresh independent npm consumer
+        if: steps.validation.outputs.impact != 'prose'
         env:
           NX_NO_CLOUD: 'true'
         run: node tools/consumer/check.mjs tmp/independent-consumer
 
       - uses: actions/upload-artifact@v7
+        if: steps.validation.outputs.impact != 'prose'
         with:
           name: independent-consumer-evidence
           path: tmp/independent-consumer/**/*.json
