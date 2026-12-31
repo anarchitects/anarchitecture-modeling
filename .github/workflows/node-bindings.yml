@@ -173,8 +173,40 @@ jobs:
           name: node-addons-macos-x64
           path: dist/node-bindings/modeling-*
           if-no-files-found: error
+  cargo-rehearsal:
+    runs-on: ubuntu-24.04
+    env:
+      NX_NO_CLOUD: 'true'
+      RUSTUP_TOOLCHAIN: 1.100.1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Prepare the locked release fixtures
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          cargo fetch --locked
+          cargo fetch --locked --manifest-path tools/conformance/rust/Cargo.toml
+          corepack enable
+          yarn install --immutable
+      - name: Rehearse Cargo release preparation against the accepted layout
+        run: python3 tools/release/prove-cargo-release.py --evidence tmp/cargo-release-proof
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cargo-release-rehearsal
+          path: tmp/cargo-release-proof/
+          if-no-files-found: error
   assemble:
-    needs: [ubuntu, alpine, debian, intel]
+    # The rehearsal gates candidate creation. Only the four native jobs supply binaries.
+    needs: [ubuntu, alpine, debian, intel, cargo-rehearsal]
     runs-on: macos-26
     env:
       NX_NO_CLOUD: 'true'
@@ -200,6 +232,7 @@ jobs:
         run: |
           test "$(uname -m)" = arm64
           rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+          cargo fetch --locked
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           cli=wasm-bindgen-0.2.130-aarch64-apple-darwin
           curl --fail --location --retry 2 "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/$cli.tar.gz" -o "$RUNNER_TEMP/$cli.tar.gz"
@@ -208,16 +241,6 @@ jobs:
           echo "WASM_BINDGEN=$RUNNER_TEMP/$cli/wasm-bindgen" >> "$GITHUB_ENV"
           corepack enable
           yarn install --immutable
-      - name: Rehearse Cargo release preparation against the accepted layout
-        run: |
-          cargo fetch --locked
-          cargo fetch --locked --manifest-path tools/conformance/rust/Cargo.toml
-          python3 tools/release/prove-cargo-release.py --evidence tmp/cargo-release-proof
-      - uses: actions/upload-artifact@v7
-        with:
-          name: cargo-release-rehearsal
-          path: tmp/cargo-release-proof/
-          if-no-files-found: error
       - name: Match the production publisher's npm toolchain
         if: inputs.production
         run: npm install --global npm@11.19.1 --ignore-scripts

@@ -22,6 +22,40 @@ Ubuntu x64, Alpine x64, Debian ARM64 and Intel macOS build and exercise both add
 
 On pull requests, the same workflow runs the [semantic Cargo proof](proofs/nx-cargo-verification.md#portable-local-cache) independently on macOS ARM64, Ubuntu x64 glibc and Windows x64 MSVC for local restoration and Ubuntu ARM64 for fresh execution. These jobs share no Nx cache or release inputs. Windows coverage applies to the semantic build and example executable only.
 
+### Cargo rehearsal and candidate ordering
+
+The [Cargo rehearsal](cargo-release.md#rehearsal-evidence) starts on Ubuntu
+x64 alongside the four native producers. It uses full history and tags from
+the PR head or reusable caller SHA. Fetch both the workspace and conformance
+locks before running the offline fixtures in disposable clones. Download
+`cargo-release-rehearsal` from the run to inspect the receipts.
+
+Apple Silicon assembly waits for all four producers and a successful rehearsal
+upload. It fetches its own workspace lock for frozen tests and graph discovery,
+then builds the Apple addon and WASM from the same revision. Only native addon
+artifacts cross into assembly. A rehearsal failure blocks the canonical pair,
+all four installed checks, preview preparation and production retention.
+Fix the failure before retrying the proof. A successful native job alone
+cannot qualify a candidate.
+
+To compare schedules for [#258](https://github.com/anarchitects/anarchitecture-modeling/issues/258),
+measure creation to first job start, first start to last finish, and the sum
+of job durations per OS. Include the PR-only cache matrix and count the
+extra Ubuntu setup. Keep reusable calls separate. Compare the rehearsal
+finish with the last native producer to see which delayed assembly.
+Before the split, [#328](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52721205204),
+[#330](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52745918313),
+[#331](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52834639211)
+and [#332](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52843059634)
+took 625–803 seconds from first start to last finish. The serial rehearsal
+step took 130–197 seconds including both fetches.
+
+To roll back, revert the scheduling change and its workflow tests together.
+Restore both locked fetches, rehearsal and evidence upload in `assemble`
+before the production npm setup. Keep all four native prerequisites.
+
+### Installed binding checks
+
 The four producer hosts install that exact pair with scripts disabled and only Node on the consumer path. Each checks both root imports, the loaded binaries, missing and unsupported targets, declarations, a locked reinstall, public examples, parity and rollback. Use the same archives and record their digests on each host when testing additional Node versions under [#239](https://github.com/anarchitects/anarchitecture-modeling/issues/239). The manual npm preview reuses this workflow and passes its archives directly to the independent consumer. Ordinary CI also builds a private, host-only snapshot for fast packaging and installation checks. For a Mac/Safari replay, select the producer’s PR head and run ID, verify the digests and use the [post-move install commands](proofs/capability-first-migration.md#replay-the-exact-comparison). The [release rehearsal](proofs/binding-release-rehearsal.md#post-move-rehearsal-184) uses those retained bytes. The separately pinned historical parity workflow exercises its own baseline.
 
 ## Configuration
