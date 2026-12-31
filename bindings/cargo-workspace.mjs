@@ -1,5 +1,66 @@
 import { execFileSync } from 'node:child_process';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
+
+// Cargo owns its local build directory. Always ask it to check freshness,
+// then accept only the selected member's release product from this invocation.
+export function buildBinding({
+  manifest,
+  member,
+  target,
+  targetDir,
+  env,
+  addon,
+}) {
+  // Match nx-rust's macOS install name without passing addon linker flags
+  // to dependencies or embedding this checkout's Cargo scratch path.
+  const installName = addon && process.platform === 'darwin';
+  const messages = execFileSync(
+    'cargo',
+    [
+      installName ? 'rustc' : 'build',
+      '--locked',
+      '--release',
+      '--lib',
+      '--manifest-path',
+      manifest,
+      '--package',
+      member,
+      '--target',
+      target,
+      '--target-dir',
+      targetDir,
+      '--message-format=json-render-diagnostics',
+      ...(installName
+        ? ['--', `-Clink-arg=-Wl,-install_name,@rpath/${addon}`]
+        : []),
+    ],
+    { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
+  );
+  const library = member.replaceAll('-', '_');
+  const filename =
+    target === 'wasm32-unknown-unknown'
+      ? library + '.wasm'
+      : 'lib' + library + (process.platform === 'darwin' ? '.dylib' : '.so');
+  const product = resolve(targetDir, target, 'release', filename);
+  const matches = messages
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line))
+    .filter(
+      (m) =>
+        m.reason === 'compiler-artifact' &&
+        m.manifest_path === resolve(manifest) &&
+        m.target.name === library &&
+        m.target.crate_types.includes('cdylib') &&
+        m.filenames.includes(product),
+    );
+  if (matches.length !== 1)
+    throw new Error(`Expected one Cargo artifact for ${member} at ${product}`);
+  console.log(
+    `Cargo ${matches[0].fresh ? 'reused' : 'compiled'} ${member} (${target}, release)`,
+  );
+  return product;
+}
 
 // Cargo resolves explicit package.workspace pointers as well as ancestor manifests.
 export function bindingWorkspace(memberManifest) {

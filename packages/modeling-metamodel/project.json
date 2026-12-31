@@ -170,7 +170,11 @@
         "^default",
         "{workspaceRoot}/tools/boundaries/policy.mjs",
         {
-          "dependentTasksOutputFiles": "**/*",
+          "dependentTasksOutputFiles": "**/*.{node,mjs,js,ts}",
+          "transitive": false
+        },
+        {
+          "dependentTasksOutputFiles": "**/runtime.json",
           "transitive": false
         }
       ],
