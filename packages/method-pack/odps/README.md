@@ -114,3 +114,11 @@ The standard is [Apache-2.0](https://github.com/bitol-io/open-data-product-stand
 The guide, definitions and synthetic example are original Apache-2.0 materials.
 The names identify the standards. No upstream schema, examples or logos are
 included. No affiliation, endorsement or certification is claimed.
+
+### Cite the standards
+
+- Bitol (2025). [Open Data Product Standard (ODPS)](https://bitol-io.github.io/open-data-product-standard). LF AI & Data Foundation. [ODPS2025 BibTeX](https://github.com/bitol-io/open-data-product-standard/blob/04995037fc003ead1da27f65a40a09eb0664b591/README.md#citation)
+- Bitol (2025). [Open Data Contract Standard (ODCS)](https://bitol-io.github.io/open-data-contract-standard). LF AI & Data Foundation. [ODCS2025 BibTeX](https://github.com/bitol-io/open-data-contract-standard/blob/f0bdad95346905d500be5ef4b2c2d9b1d95223b7/README.md#citation)
+
+The year follows Bitol's citation entries. The example uses ODPS v1.1.0
+and references ODCS v3.2.0.

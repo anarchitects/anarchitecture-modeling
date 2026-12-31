@@ -6,6 +6,12 @@ Use the [pack guide](../../packages/method-pack/odcs/README.md) for the
 supported vocabulary, limits and a runnable consumer. The pack describes
 contract terms. It has no access to production data or evidence of delivery.
 
+### Cite the standard
+
+Bitol (2025). [Open Data Contract Standard (ODCS)](https://bitol-io.github.io/open-data-contract-standard).
+LF AI & Data Foundation. Bitol supplies the [ODCS2025 BibTeX entry](https://github.com/bitol-io/open-data-contract-standard/blob/f0bdad95346905d500be5ef4b2c2d9b1d95223b7/README.md#citation).
+The reference version for this pack is v3.2.0.
+
 ## Which checks apply?
 
 | Input                                                                              | Check                                                                                 | Example result                                                                                                                                                                          |
