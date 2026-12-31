@@ -173,6 +173,26 @@ fixture checks the workflow order, task selection and actual executions
 with a local cache. If a cached task begins reading a standalone test,
 restore the affected input before enabling replay for that change.
 
+## Recheck after #338
+
+At `8d0782a` the [#263 comparison](ci-performance.md) repeated the 26-task
+selection with a private local cache. In a clean clone with locked dependencies,
+set `NX_NO_CLOUD=true`, `NX_DISABLE_REMOTE_CACHE=true`, `NX_DAEMON=false` and
+an empty `NX_CACHE_DIRECTORY`. Use the same checkout path for all three runs.
+
+```sh
+yarn nx affected -t lint test build typecheck --base=1d6a4fa --head=8d0782a --outputStyle=static
+```
+
+Set `NX_PROFILE` to a different temporary JSON file each time. The cold run
+took 22.3 s with 21 eligible misses and five fresh tasks. Warm took 4.0 s.
+Moving both packages' `dist` and `out-tsc` directories and all three pack
+`dist/portable` directories outside the clone gave a 4.1 s replay.
+Both repeats recorded nine local restorations, twelve local hits keeping
+existing outputs and five fresh executions. All 130 relative file paths and
+SHA-256 digests matched on all three runs. Inspect the trace before attributing
+every hit to a file transfer.
+
 ## Remote follow-up
 
 The [historical #41 observation](../ci-verification.md#trusted-main-output-reused-by-a-pr)

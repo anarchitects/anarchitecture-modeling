@@ -1,0 +1,140 @@
+# CI performance and recovery
+
+[Issue #263](https://github.com/anarchitects/anarchitecture-modeling/issues/263)
+reviews [#257](https://github.com/anarchitects/anarchitecture-modeling/issues/257)
+through [#338](https://github.com/anarchitects/anarchitecture-modeling/pull/338)
+at `8d0782a`, 31 December 2026.
+
+The required job still exceeds the 90 s goal on PRs and main pushes.
+Binding verification still exceeds 240 s. The closest comparison is the
+five-host matrix immediately before #334. Across the next five PRs median
+binding time fell from 720.5 to 549 s, with fewer macOS minutes and more
+Linux minutes. These runs differ in workload and runner speed. They cannot
+isolate the effect of any single change.
+
+## Hosted measurements
+
+Seconds are medians with minimum–maximum in parentheses. For each PR use
+the first run on its final head and the corresponding main push. This avoids
+counting title edits as extra samples. Queue is workflow creation to first
+job start, elapsed is first start to last finish, and result is creation to
+last finish. For CI that is the required `main` result. For bindings it
+includes the entire matrix and waits between jobs. These are separate
+workflows, with separate clocks. Other workflows are excluded.
+
+| Workflow and sample                                                                                                                                                                                   |   n |     Queue |         Elapsed |          Result |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --: | --------: | --------------: | --------------: |
+| Ordinary prose PRs [#185](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49234711327), [#223](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/49571500231) |   2 |   3 (3–3) |   132 (128–136) |   135 (131–139) |
+| Their main pushes                                                                                                                                                                                     |   2 | 3.5 (3–4) |  102.5 (98–107) |   106 (101–111) |
+| [Packed Rust guides #256](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/50459071719)                                                                                           |   1 |         7 |             144 |             151 |
+| [Preceding main, #257 baseline](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/50458469726)                                                                                     |   1 |         9 |             145 |             154 |
+| [Main after #256](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/50459916306)                                                                                                   |   1 |         8 |             134 |             142 |
+| [Method Pack metadata #333](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52849674576)                                                                                         |   1 |         8 |             170 |             178 |
+| [Main after #333](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52850198358)                                                                                                   |   1 |         8 |             164 |             172 |
+| PRs #328, #330–332                                                                                                                                                                                    |   4 |   7 (6–8) | 177.5 (138–191) |   185 (144–198) |
+| Their main pushes                                                                                                                                                                                     |   4 | 10 (8–19) | 179.5 (149–184) |   188 (168–195) |
+| PRs #334–338                                                                                                                                                                                          |   5 |  8 (6–22) |   151 (134–193) |   168 (140–201) |
+| Their main pushes                                                                                                                                                                                     |   5 |  9 (4–16) |   170 (149–190) |   178 (165–194) |
+| Bindings [#254](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/50455305695), [#255](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/50457563483)           |   2 | 2.5 (2–3) |   425 (411–439) | 427.5 (413–442) |
+| [Bindings for #256](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/50459071718)                                                                                                 |   1 |         2 |             514 |             516 |
+| Bindings #328, #330–332                                                                                                                                                                               |   4 | 2.5 (2–3) | 720.5 (625–803) | 723.5 (627–805) |
+| Bindings #334–338                                                                                                                                                                                     |   5 |   2 (2–3) |   549 (499–640) |   552 (501–642) |
+
+The original binding runs had five jobs. The later 13-job matrix added
+native hosts and cache checks. #334 split out the Ubuntu rehearsal and
+#338 added a four-second selection job. Only #338 used all the changes.
+Its [required PR check](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52956094213)
+took 134 s, [main push](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52957885747)
+149 s and [binding proof](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52956094220)
+499 s. The [#262 local comparison](../ci.md#local-comparison-for-262)
+took 48.6 s for ordinary prose and 91.8 s for both shipped Rust READMEs.
+Local times exclude runner setup and cannot settle the hosted 120 s goal.
+
+## Runner cost and delays
+
+Sum job seconds by OS within each run, then divide by 60. These are active
+runner minutes before billing adjustments. Totals are medians of run totals.
+Required CI uses only Linux, so divide its elapsed column by 60. Median PR
+usage went from 2.96 to 2.52 minutes across the five-host cohorts, and main
+from 2.99 to 2.83.
+
+| Binding runs   |             Linux |               macOS |          Windows |               Total |
+| -------------- | ----------------: | ------------------: | ---------------: | ------------------: |
+| #254–255       |  3.36 (3.30–3.42) |    4.84 (4.60–5.08) |                0 |    8.20 (7.90–8.50) |
+| #328, #330–332 |  8.03 (7.93–8.17) | 14.28 (12.72–15.23) | 2.59 (2.35–3.35) | 24.98 (23.00–26.58) |
+| #334–338       | 9.67 (9.00–10.22) | 11.07 (10.13–13.10) | 2.65 (2.35–3.40) | 23.63 (22.38–25.98) |
+
+On all five recent runs Intel macOS finished last before assembly, 92–206 s
+after the rehearsal. The Intel build took a median 235 s, Apple Silicon
+assembly 232 s and Intel installed checks 87 s. The two Intel checks alone
+leave little room for a four-minute proof. Preserve native coverage.
+After #259, measure compilation and clean installation on Intel before
+considering a separate scheduling or capacity change.
+
+## Cache and safety checks
+
+- Across the ten required runs for #334–338, affected validation reported
+  0/26 hits each time. The resolved selection has 21 eligible tasks and five
+  deliberately fresh tasks. Both Node builds, boundary, built-proof and
+  package checks run fresh. The later archive build reported 5/7 hits each
+  time with remote access disabled. Its two Node producers stayed fresh.
+  The #256 PR and preceding push had 0/17 hits each, with 12 eligible tasks
+  and different hashes. #333 selected three pack tasks, with 0/3 hits on
+  both runs. None of these counts establishes a remote transfer failure.
+- Yarn restored 55,536,501 bytes per recent required run, a median 1.92 s
+  (0.72–2.42) from cache hit to successful restore. See [dependency setup](../ci.md#dependency-setup)
+  for Cargo, CLI and Docker costs. Remote Nx transfer time remains unknown.
+- Those five PRs reported the read-only credential role and all five pushes
+  reported the trusted write role. The 182 local tests covered authentication,
+  fork and Dependabot fixtures, human reruns, missing credentials, PR edits,
+  incomplete history and failure propagation. They also exercised publication
+  denials and registry error handling. These fixtures do not establish live
+  service permissions. The [earlier remote proof](../ci-verification.md#trusted-main-output-reused-by-a-pr)
+  predates this graph. Keep [#259](https://github.com/anarchitects/anarchitecture-modeling/issues/259)
+  open for a trusted upload and read-only clean restore after the usage reset.
+- The [26-task replay](nx-cache-inputs.md#recheck-after-338) recovered all
+  130 files. On macOS ARM64, `node tools/proofs/nx-cargo/binding-reuse.mjs`
+  took 21.7 s cold, 549 ms warm and 505 ms after removing all six output
+  directories and changing the revision. All 94 hashes matched. Node and
+  WASM each passed 47 cases on Node. A glue edit retained only core's package
+  hit. A semantic edit rebuilt all four products. Invalid flags left no stale
+  stages. Both ARM64 addons failed the other four target labels. Changing a
+  byte in each staged addon failed receipt verification until restored.
+- On #338, macOS ARM64, Linux x64 and Windows x64 restored four local
+  compilations each with nine fresh tasks. Linux ARM64 ran all 13 fresh.
+  Each rejected a foreign target. Run `52956094220` retained the separate
+  rehearsal (`18325278381`) and one candidate pair (`18326636444`) for
+  producer revision `9603986`. Each of the four installed lanes verified
+  five rollback reads. Both required jobs reproduced both snapshot archives
+  and passed the independent npm consumer. Publication and live credential
+  changes were outside this check.
+
+## Recovery
+
+1. If a necessary check is missing, [force full selection](../ci.md#selecting-checks-by-change-impact)
+   and confirm the failing case runs. Restore the affected shared input for
+   an invalid hit. Keep the CI and release suites unconditional.
+2. For suspect outputs, use a disposable clean clone at the same SHA with
+   locked tools, `NX_NO_CLOUD=true`, `NX_DISABLE_REMOTE_CACHE=true` and an
+   empty local cache. Compare cold outputs with the [local replay](nx-cache-inputs.md#recheck-after-338).
+   Reject mismatched digests or platforms. Follow [binding rollback](nx-cargo-verification.md#plugin-comparison-and-rollback)
+   and rebuild the entire pair from one revision. Never mix candidate runs.
+3. If setup or scheduling causes failures, [serialize setup](../ci.md#dependency-setup)
+   or [return rehearsal to assembly](../ci.md#cargo-rehearsal-and-candidate-ordering)
+   independently. Keep checksum, lock, clean consumer and rollback checks.
+   Require fresh verification before accepting replacement artifacts.
+
+## Decision and follow-up
+
+Keep distributed execution deferred. Across the ten recent affected runs Nx
+reported 39.6–63 s and 0.59–2.7 s recoverable time. Even eliminating the
+latter would leave the required check over target. Use the existing
+[revisit criteria](../ci-verification.md#dte-decision-retain-one-runner)
+for a larger workload. No paid capacity was tested.
+
+On 31 December 2026 Johan reviewed the missed goals and the Linux/macOS
+trade-off. He chose to retain the changes and all three engineering targets
+and defer further optimization until #259. Modeling maintainers should repeat
+the [remote comparison](nx-cache-inputs.md#remote-follow-up) when usage resets,
+then reassess the remaining time against these targets. Recheck credential-free
+events before expanding access.
