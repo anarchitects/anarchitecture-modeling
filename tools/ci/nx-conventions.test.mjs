@@ -11,6 +11,25 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
+import { parse } from 'yaml';
+
+test('standalone suites run fresh before affected validation', () => {
+  const workflow = parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
+  const { steps } = workflow.jobs.main;
+  const validation = steps.findIndex(
+    (step) => step.run === 'node tools/ci/validate.mjs',
+  );
+  assert.ok(validation >= 0);
+  for (const suite of ['ci', 'release']) {
+    const command = `node --test tools/${suite}/*.test.mjs`;
+    const step = steps
+      .slice(0, validation)
+      .find((step) => step.run?.split('\n').includes(command));
+    assert.ok(step, command);
+    assert.equal(step.if, undefined);
+    assert.equal(step['continue-on-error'], undefined);
+  }
+});
 
 // Infrastructure proof only. These synthetic run-commands targets are never
 // installed in the real graph and never use Nx Cloud or consumer source code.
@@ -165,11 +184,58 @@ appendFileSync('executions.log', name + '\\n');
     write('yarn.lock', '# synthetic dependency resolution change\n');
     build();
     assert.equal(executions(), 9, 'shared lockfile invalidates both');
+    const standalone = [
+      'tools/ci/example.test.mjs',
+      'tools/release/example.test.mjs',
+    ];
+    for (const file of standalone) write(file, 'export {};');
+    const selectedBuilds = (...files) => {
+      nx(
+        'affected',
+        '-t',
+        'build',
+        `--files=${files.join(',')}`,
+        '--graph=.nx/selection.json',
+      );
+      const { tasks } = JSON.parse(
+        readFileSync(join(cwd, '.nx/selection.json'), 'utf8'),
+      );
+      return Object.keys(tasks.tasks).sort();
+    };
+    // Project selection is broader than Nx's task-level input matching.
+    assert.deepEqual(
+      JSON.parse(
+        nx(
+          'show',
+          'projects',
+          '--affected',
+          `--files=${standalone.join(',')}`,
+          '--json',
+        ),
+      ).sort(),
+      ['modeling-core', 'modeling-metamodel'],
+    );
+    assert.deepEqual(selectedBuilds(...standalone), []);
+    build();
+    assert.equal(executions(), 9, 'standalone tests leave both builds cached');
+    for (const [file, count] of [
+      ['tools/ci/validate.mjs', 11],
+      ['tools/release/selection.mjs', 13],
+      ['tools/ci/nested/example.test.mjs', 15],
+    ]) {
+      write(file, 'export {};');
+      assert.deepEqual(selectedBuilds(...standalone, file), [
+        'modeling-core:build',
+        'modeling-metamodel:build',
+      ]);
+      build();
+      assert.equal(executions(), count, `${file} invalidates both builds`);
+    }
     console.log(
       'Local fixture: selection, 2 cold executions, warm replay, clean restoration and source/dependency/config/lockfile invalidation passed. Remote cache and real package tasks untested.',
     );
     console.log(
-      `Fixture build wall time (ms), cold/warm/restore/core-source/metamodel-source/config/lockfile: ${durations.join('/')}`,
+      `Fixture build wall time (ms), cold/warm/restore/core-source/metamodel-source/config/lockfile/standalone/ci/release/nested: ${durations.join('/')}`,
     );
   },
 );
