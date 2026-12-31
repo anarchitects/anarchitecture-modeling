@@ -21,6 +21,11 @@ snapshots with the [ODCS document](odcs/tests/order-lines.odcs.json).
 The [schema check](../../docs/proofs/odcs-pack-readiness.md) uses the
 separate interchange document.
 
+The [Bitol ODPS example](odps/README.md) follows the input of Dispatch
+planning to the output of Order capture. Compare the [JSON](odps/examples/dispatch.json)
+and [YAML](odps/examples/dispatch.yaml) snapshots. The [reference check](../../docs/proofs/odps-pack-readiness.md)
+uses the published ODCS ZIP separately from model assessment.
+
 ## Implementation and independent review
 
 Implement original definitions and tests within the selected scope while
@@ -174,6 +179,7 @@ yarn nx run method-pack-er:binding-check
 yarn nx run-many -t test binding-check --projects=method-pack-dimensional
 yarn nx run-many -t test binding-check --projects=method-pack-relational
 yarn nx run-many -t test binding-check --projects=method-pack-odcs
+yarn nx run-many -t test binding-check --projects=method-pack-odps
 ```
 
 The [builder](../../tools/method-packs/archive.py) uses the Python standard

@@ -8,7 +8,8 @@
       "method-pack-er",
       "method-pack-dimensional",
       "method-pack-relational",
-      "method-pack-odcs"
+      "method-pack-odcs",
+      "method-pack-odps"
     ],
     "projectsRelationship": "independent",
     "releaseTag": {

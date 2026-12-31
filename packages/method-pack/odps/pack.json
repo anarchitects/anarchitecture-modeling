@@ -1,0 +1,281 @@
+{
+  "id": "foundation-odps",
+  "version": "1.0.0",
+  "contractVersion": "1",
+  "displayName": "Data products for Bitol ODPS v1.1.0",
+  "implementation": "scaffold",
+  "dimensions": ["method"],
+  "requires": [],
+  "conflicts": [],
+  "extensions": [],
+  "types": [
+    {
+      "kind": "element",
+      "id": "odps:product",
+      "properties": [
+        {
+          "id": "odps:api-version",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["v1.1.0"]
+          }
+        },
+        {
+          "id": "odps:version",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        },
+        {
+          "id": "odps:status",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["draft", "active", "deprecated"]
+          }
+        },
+        {
+          "id": "odps:team",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        }
+      ],
+      "constraints": [
+        {
+          "id": "odps:product-structure",
+          "pack": {
+            "id": "foundation-odps",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "element",
+      "id": "odps:contract",
+      "properties": [
+        {
+          "id": "odps:api-version",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["v3.2.0"]
+          }
+        },
+        {
+          "id": "odps:version",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "kind": "member",
+      "id": "odps:input",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "odps:product",
+          "pack": {
+            "id": "foundation-odps",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "id": "odps:source",
+          "required": true,
+          "value": {
+            "kind": "reference",
+            "target": {
+              "kind": "member",
+              "types": [
+                {
+                  "kind": "member",
+                  "id": "odps:output",
+                  "pack": {
+                    "id": "foundation-odps",
+                    "version": "1.0.0",
+                    "contractVersion": "1"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "kind": "member",
+      "id": "odps:output",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "odps:product",
+          "pack": {
+            "id": "foundation-odps",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "id": "odps:contract",
+          "required": true,
+          "value": {
+            "kind": "reference",
+            "target": {
+              "kind": "element",
+              "types": [
+                {
+                  "kind": "element",
+                  "id": "odps:contract",
+                  "pack": {
+                    "id": "foundation-odps",
+                    "version": "1.0.0",
+                    "contractVersion": "1"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "odps:inputs",
+          "required": true,
+          "value": {
+            "kind": "list",
+            "cardinality": { "min": 0, "max": null },
+            "items": {
+              "kind": "reference",
+              "target": {
+                "kind": "member",
+                "types": [
+                  {
+                    "kind": "member",
+                    "id": "odps:input",
+                    "pack": {
+                      "id": "foundation-odps",
+                      "version": "1.0.0",
+                      "contractVersion": "1"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "kind": "member",
+      "id": "odps:owner",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "odps:product",
+          "pack": {
+            "id": "foundation-odps",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "id": "odps:username",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        },
+        {
+          "id": "odps:role",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["owner"]
+          }
+        }
+      ],
+      "constraints": []
+    }
+  ],
+  "constraints": [
+    {
+      "id": "odps:product-structure",
+      "mandatory": true,
+      "rule": {
+        "id": "odps:owned-members",
+        "version": "1.0.0",
+        "operator": {
+          "id": "foundation:member-group",
+          "version": "1"
+        }
+      },
+      "roles": [
+        {
+          "id": "odps:outputs",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "odps:output",
+              "pack": {
+                "id": "foundation-odps",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 1,
+            "max": null
+          },
+          "ordered": false,
+          "distinct": true
+        },
+        {
+          "id": "odps:owners",
+          "memberTypes": [
+            {
+              "kind": "member",
+              "id": "odps:owner",
+              "pack": {
+                "id": "foundation-odps",
+                "version": "1.0.0",
+                "contractVersion": "1"
+              }
+            }
+          ],
+          "cardinality": {
+            "min": 1,
+            "max": null
+          },
+          "ordered": false,
+          "distinct": true
+        }
+      ]
+    }
+  ]
+}

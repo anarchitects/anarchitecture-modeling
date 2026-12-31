@@ -23,6 +23,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@anarchitects/method-pack-odps@workspace:packages/method-pack/odps":
+  version: 0.0.0-use.local
+  resolution: "@anarchitects/method-pack-odps@workspace:packages/method-pack/odps"
+  languageName: unknown
+  linkType: soft
+
 "@anarchitects/method-pack-relational@workspace:packages/method-pack/relational":
   version: 0.0.0-use.local
   resolution: "@anarchitects/method-pack-relational@workspace:packages/method-pack/relational"
