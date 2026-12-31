@@ -1,0 +1,54 @@
+{
+  "apiVersion": "v3.2.0",
+  "kind": "DataContract",
+  "id": "orders-vendor-feed",
+  "name": "Order lines",
+  "version": "1.0.0",
+  "schema": [
+    {
+      "id": "lines",
+      "name": "order_lines",
+      "physicalType": "table",
+      "properties": [
+        {
+          "id": "line-key",
+          "name": "line_id",
+          "logicalType": "integer",
+          "physicalType": "BIGINT",
+          "required": true
+        },
+        {
+          "id": "sku",
+          "name": "product_code",
+          "logicalType": "string",
+          "physicalType": "VARCHAR(32)",
+          "required": true,
+          "quality": [
+            {
+              "id": "sku-present",
+              "name": "SKU has no nulls",
+              "type": "library",
+              "metric": "nullValues",
+              "mustBe": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slaProperties": [
+    { "id": "delivery-delay", "property": "latency", "value": 2, "unit": "h" }
+  ],
+  "team": {
+    "id": "dispatch",
+    "name": "Dispatch",
+    "members": [
+      {
+        "id": "duty-lead",
+        "name": "Duty lead",
+        "username": "dispatch-lead",
+        "role": "owner"
+      }
+    ]
+  }
+}

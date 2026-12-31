@@ -1,0 +1,281 @@
+{
+  "id": "foundation-odcs",
+  "version": "1.0.0",
+  "contractVersion": "1",
+  "displayName": "Data contracts for ODCS v3.2.0",
+  "implementation": "scaffold",
+  "dimensions": ["method"],
+  "requires": [],
+  "conflicts": [],
+  "extensions": [],
+  "types": [
+    {
+      "kind": "element",
+      "id": "odcs:contract",
+      "properties": [
+        {
+          "id": "odcs:api-version",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["v3.2.0"]
+          }
+        },
+        {
+          "id": "odcs:version",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "kind": "element",
+      "id": "odcs:schema",
+      "properties": [
+        {
+          "id": "odcs:contract",
+          "required": true,
+          "value": {
+            "kind": "reference",
+            "target": {
+              "kind": "element",
+              "types": [
+                {
+                  "kind": "element",
+                  "id": "odcs:contract",
+                  "pack": {
+                    "id": "foundation-odcs",
+                    "version": "1.0.0",
+                    "contractVersion": "1"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "odcs:physical-type",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["table"]
+          }
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "kind": "member",
+      "id": "odcs:property",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "odcs:schema",
+          "pack": {
+            "id": "foundation-odcs",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "id": "odcs:logical-type",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["integer", "string"]
+          }
+        },
+        {
+          "id": "odcs:physical-type",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        },
+        {
+          "id": "odcs:required",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "boolean"
+          }
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "kind": "element",
+      "id": "odcs:quality",
+      "properties": [
+        {
+          "id": "odcs:property",
+          "required": true,
+          "value": {
+            "kind": "reference",
+            "target": {
+              "kind": "member",
+              "types": [
+                {
+                  "kind": "member",
+                  "id": "odcs:property",
+                  "pack": {
+                    "id": "foundation-odcs",
+                    "version": "1.0.0",
+                    "contractVersion": "1"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "odcs:type",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["library"]
+          }
+        },
+        {
+          "id": "odcs:metric",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["nullValues"]
+          }
+        },
+        {
+          "id": "odcs:must-be",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "number",
+            "permittedValues": [0]
+          }
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "kind": "member",
+      "id": "odcs:sla",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "odcs:contract",
+          "pack": {
+            "id": "foundation-odcs",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "id": "odcs:property",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["latency"]
+          }
+        },
+        {
+          "id": "odcs:value",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "number",
+            "permittedValues": [1, 2, 4, 8, 24]
+          }
+        },
+        {
+          "id": "odcs:unit",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["h"]
+          }
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "kind": "element",
+      "id": "odcs:team",
+      "properties": [
+        {
+          "id": "odcs:contract",
+          "required": true,
+          "value": {
+            "kind": "reference",
+            "target": {
+              "kind": "element",
+              "types": [
+                {
+                  "kind": "element",
+                  "id": "odcs:contract",
+                  "pack": {
+                    "id": "foundation-odcs",
+                    "version": "1.0.0",
+                    "contractVersion": "1"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "constraints": []
+    },
+    {
+      "kind": "member",
+      "id": "odcs:owner",
+      "owners": [
+        {
+          "kind": "element",
+          "id": "odcs:team",
+          "pack": {
+            "id": "foundation-odcs",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "id": "odcs:username",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string"
+          }
+        },
+        {
+          "id": "odcs:role",
+          "required": true,
+          "value": {
+            "kind": "scalar",
+            "valueType": "string",
+            "permittedValues": ["owner"]
+          }
+        }
+      ],
+      "constraints": []
+    }
+  ],
+  "constraints": []
+}

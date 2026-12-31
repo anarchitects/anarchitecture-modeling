@@ -1,0 +1,221 @@
+{
+  "model": {
+    "formatVersion": 2,
+    "id": "fulfilment",
+    "revision": "0",
+    "name": "Fulfilment",
+    "profile": {
+      "id": "order-lines-profile",
+      "version": "1"
+    },
+    "elements": [
+      {
+        "id": "orders-vendor-feed",
+        "type": "odcs:contract",
+        "name": "Order lines",
+        "container": {
+          "kind": "model",
+          "id": "fulfilment"
+        },
+        "properties": {
+          "odcs:api-version": {
+            "kind": "scalar",
+            "value": "v3.2.0"
+          },
+          "odcs:version": {
+            "kind": "scalar",
+            "value": "1.0.0"
+          }
+        }
+      },
+      {
+        "id": "lines",
+        "type": "odcs:schema",
+        "name": "order_lines",
+        "container": {
+          "kind": "model",
+          "id": "fulfilment"
+        },
+        "properties": {
+          "odcs:contract": {
+            "kind": "reference",
+            "value": {
+              "kind": "element",
+              "modelId": "fulfilment",
+              "id": "orders-vendor-feed"
+            }
+          },
+          "odcs:physical-type": {
+            "kind": "scalar",
+            "value": "table"
+          }
+        }
+      },
+      {
+        "id": "sku-present",
+        "type": "odcs:quality",
+        "name": "SKU has no nulls",
+        "container": {
+          "kind": "model",
+          "id": "fulfilment"
+        },
+        "properties": {
+          "odcs:property": {
+            "kind": "reference",
+            "value": {
+              "kind": "member",
+              "modelId": "fulfilment",
+              "id": "sku"
+            }
+          },
+          "odcs:type": {
+            "kind": "scalar",
+            "value": "library"
+          },
+          "odcs:metric": {
+            "kind": "scalar",
+            "value": "nullValues"
+          },
+          "odcs:must-be": {
+            "kind": "scalar",
+            "value": 0
+          }
+        }
+      },
+      {
+        "id": "dispatch",
+        "type": "odcs:team",
+        "name": "Dispatch",
+        "container": {
+          "kind": "model",
+          "id": "fulfilment"
+        },
+        "properties": {
+          "odcs:contract": {
+            "kind": "reference",
+            "value": {
+              "kind": "element",
+              "modelId": "fulfilment",
+              "id": "orders-vendor-feed"
+            }
+          }
+        }
+      }
+    ],
+    "members": [
+      {
+        "id": "line-key",
+        "name": "line_id",
+        "type": "odcs:property",
+        "owner": {
+          "kind": "element",
+          "modelId": "fulfilment",
+          "id": "lines"
+        },
+        "properties": {
+          "odcs:logical-type": {
+            "kind": "scalar",
+            "value": "integer"
+          },
+          "odcs:physical-type": {
+            "kind": "scalar",
+            "value": "BIGINT"
+          },
+          "odcs:required": {
+            "kind": "scalar",
+            "value": true
+          }
+        }
+      },
+      {
+        "id": "sku",
+        "name": "product_code",
+        "type": "odcs:property",
+        "owner": {
+          "kind": "element",
+          "modelId": "fulfilment",
+          "id": "lines"
+        },
+        "properties": {
+          "odcs:logical-type": {
+            "kind": "scalar",
+            "value": "string"
+          },
+          "odcs:physical-type": {
+            "kind": "scalar",
+            "value": "VARCHAR(32)"
+          },
+          "odcs:required": {
+            "kind": "scalar",
+            "value": true
+          }
+        }
+      },
+      {
+        "id": "delivery-delay",
+        "name": "Delivery delay",
+        "type": "odcs:sla",
+        "owner": {
+          "kind": "element",
+          "modelId": "fulfilment",
+          "id": "orders-vendor-feed"
+        },
+        "properties": {
+          "odcs:property": {
+            "kind": "scalar",
+            "value": "latency"
+          },
+          "odcs:value": {
+            "kind": "scalar",
+            "value": 2
+          },
+          "odcs:unit": {
+            "kind": "scalar",
+            "value": "h"
+          }
+        }
+      },
+      {
+        "id": "duty-lead",
+        "name": "Duty lead",
+        "type": "odcs:owner",
+        "owner": {
+          "kind": "element",
+          "modelId": "fulfilment",
+          "id": "dispatch"
+        },
+        "properties": {
+          "odcs:username": {
+            "kind": "scalar",
+            "value": "dispatch-lead"
+          },
+          "odcs:role": {
+            "kind": "scalar",
+            "value": "owner"
+          }
+        }
+      }
+    ],
+    "relationships": []
+  },
+  "profile": {
+    "id": "order-lines-profile",
+    "version": "1",
+    "selections": [
+      {
+        "dimension": "method",
+        "pack": {
+          "id": "foundation-odcs",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        }
+      }
+    ]
+  },
+  "constraints": [],
+  "extensions": [],
+  "views": [],
+  "notationBindings": [],
+  "applied": [],
+  "baselines": []
+}

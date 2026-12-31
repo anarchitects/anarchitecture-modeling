@@ -1,0 +1,11 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "method-pack-odcs",
+  "tags": ["scope:foundation", "type:method-pack", "lifecycle:unreleased"],
+  "targets": {
+    "build": {},
+    "test": {},
+    "npm-stage": {},
+    "binding-check": {}
+  }
+}
