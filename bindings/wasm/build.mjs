@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   copyFileSync,
-  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -13,6 +12,7 @@ import {
 import { dirname, join, resolve } from 'node:path';
 import {
   bindingWorkspace,
+  buildBinding,
   productManifestsByName,
   semanticCrates,
 } from '../cargo-workspace.mjs';
@@ -22,13 +22,15 @@ const capability = process.argv[2];
 if (!['core', 'metamodel'].includes(capability))
   throw new Error('Expected core or metamodel.');
 const name = 'modeling-' + capability;
+const root = resolve('dist/wasm-bindings');
+const final = join(root, name);
+rmSync(final, { recursive: true, force: true });
 const pkg = 'packages/' + name;
 const adapter = pkg + '/bindings/wasm';
 const shared = 'bindings/portable/js/' + capability;
 const memberManifest = join(adapter, 'Cargo.toml');
 const workspace = bindingWorkspace(memberManifest);
 const target = 'wasm32-unknown-unknown';
-const root = resolve('dist/wasm-bindings');
 const build = join(root, 'build');
 const wasmBindgen = process.env.WASM_BINDGEN ?? 'wasm-bindgen';
 const output = (command, args) =>
@@ -45,29 +47,18 @@ if (
 )
   throw new Error('Expected Rust/Cargo 1.100.1 and wasm-bindgen-cli 0.2.130.');
 
-execFileSync(
-  'cargo',
-  [
-    'build',
-    '--manifest-path',
-    memberManifest,
-    '-p',
-    name + '-wasm',
-    '--target',
-    target,
-    '--target-dir',
-    build,
-    '--release',
-    '--locked',
-  ],
-  { stdio: 'inherit' },
-);
+const library = buildBinding({
+  manifest: memberManifest,
+  member: name + '-wasm',
+  target,
+  targetDir: build,
+});
 const stage = mkdtempSync(join(root, name + '-'));
 try {
   execFileSync(
     wasmBindgen,
     [
-      join(build, target, 'release', `modeling_${capability}_wasm.wasm`),
+      library,
       '--target',
       'web',
       '--no-typescript',
@@ -165,10 +156,7 @@ try {
     join(stage, 'build.json'),
     JSON.stringify(metadata, null, 2) + '\n',
   );
-  const final = join(root, name);
-  mkdirSync(final, { recursive: true });
-  for (const file of readdirSync(stage))
-    copyFileSync(join(stage, file), join(final, file));
+  renameSync(stage, final);
 } finally {
   rmSync(stage, { recursive: true, force: true });
 }

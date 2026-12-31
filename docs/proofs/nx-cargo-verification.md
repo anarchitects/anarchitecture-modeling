@@ -4,6 +4,90 @@ For the current pin, see [portable local cache](#portable-local-cache). The [wor
 
 On 12 December 2026, the two Cargo crates and their Node consumer passed the graph, scheduling and local cache checks on macOS ARM64. The reference revision is `52b81910c33fc8a672e7ffe662694a715a733b3e`, after the #118 stack merged. The run used Homebrew Rust and Cargo 1.100.1, Node 24.24.0, Yarn 4.18.1 and Nx 24.1.1. The explicit project configuration is the baseline for evaluating a future inference plugin. [Workspace configuration](explicit-cargo-workspace.md) · [Verification issue #110](https://github.com/anarchitects/anarchitecture-modeling/issues/110) · [Plugin evaluation #103](https://github.com/anarchitects/anarchitecture-modeling/issues/103)
 
+## Binding reuse
+
+[Modeling #260](https://github.com/anarchitects/anarchitecture-modeling/issues/260)
+builds on [the affected-input comparison](nx-cache-inputs.md) at `c84307e`.
+The four private binding tasks still execute every time. Each asks Cargo
+for one release cdylib matching the manifest, target and output path.
+Cargo reports whether it compiled or reused that product. Each task clears
+its own previous stage, rebuilds the glue and writes a new receipt.
+WASM always runs the pinned generator. No Cargo scratch directory, receipt
+or release operation has been added to the Nx cache.
+
+The two cacheable workspace package builds consume `runtime.json` and the
+actual addon and glue bytes. Metamodel also hashes the core package outputs.
+The inventory contains only the filename and digests needed to assemble the
+runtime. The full Node receipt still records the source revision, tools,
+platform and source fingerprint. Fresh checks verify the package against
+that receipt and the source glue. Candidate assembly still requires all
+host receipts and the WASM input and artifact digests.
+
+### Local comparison
+
+On Apple Silicon with SDK 27.2, Node 24.24.0, Rust/Cargo 1.100.1,
+`wasm32-unknown-unknown`, wasm-bindgen 0.2.130, Nx 24.2.1 and Yarn 4.19.0,
+changing only `MODELING_SOURCE_REVISION` previously rebuilt both packages.
+Only the two receipts among 72 files changed. With Cargo warm, the same
+four-task comparison went from 0/2 package hits in 742 ms to 2/2 in 610 ms.
+These are individual local observations. Hosted speedup remains unmeasured.
+
+From the repository root with those tools available, run the disposable
+[replay](../../tools/proofs/nx-cargo/binding-reuse.mjs). It copies tracked
+files from the working tree and installs locked dependencies. It uses
+synthetic revisions and a private Nx cache with remote access disabled.
+
+```sh
+cargo fetch --locked
+node tools/proofs/nx-cargo/binding-reuse.mjs
+```
+
+| Trial                                                           | Cargo products reused | Nx package hits | Nx duration |
+| --------------------------------------------------------------- | --------------------: | --------------: | ----------: |
+| Empty Cargo build directories and Nx cache                      |                   0/4 |             0/2 |      29.1 s |
+| Warm                                                            |                   4/4 |             2/2 |      736 ms |
+| Deleted all six stage and package directories, changed revision |                   4/4 |             2/2 |      882 ms |
+| Metamodel JavaScript projection changed                         |                   4/4 |             1/2 |      794 ms |
+| Core identity diagnostic changed                                |                   0/4 |             0/2 |      18.2 s |
+
+After deletion, 94 file hashes matched. The two fresh Node receipts recorded
+the new revision. Both Node and WASM passed all 47 cases on Node, with the
+WASM file responses supplied by the existing behavior setup. This leaves
+Safari and the other native hosts to the binding workflow. Invalid compiler
+flags failed both producers without leaving a stale stage. Separate probes
+rejected a missing linker, missing SDK and incorrect wasm-bindgen CLI.
+
+**Native isolation.** A warm Cargo build had reused a macOS 13.0 binary
+with a receipt reporting 11.0. The Node scratch path now separates toolchain,
+target, profile, Node ABI, linker, compiler overrides, flags, libc or Apple
+SDK and deployment settings. Cargo still resolves the locked dependency
+graph and source changes. The test read the Mach-O minimum OS at 11.0,
+13.0 and 11.0 again and recovered the original digest. Both addons used
+`@rpath/<addon>` and had matching hashes in two checkout paths. Keep
+independent builds on clean runners. These checks do not qualify arbitrary
+wrappers, modified tools at the same path or cross-host replay.
+
+### Plugin comparison and rollback
+
+In an isolated checkout, nx-rust 0.0.7 with `nodeApi.native.localCache`,
+reviewed locked dependencies and explicit shared Rust files restored both
+addon compilations. The checks, semantic prerequisites and staging took
+25.1 s cold and 3.7 s warm or after deletion. Both restored hashes matched
+and the addons passed the 47 cases. The existing warm Node producer pair
+took 219 ms including receipts. Both plugin binding registrations also
+introduced npm-to-adapter project edges outside the accepted graph.
+
+The WASM local cache check rejected the workspace's `build.incremental = false`.
+Its generation fingerprint also lacks a shared-input option for
+`bindings/wasm/transport.rs` and `bindings/portable/**/*.rs` outside the crate
+trees. Revisit with Plugins when both inputs are supported. Keep the Cargo
+configuration and graph policy intact.
+
+To roll back, restore the binding drivers, workspace packaging helpers and
+both project input declarations together. Start with clean generated outputs
+and a new local Nx cache. Run the four private producers, graph checks and
+workspace package checks. The old package builds consume full receipts.
+
 ## Portable local cache
 
 [0.0.7](https://github.com/anarchitects/anarchitecture-plugins/releases/tag/nx-rust%400.0.7) extends the [0.0.6 staging setup](#native-build-staging) at Modeling `f258d1c`. The installed files matched the npm archive with SHA-256 `0558612a5df13fb586c59aae88da2ecd4ac6b13c582fda89dafa034259712882`. [Plugins #804](https://github.com/anarchitects/anarchitecture-plugins/pull/804) covers the packed plugin. Modeling uses its own [native matrix](../../.github/workflows/node-bindings.yml) with Nx 24.2.1, Yarn 4.19.0, Node 24.24.0 and Rust/Cargo 1.100.1.

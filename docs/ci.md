@@ -22,6 +22,8 @@ Ubuntu x64, Alpine x64, Debian ARM64 and Intel macOS build and exercise both add
 
 On pull requests, the same workflow runs the [semantic Cargo proof](proofs/nx-cargo-verification.md#portable-local-cache) independently on macOS ARM64, Ubuntu x64 glibc and Windows x64 MSVC for local restoration and Ubuntu ARM64 for fresh execution. These jobs share no Nx cache or release inputs. Windows coverage applies to the semantic build and example executable only.
 
+For [binding reuse](proofs/nx-cargo-verification.md#binding-reuse), distinguish Cargo's `compiled` or `reused` messages from Nx package cache hits. Node and WASM staging, receipts, candidate assembly and installed checks always run fresh. The private workspace package builds can replay when only the producer revision changes.
+
 ### Cargo rehearsal and candidate ordering
 
 The [Cargo rehearsal](cargo-release.md#rehearsal-evidence) starts on Ubuntu
