@@ -1,0 +1,7 @@
+{
+  "impact": "feature",
+  "license": "Apache-2.0",
+  "origin": "Original Modeling Foundation definitions, guide and synthetic dispatch example for a subset of Bitol Open Data Product Standard v1.1.0 (Apache-2.0, bitol-io/open-data-product-standard at 04995037fc003ead1da27f65a40a09eb0664b591). No upstream schemas or examples included.",
+  "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/278",
+  "notes": "Models product ownership, typed port dependencies and local contract references. Uses member-group version 1 with Rust metamodel 0.1.1 or npm metamodel 0.2.1. No external resolution, governance evaluation, certification or endorsement."
+}

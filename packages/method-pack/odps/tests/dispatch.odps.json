@@ -1,0 +1,36 @@
+{
+  "apiVersion": "v1.1.0",
+  "kind": "DataProduct",
+  "id": "dispatch",
+  "name": "Dispatch planning",
+  "version": "1.0.0",
+  "status": "active",
+  "inputPorts": [
+    {
+      "id": "orders-in",
+      "name": "Orders to pack",
+      "contractId": "orders-vendor-feed",
+      "version": "1.0.0"
+    }
+  ],
+  "outputPorts": [
+    {
+      "id": "batches-out",
+      "name": "Packing batches",
+      "contractId": "dispatch-batches",
+      "version": "2.1.0",
+      "inputContracts": [{ "id": "orders-vendor-feed", "version": "1.0.0" }]
+    }
+  ],
+  "team": {
+    "name": "Fulfilment",
+    "members": [
+      {
+        "id": "dispatch-lead",
+        "name": "Dispatch lead",
+        "username": "dispatch-lead",
+        "role": "owner"
+      }
+    ]
+  }
+}

@@ -32,6 +32,8 @@ the tables, composite keys, foreign keys and a view in a sales schema.
 The [ODCS pack](packages/method-pack/odcs/README.md) describes the quality,
 latency and ownership of an order-line feed. Its [validation example](docs/proofs/odcs-pack-readiness.md)
 compares model checks with the official interchange schema.
+The [Bitol ODPS pack](packages/method-pack/odps/README.md) traces a dispatch
+batch through an input port to the product that supplies the order lines.
 See the [ER runtime proof](docs/proofs/method-pack-runtime.md),
 [dimensional validation results](docs/proofs/dimensional-pack-readiness.md)
 and [relational handoff](docs/proofs/relational-pack-readiness.md).
