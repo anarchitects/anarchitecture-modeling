@@ -52,18 +52,22 @@ Local times exclude runner setup.
 
 ### Hosted prose check
 
-The [first documentation run on #339](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52958867458)
-at `01fb940` met the 120 s goal in one observation. The required job queued
-for 7 s, ran for 97 s and finished 104 s after creation. Its parallel
-[binding selection](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52958867340)
-queued for 3 s, ran for 5 s and skipped all eight downstream jobs. Combined
-usage was 1.70 Linux runner minutes, with no macOS or Windows work.
+The first two revisions of #339 provide a separate repeated check on one
+documentation PR. Only one met the 120 s goal. Median queue time was 6.5 s
+(6–7), job duration 112.5 s (97–128) and time to result 119 s (104–134).
 
-All 181 applicable tests passed. The archive fixture, snapshot, independent
-install and consumer upload were omitted. Yarn restored 55,536,501 bytes in
-0.59 s. Nx reported no tasks, so there were no task hits or misses. The log
-shows a 24.6 s gap between that message and the summary. Check whether it
-persists after the #259 usage reset before attributing it to a service.
+| Revision  |                                                              Required job including queue |                                               Parallel binding selection including queue | Combined Linux runner minutes |
+| --------- | ----------------------------------------------------------------------------------------: | ---------------------------------------------------------------------------------------: | ----------------------------: |
+| `01fb940` | [104 s](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52958867458) |  [8 s](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52958867340) |                          1.70 |
+| `53b39c3` | [134 s](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52959214777) | [14 s](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52959214770) |                          2.32 |
+
+Both runs passed all 181 applicable tests and omitted the archive fixture,
+snapshot, independent install, consumer upload and all eight downstream
+binding jobs. Neither used macOS or Windows. Yarn restored 55,536,501 bytes
+in 0.59 and 0.98 s. Nx reported no tasks, so there were no task hits or
+misses. The gaps from that message to the summary were 24.6 and 69.9 s.
+Check whether the delay persists after the #259 usage reset before
+attributing it to a service.
 
 ## Runner cost and delays
 
