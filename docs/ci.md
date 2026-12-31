@@ -6,6 +6,75 @@ verified. The [current #10 acceptance review](ci-verification.md) reconciles the
 later package-cache proofs, event trust checks and outstanding acceptance limits;
 the original baseline observations below remain historical evidence.
 
+## Selecting checks by change impact
+
+The required `main` job runs on every main push and on PR open, synchronize,
+reopen, edit and ready-for-review events. Even a title or body edit checks
+the proposed squash message. Authentication, dependency setup, CI tests,
+graph policy, commit and release checks, Nx validation and publishing
+authorization stay active. A failed check still fails the job.
+
+[`validate.mjs`](../tools/ci/validate.mjs) reports the comparison and its
+impact in the job summary. The [required workflow](../.github/workflows/ci.yml)
+uses the [verified Nx comparison](nx-conventions.md#affected-selection-and-the-required-check).
+The [binding workflow](../.github/workflows/node-bindings.yml) runs a small
+Ubuntu job on PRs to compare the actual producer head against its unique
+merge base with the event's base SHA. This reads the full Git diff, including
+both names of moves, before scheduling the native matrix.
+
+| Changes in the complete comparison        | Required job after Nx validation                                                                                                                                      | PR binding proof                                                                                          |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `prose` only                              | Run publishing tests except the source-version archive fixture, which builds all packages. Omit the paired npm snapshot, independent install and its evidence upload. | Omit native jobs and installed checks.                                                                    |
+| `nonbinding` only or mixed with prose     | Run all publishing tests, both snapshot archives, the independent consumer and evidence upload.                                                                       | Omit native jobs and installed checks.                                                                    |
+| `full`, including mixed or unknown inputs | Run all snapshot and consumer checks.                                                                                                                                 | Run native cache checks, producers and Cargo rehearsal, then assembly and installed parity with rollback. |
+
+- Prose covers root `README.md` and `CONTRIBUTING.md`, and simple Markdown
+  filenames directly under `docs/`, `docs/adr/` and `docs/proofs/`.
+- The second row covers data-only Method Packs under `packages/method-pack/`,
+  their tooling under `tools/method-packs/` and standalone top-level
+  `tools/{ci,release}/*.test.mjs` suites. Nx still checks the affected pack.
+- The full path covers both capability trees, including npm and Rust READMEs,
+  adapters, shared glue, `docs/consumer/` guides and examples, release metadata,
+  shared manifests, locks and workflow changes. A single such input wins.
+  Keep new shipped or executable documentation outside the prose paths, or
+  update selection and its tests when introducing the input.
+
+Missing, shallow, empty, mismatched or ambiguous comparisons widen the
+affected workflow to full coverage. Required CI falls back to Nx `run-many`
+when its comparison fails. Missing step outputs never grant a skip.
+Preview and production callers bypass PR selection and retain all four
+native producers, rehearsal, assembly and installed checks. The separate
+published-registry and historical parity workflows retain their own triggers.
+
+To reproduce a selection, use `yarn nx affected -t lint test build typecheck
+--files=<path> --graph=tmp/impact.json` and inspect `tasks.tasks`. This
+shows the Nx portion only. For a real comparison, set `COMPARISON_BASE` and
+`COMPARISON_HEAD` to full commit IDs with the head checked out. Run
+`node tools/ci/validate.mjs --bindings` for the PR decision or
+`COMPARISON_STATUS=success node tools/ci/validate.mjs` to execute validation.
+To disable the optimization, return `full` for every comparison in `impact`
+and update its tests. The dependency graph and release mappings stay intact.
+
+### Local comparison for [#262](https://github.com/anarchitects/anarchitecture-modeling/issues/262)
+
+One macOS ARM64 run per case used disposable clones of `1d6a4fa` with the
+selector applied, Node 24.24.0, Yarn 4.19.0, Nx 24.2.1, Rust 1.100.1 and
+remote caching disabled. Timings start after immutable installation and
+cover the required commands from CI tests through the last selected check.
+They exclude GitHub setup, queue time, uploads and the native matrix.
+
+| Edit                                            | Elapsed | Standalone tests | Nx affected tasks | Outcome                                                                                                   |
+| ----------------------------------------------- | ------: | ---------------: | ----------------: | --------------------------------------------------------------------------------------------------------- |
+| `docs/ci.md`                                    |  48.6 s |              181 |                 0 | Prose selected. An invalid PR title still failed lifecycle validation.                                    |
+| Both `packages/modeling-*/rust/README.md` files |  91.8 s |              182 |                17 | Full proof selected. Both snapshot archives reproduced byte for byte and the independent consumer passed. |
+
+The original [#256](https://github.com/anarchitects/anarchitecture-modeling/pull/256)
+diff also selected the full binding proof. Nx selected tests for both packages
+for the core Rust README alone and only metamodel tests for its Rust README.
+The metamodel WASM adapter selected just one lint task, which is why the
+binding decision must cover adapters independently of the Nx task count.
+Each sampled Method Pack change selected the owning pack's three tasks.
+
 ## Capability-first binding CI
 
 The [published registry workflow](../.github/workflows/published-consumers.yml)
@@ -17,10 +86,10 @@ The earlier [five-host Node verification record](proofs/node-platforms-252/READM
 links the native jobs and shows how to verify their artifacts and replay the
 same pair on Apple Silicon.
 
-Changes under `packages/modeling-*/**` cover the npm roots, nested Rust semantics and private adapter sources. The [binding workflow](../.github/workflows/node-bindings.yml) also watches shared binding code, product Cargo manifests/lock and proof inputs.
+When the binding proof is selected, all producers use the same source revision.
 Ubuntu x64, Alpine x64, Debian ARM64 and Intel macOS build and exercise both addons on native runners. The Debian job uses Bookworm images on an ARM64 runner so the build and offline install use glibc 2.36. Apple Silicon macOS collects the four receipts per package, stages the semantic crates and builds the fifth addon. Assembly checks each binary’s architecture and packs all five addons alongside WASM and the TypeScript declarations.
 
-On pull requests, the same workflow runs the [semantic Cargo proof](proofs/nx-cargo-verification.md#portable-local-cache) independently on macOS ARM64, Ubuntu x64 glibc and Windows x64 MSVC for local restoration and Ubuntu ARM64 for fresh execution. These jobs share no Nx cache or release inputs. Windows coverage applies to the semantic build and example executable only.
+On selected pull requests, the same workflow runs the [semantic Cargo proof](proofs/nx-cargo-verification.md#portable-local-cache) independently on macOS ARM64, Ubuntu x64 glibc and Windows x64 MSVC for local restoration and Ubuntu ARM64 for fresh execution. These jobs share no Nx cache or release inputs. Windows coverage applies to the semantic build and example executable only.
 
 For [binding reuse](proofs/nx-cargo-verification.md#binding-reuse), distinguish Cargo's `compiled` or `reused` messages from Nx package cache hits. Node and WASM staging, receipts, candidate assembly and installed checks always run fresh. The private workspace package builds can replay when only the producer revision changes.
 

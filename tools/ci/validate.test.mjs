@@ -1,15 +1,153 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { nxArguments, runValidation, selectComparison } from './validate.mjs';
+import { parse } from 'yaml';
+import {
+  impact,
+  nxArguments,
+  runValidation,
+  selectComparison,
+} from './validate.mjs';
 import {
   checkProjectGraph,
   checkRustIntegration,
   packages,
 } from './check-project-graph.mjs';
+
+test('only unshipped prose can omit the snapshot and independent consumer', () => {
+  const docs = [
+    'README.md',
+    'docs/ci.md',
+    'docs/adr/README.md',
+    'docs/proofs/nx-cache-inputs.md',
+  ];
+  assert.equal(impact(docs), 'prose');
+  assert.equal(impact([]), 'full');
+  for (const file of [
+    'packages/method-pack/relational/README.md',
+    'packages/method-pack/er/pack.json',
+    'packages/method-pack/dimensional/examples/order-line.yaml',
+    'tools/method-packs/archive.py',
+    'tools/ci/validate.test.mjs',
+    'tools/release/policy.test.mjs',
+  ])
+    assert.equal(impact([...docs, file]), 'nonbinding', file);
+
+  for (const file of [
+    ...['modeling-core', 'modeling-metamodel'].flatMap((name) =>
+      [
+        'README.md',
+        'rust/README.md',
+        'rust/src/lib.rs',
+        'rust/Cargo.toml',
+        'bindings/napi/src/lib.rs',
+        'bindings/wasm/adapter.mjs',
+        'package.json',
+        'project.json',
+        'CHANGELOG.md',
+      ].map((path) => `packages/${name}/${path}`),
+    ),
+    'docs/consumer/api.md',
+    'docs/consumer/examples/lifecycle.mts',
+    'docs/proofs/branded-240/core.md',
+    'docs/proofs/published-242/ledger.json',
+    'bindings/node/loader.mjs',
+    'bindings/portable/core/validation.rs',
+    '.github/workflows/ci.yml',
+    '.github/workflows/node-bindings.yml',
+    'tools/ci/prepare-dependencies.sh',
+    'tools/release/selection.mjs',
+    'tools/publishing/prepare.mjs',
+    'tools/consumer/check.mjs',
+    'nx.json',
+    'package.json',
+    'yarn.lock',
+    'Cargo.lock',
+    'rust-toolchain.toml',
+    'unknown',
+    'docs/new/file.md',
+    'docs/ci.md\nother',
+  ]) {
+    assert.equal(impact([file]), 'full', file);
+    assert.equal(
+      impact([...docs, 'packages/method-pack/er/pack.json', file]),
+      'full',
+      file,
+    );
+  }
+});
+
+test('main and lifecycle checks always report, including on PR edits', () => {
+  const {
+    on,
+    jobs: { main },
+  } = parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
+  assert.deepEqual(on.pull_request, {
+    types: ['opened', 'synchronize', 'reopened', 'edited', 'ready_for_review'],
+  });
+  assert.deepEqual(on.push, { branches: ['main'] });
+  assert.equal(main.if, undefined);
+  for (const command of [
+    'verify-auth.mjs',
+    'check-project-graph.mjs',
+    'check-commits.mjs',
+    'validate.mjs',
+    'tools/publishing/*.test.mjs',
+  ]) {
+    const step = main.steps.find((s) => s.run?.includes(command));
+    assert.ok(step, command);
+    assert.equal(step.if, undefined);
+    assert.equal(step['continue-on-error'], undefined);
+  }
+  const guarded = main.steps.filter(
+    (s) => s.if === "steps.validation.outputs.impact != 'prose'",
+  );
+  assert.deepEqual(
+    guarded.map((s) => s.run ?? s.with.name),
+    [
+      'node tools/publishing/verify-archives.mjs',
+      'node tools/consumer/check.mjs tmp/independent-consumer',
+      'independent-consumer-evidence',
+    ],
+  );
+  for (const step of guarded)
+    assert.equal(step['continue-on-error'], undefined);
+  assert.equal(guarded.at(-1).with['if-no-files-found'], 'error');
+
+  const publishing = main.steps.find((s) =>
+    s.run?.includes('tools/publishing/*.test.mjs'),
+  );
+  assert.equal(publishing.env.IMPACT, '${{ steps.validation.outputs.impact }}');
+  // Capture the expanded test arguments without recursively running the suite.
+  const tests = (IMPACT) =>
+    execFileSync(
+      publishing.shell,
+      ['-ec', `node() { printf '%s\\n' "$@"; }\n${publishing.run}`],
+      { encoding: 'utf8', env: { ...process.env, IMPACT } },
+    )
+      .trim()
+      .split('\n');
+  const all = tests('full');
+  const archive = 'tools/publishing/source-versions.test.mjs';
+  assert.ok(all.includes(archive));
+  assert.ok(all.includes('tools/publishing/authorization.test.mjs'));
+  assert.deepEqual(tests(''), all);
+  assert.deepEqual(tests('nonbinding'), all);
+  assert.deepEqual(
+    tests('prose'),
+    all.filter((file) => file !== archive),
+  );
+});
 
 test('only complete ancestor history narrows verification', (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'modeling-ci-history-'));
@@ -44,12 +182,54 @@ test('only complete ancestor history narrows verification', (t) => {
     { base: 'a'.repeat(40) },
     { head: base },
     { base: head },
-  ])
-    assert.equal(selectComparison({ ...valid, ...change }).mode, 'all');
+  ]) {
+    const selection = selectComparison({ ...valid, ...change });
+    assert.equal(selection.mode, 'all');
+    assert.equal(selection.impact, 'full');
+  }
+  const commit = () => {
+    git('add', '-A');
+    git('commit', '--allow-empty', '-m', 'fixture');
+    return git('rev-parse', 'HEAD');
+  };
+  const compare = (from, to) =>
+    selectComparison({ ...valid, base: from, head: to, prHead: true });
+  assert.equal(compare(head, commit()).mode, 'all');
+  mkdirSync(join(cwd, 'docs'));
+  const doc = join(cwd, 'docs/ci.md');
+  writeFileSync(doc, 'new prose');
+  const prose = commit();
+  assert.equal(compare(head, prose).impact, 'prose');
+  git('switch', '-c', 'advanced-base', head);
+  writeFileSync(join(cwd, 'Cargo.lock'), 'base only');
+  const advanced = commit();
+  git('switch', 'main');
+  assert.equal(compare(advanced, prose).impact, 'prose');
+  // Criss-cross history has two equally good merge bases.
+  const merge = (a, b) =>
+    git('commit-tree', a + '^{tree}', '-p', a, '-p', b, '-m', 'merge');
+  const left = merge(advanced, prose);
+  const right = merge(prose, advanced);
+  git('checkout', '--detach', right);
+  assert.equal(compare(left, right).reason, 'missing or ambiguous merge base');
+  git('switch', 'main');
+  const readme = join(cwd, 'packages/modeling-core/rust/README.md');
+  mkdirSync(join(cwd, 'packages/modeling-core/rust'), { recursive: true });
+  renameSync(doc, readme);
+  const packed = commit();
+  assert.equal(compare(prose, packed).impact, 'full');
+  renameSync(readme, doc);
+  const moved = commit();
+  assert.equal(compare(packed, moved).impact, 'full');
+  writeFileSync(readme, 'shipped');
+  const restored = commit();
+  rmSync(readme);
+  assert.equal(compare(restored, commit()).impact, 'full');
+  git('checkout', '--detach', head);
   git('checkout', '--orphan', 'unrelated');
   git('commit', '--allow-empty', '-m', 'unrelated');
   const unrelated = git('rev-parse', 'HEAD');
-  git('checkout', 'main');
+  git('checkout', '--detach', head);
   assert.equal(selectComparison({ ...valid, base: unrelated }).mode, 'all');
   writeFileSync(join(cwd, '.git/shallow'), `${base}\n`);
   assert.equal(selectComparison(valid).mode, 'all');

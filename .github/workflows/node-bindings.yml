@@ -6,43 +6,32 @@ on:
         type: boolean
         default: false
   pull_request:
-    paths:
-      - 'bindings/**'
-      - 'packages/modeling-*/**'
-      - 'tools/cargo/**'
-      - 'tools/release/cargo-*'
-      - 'tools/release/prove-cargo-release.py'
-      - 'tools/release/distribution-identities.mjs'
-      - 'tools/release/selection.mjs'
-      - 'tools/proofs/nx-cargo/**'
-      - 'tools/ci/check-project-graph.mjs'
-      - 'tools/ci/prepare-dependencies.sh'
-      - 'tools/binding-candidates/**'
-      - 'tools/binding-parity/**'
-      - 'tools/publishing/**'
-      - 'tools/packaging/**'
-      - 'tools/proofs/binding-public-examples.mjs'
-      - 'tools/boundaries/**'
-      - 'docs/consumer/**'
-      - 'nx.json'
-      - 'package.json'
-      - 'yarn.lock'
-      - 'LICENSE'
-      - 'NOTICE'
-      - 'Cargo.*'
-      - '.cargo/config.toml'
-      - 'rust-toolchain.toml'
-      - 'tools/conformance/**'
-      - 'fixtures/conformance/**'
-      - 'fixtures/node-binding-reference/**'
-      - '.github/workflows/node-bindings.yml'
 permissions:
   contents: read
 env:
   MODELING_SOURCE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
 jobs:
+  impact:
+    runs-on: ubuntu-24.04
+    outputs:
+      skip: ${{ steps.compare.outputs.skip }}
+    steps:
+      # Preview and production always run the full producer and consumer chain.
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: compare
+        if: github.event_name == 'pull_request'
+        env:
+          COMPARISON_BASE: ${{ github.event.pull_request.base.sha }}
+          COMPARISON_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node tools/ci/validate.mjs --bindings
   native-cache:
-    if: github.event_name == 'pull_request'
+    needs: impact
+    if: github.event_name == 'pull_request' && needs.impact.outputs.skip != 'true'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
@@ -70,6 +59,8 @@ jobs:
       - run: cargo fetch --locked
       - run: node tools/proofs/nx-cargo/workspace.mjs --native ${{ matrix.host }}
   ubuntu:
+    needs: impact
+    if: needs.impact.outputs.skip != 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -100,6 +91,8 @@ jobs:
           path: dist/node-bindings/modeling-*
           if-no-files-found: error
   alpine:
+    needs: impact
+    if: needs.impact.outputs.skip != 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -126,6 +119,8 @@ jobs:
           path: dist/node-bindings/modeling-*
           if-no-files-found: error
   debian:
+    needs: impact
+    if: needs.impact.outputs.skip != 'true'
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
@@ -152,6 +147,8 @@ jobs:
           path: dist/node-bindings/modeling-*
           if-no-files-found: error
   intel:
+    needs: impact
+    if: needs.impact.outputs.skip != 'true'
     runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
@@ -175,6 +172,8 @@ jobs:
           path: dist/node-bindings/modeling-*
           if-no-files-found: error
   cargo-rehearsal:
+    needs: impact
+    if: needs.impact.outputs.skip != 'true'
     runs-on: ubuntu-24.04
     env:
       NX_NO_CLOUD: 'true'

@@ -12,7 +12,6 @@ const commands = (job) => job.steps.map((step) => step.run).join('\n');
 const setup = 'tools/ci/prepare-dependencies.sh';
 
 test('required CI and both binding builders prepare dependencies before verification', () => {
-  assert.ok(binding.on.pull_request.paths.includes(setup));
   for (const [job, next] of [
     [workflow('ci').jobs.main, 'node --test tools/ci/'],
     [rehearsal, 'cargo fetch --locked --manifest-path'],
@@ -54,15 +53,40 @@ test('parallel setup requires both installs and skips Cargo after a failed rustu
   }
 });
 
-test('PR and reusable binding proofs rehearse independently at the assembly revision', () => {
-  assert.ok(
-    binding.on.pull_request.paths.includes(
-      '.github/workflows/node-bindings.yml',
-    ),
-  );
+test('only a verified PR comparison can skip the independent producers', () => {
+  assert.equal(binding.on.pull_request, null);
   assert.equal(binding.on.workflow_call.inputs.production.default, false);
-  assert.equal(rehearsal.needs, undefined);
-  assert.equal(rehearsal.if, undefined);
+  const { impact, 'native-cache': native } = binding.jobs;
+  const [checkout, compare] = impact.steps;
+  const pr = "github.event_name == 'pull_request'";
+  assert.equal(checkout.if, pr);
+  assert.equal(checkout.with['fetch-depth'], 0);
+  assert.equal(checkout.with['persist-credentials'], false);
+  assert.equal(checkout.with.ref, '${{ github.event.pull_request.head.sha }}');
+  assert.equal(compare.if, pr);
+  assert.equal(
+    compare.env.COMPARISON_BASE,
+    '${{ github.event.pull_request.base.sha }}',
+  );
+  assert.equal(compare.env.COMPARISON_HEAD, checkout.with.ref);
+  assert.equal(compare.run, 'node tools/ci/validate.mjs --bindings');
+  assert.equal(impact.outputs.skip, '${{ steps.compare.outputs.skip }}');
+  const guard = "needs.impact.outputs.skip != 'true'";
+  for (const name of [
+    'ubuntu',
+    'debian',
+    'alpine',
+    'intel',
+    'cargo-rehearsal',
+  ]) {
+    assert.equal(binding.jobs[name].needs, 'impact');
+    assert.equal(binding.jobs[name].if, guard);
+  }
+  assert.equal(native.needs, 'impact');
+  assert.equal(native.if, pr + ' && ' + guard);
+});
+
+test('PR and reusable binding proofs rehearse independently at the assembly revision', () => {
   assert.equal(rehearsal.env.NX_NO_CLOUD, 'true');
   for (const job of [rehearsal, assemble]) {
     const checkout = job.steps.find((s) =>
