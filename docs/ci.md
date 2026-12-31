@@ -24,6 +24,65 @@ On pull requests, the same workflow runs the [semantic Cargo proof](proofs/nx-ca
 
 For [binding reuse](proofs/nx-cargo-verification.md#binding-reuse), distinguish Cargo's `compiled` or `reused` messages from Nx package cache hits. Node and WASM staging, receipts, candidate assembly and installed checks always run fresh. The private workspace package builds can replay when only the producer revision changes.
 
+### Dependency setup
+
+The required check, Cargo rehearsal and Apple assembly run
+[`prepare-dependencies.sh`](../tools/ci/prepare-dependencies.sh) after
+Corepack is enabled. Yarn installs immutably while rustup installs the pinned
+toolchain and Cargo fetches the workspace lock. Both paths must succeed.
+Rehearsal still fetches the conformance lock separately. Assembly requests
+`wasm32-unknown-unknown` and verifies the CLI archive before extraction.
+Keep install scripts independent of Rust and frozen graph discovery after
+the join. To restore serial setup, run the three commands in the helper in
+order, retaining the target arguments and both lock checks.
+
+For [#261](https://github.com/anarchitects/anarchitecture-modeling/issues/261)
+we sampled the first PR runs and merge pushes for
+[#334](https://github.com/anarchitects/anarchitecture-modeling/pull/334),
+[#335](https://github.com/anarchitects/anarchitecture-modeling/pull/335) and
+[#336](https://github.com/anarchitects/anarchitecture-modeling/pull/336).
+These are **before** timings in seconds from runner log timestamps. Use the
+same steps on the next PR and push. Compare the whole setup step separately
+from job queue time, Nx replay and the fresh builds.
+
+| Setup                 | Samples | Rust install | Cargo fetch | Yarn fetch | Serial setup total |
+| --------------------- | ------: | -----------: | ----------: | ---------: | -----------------: |
+| Required Ubuntu check |       6 |      6.6–9.8 |   0.30–0.55 |  0.18–0.37 |          10.1–17.2 |
+| Ubuntu rehearsal      |       3 |      6.8–8.0 |   0.46–0.71 |    3.0–3.8 |          15.4–18.8 |
+| Apple assembly        |       3 |     8.3–10.2 |   0.68–1.42 |    3.4–7.4 |          20.4–33.3 |
+
+Measure from the Rust setup step to the next verification or SHA lookup,
+including Yarn resolution and linking. Split at rustup's installed message,
+the last crate download and Yarn's fetch/link markers. The required check
+restored 55,536,501 bytes in 0.72–2.42 s on all six runs before this window.
+Keep its existing OS, architecture and lockfile scoped Yarn download cache.
+Cold binding installs have no new cache writer. No toolchains, Cargo homes,
+private settings, compiled outputs, consumer homes or release evidence are
+added to shared storage.
+
+On macOS ARM64, separate checkouts at `8419a2b` with clean rustup, Cargo and
+Yarn directories took 22.6 and 21.1 s serially versus 16.3 and 18.6 s with
+overlap. Restoring only Yarn's compressed downloads (50 MiB) took 0.41 s
+and yielded 15.7 versus 14.1 s including restore. Each run checked frozen
+Cargo metadata and resolved Nx 24.2.1. An offline immutable install succeeded
+from the restored downloads. The older lock at `f258d1c` needed a missing
+nx-rust 0.0.6 archive and succeeded with a fresh online install. Substituting
+the Cargo lock from `944be28` failed setup despite a successful Yarn install.
+Restoring the current lock passed with Cargo and Yarn offline.
+
+Avoid extra transfers for the 3.7 MiB local Cargo archives and 7.7 MiB
+wasm-bindgen archive. Apple reached checksum success 0.43–0.78 s after the
+last crate download. Adding the WASM target fetched the missing standard
+library and a changed CLI digest failed verification.
+
+Alpine took 9.8–16.8 s to reach the addon build and 55.7–80.1 s in that
+build. The pinned base images shared a layer and transferred about 413 MB
+of distinct layers. A local `linux/amd64` build through the Node binary copy
+took 47.1 s cold and 0.21 s on the same builder. Substituting the other pinned
+base digest invalidated the copy. A fresh hosted runner would still need
+the layers. Keep the pinned pulls and fresh addon builds. Revisit if hosted
+transfer or install times grow enough to justify an additional cache.
+
 ### Cargo rehearsal and candidate ordering
 
 The [Cargo rehearsal](cargo-release.md#rehearsal-evidence) starts on Ubuntu

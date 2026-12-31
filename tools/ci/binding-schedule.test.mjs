@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { parse } from 'yaml';
@@ -8,6 +9,50 @@ const workflow = (name) =>
 const binding = workflow('node-bindings');
 const { assemble, installed, 'cargo-rehearsal': rehearsal } = binding.jobs;
 const commands = (job) => job.steps.map((step) => step.run).join('\n');
+const setup = 'tools/ci/prepare-dependencies.sh';
+
+test('required CI and both binding builders prepare dependencies before verification', () => {
+  assert.ok(binding.on.pull_request.paths.includes(setup));
+  for (const [job, next] of [
+    [workflow('ci').jobs.main, 'node --test tools/ci/'],
+    [rehearsal, 'cargo fetch --locked --manifest-path'],
+    [assemble, 'cargo test --frozen'],
+  ]) {
+    const lines = commands(job).split('\n');
+    const target = job === assemble ? ' --target wasm32-unknown-unknown' : '';
+    const start = lines.indexOf(`bash ${setup}${target}`);
+    assert.ok(lines.slice(0, start).includes('corepack enable'));
+    assert.ok(
+      start >= 0 &&
+        lines.slice(start + 1).some((line) => line.startsWith(next)),
+    );
+  }
+});
+
+test('parallel setup requires both installs and skips Cargo after a failed rustup', () => {
+  for (const failure of ['none', 'rustup', 'cargo', 'yarn']) {
+    const result = spawnSync(
+      'bash',
+      [
+        '-c',
+        `
+          rustup() { echo "rustup $*"; test "$failure" != rustup; }
+          cargo() { echo "cargo $*"; test "$failure" != cargo; }
+          yarn() { echo "yarn $*"; test "$failure" != yarn; }
+          source "$0" --target wasm32-unknown-unknown
+        `,
+        setup,
+      ],
+      { encoding: 'utf8', env: { ...process.env, failure } },
+    );
+    assert.equal(result.status, failure === 'none' ? 0 : 1, result.stderr);
+    assert.deepEqual(result.stdout.trim().split('\n').sort(), [
+      ...(failure === 'rustup' ? [] : ['cargo fetch --locked']),
+      'rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown',
+      'yarn install --immutable',
+    ]);
+  }
+});
 
 test('PR and reusable binding proofs rehearse independently at the assembly revision', () => {
   assert.ok(
@@ -29,8 +74,6 @@ test('PR and reusable binding proofs rehearse independently at the assembly revi
     );
     assert.equal(checkout.with['fetch-depth'], 0);
     assert.equal(checkout.with['persist-credentials'], false);
-    assert.match(commands(job), /^cargo fetch --locked$/m);
-    assert.match(commands(job), /^yarn install --immutable$/m);
   }
   assert.match(
     commands(rehearsal),

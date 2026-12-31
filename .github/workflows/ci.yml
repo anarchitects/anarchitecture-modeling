@@ -40,11 +40,8 @@ jobs:
           node-version: 24
           cache: 'yarn'
 
-      - name: Prepare frozen Cargo discovery and native builds
-        run: |
-          rustup toolchain install 1.100.1 --profile minimal
-          cargo fetch --locked
-      - run: yarn install --immutable
+      - name: Prepare frozen Cargo discovery and Yarn dependencies
+        run: bash tools/ci/prepare-dependencies.sh
       # A lookup failure must widen verification, never fall back to HEAD~1.
       - name: Find affected comparison
         id: shas
