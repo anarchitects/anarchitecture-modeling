@@ -65,6 +65,13 @@ the CI workflow, CI tools, and Node version/OS/architecture. Nx's default extern
 dependency hashing remains enabled; no narrowed external-dependency allowlist is
 introduced. Future root test/lint configuration must be included when introduced.
 
+The only exclusions within the shared CI and release directories are
+`tools/ci/*.test.mjs` and `tools/release/*.test.mjs`. CI runs these top-level
+suites directly before affected validation. Keep helpers used by Nx tasks
+outside those globs. If a task starts reading a standalone test, declare the
+input and repeat the [selection and replay checks](proofs/nx-cache-inputs.md).
+Production scripts, nested files and publishing tests remain shared inputs.
+
 For two libraries, all lockfile/toolchain changes invalidate both projects. This
 is a deliberate conservative baseline. Project sources and dependency sources
 still invalidate in the correct direction; unrelated root Markdown does not
