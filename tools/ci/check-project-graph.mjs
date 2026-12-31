@@ -49,6 +49,12 @@ const projects = {
     dependencies: ['modeling-core-rust'],
     targets: cargoTargets,
   },
+  'modeling-workbench-rust': {
+    root: 'packages/modeling-workbench/rust',
+    type: 'workbench',
+    dependencies: ['modeling-core-rust', 'modeling-metamodel-rust'],
+    targets: ['test'],
+  },
   'modeling-core-node': {
     root: 'packages/modeling-core/bindings/napi',
     type: 'node-binding',
@@ -87,11 +93,13 @@ export function checkRustIntegration(graph) {
   for (const [name, { targets }] of Object.entries(projects)) {
     const binding =
       targets?.includes('node-build') || targets?.includes('wasm-build');
-    if (!binding && !targets?.includes('cargo-build')) continue;
+    // Historical adoption proofs predate the Workbench.
+    const workbench = name === 'modeling-workbench-rust' && graph.nodes[name];
+    if (!binding && !workbench && !targets?.includes('cargo-build')) continue;
     const data = graph.nodes[name]?.data;
     if (data?.metadata?.nxRust?.project !== name)
       throw new Error(`${name}: missing nx-rust discovery`);
-    for (const target of cargoQuality) {
+    for (const target of workbench ? [...cargoQuality, 'test'] : cargoQuality) {
       const task = data.targets?.[target];
       if (
         task?.executor !== '@anarchitects/nx-rust:cargo' ||
@@ -179,6 +187,12 @@ export function checkProjectGraph(graph) {
           errors.push(
             `${name}:${target}: expected fresh checks and staging around host-qualified local compilation`,
           );
+      } else if (expected.type === 'workbench') {
+        if (
+          resolved.cache !== false ||
+          resolved.executor !== '@anarchitects/nx-rust:cargo'
+        )
+          errors.push(`${name}: run native authoring tests fresh`);
       } else if (target === 'node-build' || target === 'wasm-build') {
         if (resolved.cache !== false || !resolved.inputs?.length)
           errors.push(`${name}: declare inputs and build the binding fresh`);

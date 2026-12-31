@@ -1,0 +1,10 @@
+[package]
+name = "anarchitects-modeling-workbench"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+modeling-core.workspace = true
+modeling-metamodel.workspace = true
