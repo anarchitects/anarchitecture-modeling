@@ -3,6 +3,7 @@ resolver = "3"
 members = [
   "packages/modeling-core/rust",
   "packages/modeling-metamodel/rust",
+  "packages/modeling-workbench/rust",
   "packages/modeling-core/bindings/napi",
   "packages/modeling-metamodel/bindings/napi",
   "packages/modeling-core/bindings/wasm",

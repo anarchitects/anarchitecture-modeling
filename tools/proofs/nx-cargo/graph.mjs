@@ -43,10 +43,12 @@ export function checkCrateEdges(
     semantic,
     'Expected semantic defaults',
   );
+  const workbench = 'anarchitects-modeling-workbench';
+  const authoring = graph.nodes['modeling-workbench-rust'] ? [workbench] : [];
   if (requireBindings) {
     assert.deepEqual(
       namesOf([...members]),
-      [...semantic, ...Object.keys(adapterEdges)].sort(),
+      [...semantic, ...Object.keys(adapterEdges), ...authoring].sort(),
       'Product workspace membership',
     );
   }
@@ -56,7 +58,14 @@ export function checkCrateEdges(
   )) {
     const pkg = packages.get(node.id);
     const dependencies = node.deps.map((dep) => dep.pkg);
-    if (Object.hasOwn(adapterEdges, pkg.name)) {
+    if (authoring.includes(pkg.name)) {
+      assert.deepEqual(pkg.publish, [], 'Workbench must stay private');
+      assert.deepEqual(
+        namesOf(dependencies),
+        semantic,
+        'Workbench must depend only on Core and Metamodel',
+      );
+    } else if (Object.hasOwn(adapterEdges, pkg.name)) {
       assert.deepEqual(pkg.publish, [], pkg.name + ' must stay private');
       assert.deepEqual(
         namesOf(dependencies.filter((id) => members.has(id))),

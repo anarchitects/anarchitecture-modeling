@@ -89,7 +89,10 @@
       "{workspaceRoot}/packages/*/bindings/napi/**/*.{rs,mjs}"
     ],
     "semanticRustSources": ["{projectRoot}/src/**/*"],
-    "nodeSemanticRustFiles": ["{workspaceRoot}/packages/*/rust/**/*.rs"],
+    "nodeSemanticRustFiles": [
+      "{workspaceRoot}/packages/modeling-core/rust/**/*.rs",
+      "{workspaceRoot}/packages/modeling-metamodel/rust/**/*.rs"
+    ],
     "cargoSources": [
       "productManifests",
       "{projectRoot}/**/*",
@@ -219,13 +222,19 @@
           "!{workspaceRoot}/tools/conformance/rust/target/**/*",
           "{workspaceRoot}/fixtures/conformance/v1/**/*",
           "{workspaceRoot}/bindings/portable/**/*",
-          "{workspaceRoot}/packages/*/rust/src/**/*",
+          "{workspaceRoot}/packages/modeling-core/rust/src/**/*",
+          "{workspaceRoot}/packages/modeling-metamodel/rust/src/**/*",
           "productManifests",
           "{workspaceRoot}/rust-toolchain.toml",
           "{workspaceRoot}/.cargo/config.toml",
           { "runtime": "rustc -Vv" }
         ],
         "dependsOn": ["build"]
+      },
+      {
+        "filter": { "projects": ["modeling-workbench-rust"] },
+        "cache": false,
+        "dependsOn": []
       }
     ],
     "lint": {
@@ -270,6 +279,9 @@
         "isolateDiscovery": true,
         "targetNames": { "build": false, "buildRelease": false, "test": false },
         "members": {
+          "packages/modeling-workbench/rust/Cargo.toml": {
+            "targetNames": { "test": "test" }
+          },
           "packages/modeling-core/rust/Cargo.toml": {
             "targetNames": {
               "build": "cargo-build",

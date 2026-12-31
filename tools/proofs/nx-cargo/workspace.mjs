@@ -132,6 +132,9 @@ const nodeOwners = ['modeling-core-node', 'modeling-metamodel-node'].filter(
 const wasmOwners = ['modeling-core-wasm', 'modeling-metamodel-wasm'].filter(
   (name) => graph.nodes[name],
 );
+const authoring = graph.nodes['modeling-workbench-rust']
+  ? ['modeling-workbench-rust']
+  : [];
 const adapters = [...nodeOwners, ...wasmOwners];
 const metamodelAdapters = adapters.filter((name) =>
   name.startsWith('modeling-metamodel-'),
@@ -141,6 +144,10 @@ assert.deepEqual(
   [
     ...adapters.map((name) => name + ' -> ' + core),
     ...metamodelAdapters.map((name) => name + ' -> ' + meta),
+    ...authoring.flatMap((name) => [
+      name + ' -> ' + core,
+      name + ' -> ' + meta,
+    ]),
     meta + ' -> ' + core,
   ].sort(),
 );
@@ -298,17 +305,33 @@ const packs = Object.keys(graph.nodes).filter((name) =>
   name.startsWith('method-pack-'),
 );
 const affectedCases = [
-  [coreFile, [core, meta, binding, ...coreConsumers, ...adapters, ...packs]],
+  [
+    coreFile,
+    [
+      core,
+      meta,
+      binding,
+      ...coreConsumers,
+      ...adapters,
+      ...packs,
+      ...authoring,
+    ],
+  ],
   [
     probeFile,
     [
       meta,
       binding,
       ...metaConsumers,
+      ...authoring,
       // Node receipts cover both crate trees. Only metamodel WASM depends on this crate.
       ...adapters.filter((name) => name !== 'modeling-core-wasm'),
     ],
   ],
+  ...authoring.map((name) => [
+    graph.nodes[name].data.root + '/src/lib.rs',
+    [name],
+  ]),
   ['README.md', []],
 ];
 for (const [file, expected] of native ? [] : affectedCases) {
