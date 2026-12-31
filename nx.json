@@ -7,7 +7,8 @@
       "modeling-metamodel",
       "method-pack-er",
       "method-pack-dimensional",
-      "method-pack-relational"
+      "method-pack-relational",
+      "method-pack-odcs"
     ],
     "projectsRelationship": "independent",
     "releaseTag": {

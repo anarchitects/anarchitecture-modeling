@@ -14,6 +14,13 @@ keys across Customer, Order and OrderLine. Compare the same snapshot in
 `foundation:target-member-group@1` to check the selected key in order
 and match the column types at each position.
 
+The [ODCS example](odcs/README.md) models a typed order-line feed with a
+zero-null rule, a latency objective and a named owner. Compare its
+[JSON](odcs/examples/order-lines.json) and [YAML](odcs/examples/order-lines.yaml)
+snapshots with the [ODCS document](odcs/tests/order-lines.odcs.json).
+The [schema check](../../docs/proofs/odcs-pack-readiness.md) uses the
+separate interchange document.
+
 ## Implementation and independent review
 
 Implement original definitions and tests within the selected scope while
@@ -166,6 +173,7 @@ yarn nx run method-pack-er:test
 yarn nx run method-pack-er:binding-check
 yarn nx run-many -t test binding-check --projects=method-pack-dimensional
 yarn nx run-many -t test binding-check --projects=method-pack-relational
+yarn nx run-many -t test binding-check --projects=method-pack-odcs
 ```
 
 The [builder](../../tools/method-packs/archive.py) uses the Python standard

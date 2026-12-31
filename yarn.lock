@@ -17,6 +17,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@anarchitects/method-pack-odcs@workspace:packages/method-pack/odcs":
+  version: 0.0.0-use.local
+  resolution: "@anarchitects/method-pack-odcs@workspace:packages/method-pack/odcs"
+  languageName: unknown
+  linkType: soft
+
 "@anarchitects/method-pack-relational@workspace:packages/method-pack/relational":
   version: 0.0.0-use.local
   resolution: "@anarchitects/method-pack-relational@workspace:packages/method-pack/relational"
