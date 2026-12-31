@@ -4,40 +4,6 @@ use modeling_core::*;
 use modeling_metamodel::*;
 use support::*;
 
-fn edit(edits: Vec<DocumentEdit>) -> SessionIntent {
-    SessionIntent::Edit {
-        edits,
-        deletion_reviews: vec![],
-    }
-}
-
-fn request(a: &Authoring<()>, id: &str, intent: SessionIntent) -> DocumentCommand {
-    a.command(
-        id.into(),
-        "author".into(),
-        ChangeSource {
-            id: "host".into(),
-            revision: "1".into(),
-        },
-        ModelRevision::new(id).unwrap(),
-        intent,
-    )
-}
-
-fn candidate(a: &Authoring<()>, command: &DocumentCommand) -> DocumentSession<()> {
-    match a.prepare(command).unwrap() {
-        PrepareSessionResult::Prepared {
-            candidate,
-            assessment,
-            ..
-        } => {
-            assert_eq!(assessment.status, AssessmentStatus::Valid);
-            *candidate
-        }
-        other => panic!("expected preview: {other:?}"),
-    }
-}
-
 fn reject(a: &Authoring<()>, command: &DocumentCommand, code: &str) -> Option<EditAssessment> {
     let PrepareSessionResult::Rejected {
         diagnostics,
