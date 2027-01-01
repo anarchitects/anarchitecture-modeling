@@ -65,10 +65,24 @@ references. Check host-specific packaging and lifecycle behavior separately; the
 portable example cannot prove that a native extension, server or browser host
 works. Avoid shipping two competing Foundation implementations during transition.
 
+## Upgrading to metamodel 0.2.2
+
+Keep core at 0.1.1 and save your current lockfile before
+[installing 0.2.2](README.md#installation-and-compatibility). Existing
+single-edit calls, pack pins and saved documents remain compatible.
+For [batch inspection](api.md#match-proposed-edits-to-deletion-dependencies),
+pass the full ordered edit list. Recompute the review after a reorder or
+revision change. Check unresolved references and ambiguous matches on each
+runtime you deploy.
+
+To roll back, restore the previous application and lockfile together.
+Use the single-edit API on 0.2.1. Discard pending reviews and inspect the
+current snapshot again before preparing a deletion.
+
 ## Upgrading to metamodel 0.2.1
 
 Keep core at 0.1.1. Save your lockfile, pack and documents before
-[installing 0.2.1](README.md#installation-and-compatibility).
+installing `@anarchitects/modeling-metamodel@0.2.1`.
 Existing rules and document formats are unchanged. To adopt
 [ordered target validation](api.md#matching-an-ordered-target-group),
 use a new semantic pack pin. Verify a complete match, reversed targets

@@ -1,7 +1,6 @@
 # Public API reference
 
-The package-root exports below cover Core 0.1.1 and Metamodel 0.2.1 plus
-the unreleased batch deletion inspection described below.
+The package-root exports below cover Core 0.1.1 and Metamodel 0.2.2.
 The Node root and `/native` are synchronous after import. The browser root
 and `/wasm` also export `init(): Promise<void>`. Await initialization for
 each package before making synchronous calls. See the [host examples](README.md#installation-and-compatibility).
@@ -210,7 +209,7 @@ Pass a version-1 `externalEvidence` context to validation, document operations o
 
 ## Match proposed edits to deletion dependencies
 
-**Unreleased addition.** The single-edit call `inspectDocumentDeletion(snapshot, edit)`
+Metamodel 0.2.2 adds batch inspection. The single-edit call `inspectDocumentDeletion(snapshot, edit)`
 still returns `DocumentDeletionImpact`. With a readonly array of edits, the
 same function returns one `DocumentDeletionInspection` per removal in input
 order. Non-removals can be resolver candidates. All indexes are zero-based

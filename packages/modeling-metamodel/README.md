@@ -14,7 +14,7 @@ Use **Node.js 24** and ES modules for the quick start. TypeScript declarations
 are included. The package ships prebuilt Rust bindings. You need neither a
 Rust toolchain nor a JavaScript compiler to run the example.
 
-The example imports both packages. Metamodel 0.2.1 requires exactly
+The example imports both packages. Metamodel 0.2.2 requires exactly
 `@anarchitects/modeling-core` 0.1.1. The packages are versioned independently.
 Keep your application lockfile.
 On Linux ARM64 with glibc or Intel macOS, check that the current npm
@@ -219,7 +219,7 @@ coverage.
 ## Inspect proposed removals
 
 The single-edit form of `inspectDocumentDeletion(snapshot, edit)` reports typed
-references. **Batch inspection is new after npm 0.2.1.** Pass the proposed
+references. **Batch inspection is available from npm 0.2.2.** Pass the proposed
 edit array instead to get each removal's `operationIndex`, coverage and
 dependent locations with `candidateIndexes` in the full array. A candidate
 can edit the reference owner without actually removing the reference.
