@@ -75,6 +75,9 @@ export from its verified npm wrapper. For a release ZIP, check the file's
 size and SHA-256 against `provenance.json` under `files`. A listed file that
 is missing or altered fails verification.
 
+The first artifacts with coverage are ER 0.1.0, Dimensional 0.0.2,
+Relational 0.0.2, ODCS 0.0.3 and ODPS 0.0.2.
+
 The format 1 manifest stays unchanged. If the companion is absent, show
 “Scope unavailable” or link to that artifact's guide. The published 0.0.1
 packs and ODCS 0.0.2 predate this file. Never borrow a summary from a newer
@@ -131,8 +134,8 @@ See the [ER](er/coverage.json), [Relational](relational/coverage.json),
 
 The [ER](er/workbench.json) and [Relational](relational/workbench.json)
 examples use the same [Workbench contract](../modeling-workbench/src/index.d.ts).
-The published 0.0.1 archives predate these examples. Use a local build to
-try them until a release includes the file. The semantic pins remain
+ER 0.1.0 and Relational 0.0.2 include the overviews. The original 0.0.1
+archives predate them. The semantic pins remain
 `foundation-er@1.0.0` and `foundation-relational@1.0.0`, M3 contract `1`.
 
 ### Discover and verify

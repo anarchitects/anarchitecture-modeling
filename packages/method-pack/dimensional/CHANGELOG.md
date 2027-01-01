@@ -1,3 +1,13 @@
+## 0.0.2 (2027-01-01)
+
+### 🚀 Features
+
+- **method-pack-dimensional:** describe grain, measure and dimension coverage ([0ad5f7b](https://github.com/anarchitects/anarchitecture-modeling/commit/0ad5f7b))
+
+### ❤️ Thank You
+
+- Johan Vrolix
+
 ## 0.0.1 (2026-12-29)
 
 ### init

@@ -8,6 +8,29 @@ For catalogue display, look for the optional `coverage.json` in the ZIP
 or the npm `./coverage` export. Check both pins as described in the
 [coverage guide](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#catalogue-coverage).
 
+## Install Relational 0.0.2
+
+For catalogue coverage and the Sales overview, use the
+[0.0.2 release](https://github.com/anarchitects/anarchitecture-modeling/releases/tag/method-pack-relational%400.0.2).
+Verify the release checksums against the owner record. From the directory
+containing the downloaded release assets, run
+
+```sh
+shasum -a 256 -c SHA256SUMS &&
+  unzip -q method-pack-relational-0.0.2.zip -d relational
+```
+
+For npm, install the same data in a Node 24 project.
+
+```sh
+npm install --ignore-scripts --save-exact @anarchitects/method-pack-relational@0.0.2 @anarchitects/modeling-metamodel@0.2.1
+```
+
+Check the manifest for `method-pack-relational@0.0.2`, format version `1`
+and `foundation-relational@1.0.0` on contract `1`. The definition, example
+and runtime requirements are unchanged. [Validate the example](#validate-the-example)
+with either distribution.
+
 ## Install Relational 0.0.1
 
 Relational 0.0.1 is available as a [portable ZIP](#portable-zip-for-rust-or-javascript)
