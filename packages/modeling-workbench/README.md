@@ -139,16 +139,26 @@ A palette action starts a draft. An ER entity needs an identifier, and a
 Relational table needs a key. Save the element, its members and the group
 binding together so undo can reverse them in one transaction.
 
-Save [atomic-creation.mjs](https://github.com/anarchitects/anarchitecture-modeling/blob/main/tools/workbench/atomic-creation.mjs)
-in a clean Node 24 project on a supported host. The example uses only public
-package entries. It runs the WASM client and Node-API host in one process
-and supplies the installed WASM file during initialization.
+The current [creation example](https://github.com/anarchitects/anarchitecture-modeling/blob/main/tools/workbench/atomic-creation.mjs)
+and [deletion example](https://github.com/anarchitects/anarchitecture-modeling/blob/main/tools/workbench/guarded-deletion.mjs)
+use batch inspection, which is **unreleased**. For the published Metamodel
+0.2.1 use the [original creation example and install commands](https://github.com/anarchitects/anarchitecture-modeling/blob/3b2c64aef7a3e6bfed4920af3995bdd4fb1d4452/packages/modeling-workbench/README.md#create-an-element-with-required-members).
+
+To try the new API on a supported Node 24 host, start at the repository root
+after the build prerequisites above. The example uses the package root of
+a locally packed Metamodel and the published Workbench. The creation client
+loads the installed WASM file in Node and sends commands to the native host.
 
 ```sh
-npm install --ignore-scripts --save-exact \
-  @anarchitects/modeling-workbench@0.0.1 @anarchitects/modeling-metamodel@0.2.1 \
-  @anarchitects/modeling-core@0.1.1 @anarchitects/method-pack-er@0.0.1 \
-  @anarchitects/method-pack-relational@0.0.1
+yarn nx run modeling-metamodel:build
+demo=$(mktemp -d)
+yarn workspace @anarchitects/modeling-metamodel pack --out "$demo/metamodel.tgz"
+cp tools/workbench/atomic-creation.mjs tools/workbench/guarded-deletion.mjs "$demo/"
+cd "$demo"
+npm init -y
+npm install --ignore-scripts --save-exact ./metamodel.tgz \
+  @anarchitects/modeling-workbench@0.0.1 @anarchitects/modeling-core@0.1.1 \
+  @anarchitects/method-pack-er@0.0.1 @anarchitects/method-pack-relational@0.0.1
 node atomic-creation.mjs
 ```
 
@@ -193,3 +203,51 @@ The examples share the existing command and projection APIs. Choosing which
 objects to create, supplying values and resolving missing targets depend on
 the host's workflow. Keep those choices in the form and semantic validation
 in Foundation. These cases do not require a separate public draft builder.
+
+## Review a deletion and its reversal
+
+In the project created above, run `node guarded-deletion.mjs`. It uses the
+native public entries and the published ER 0.0.1 Sales example.
+
+**Inspect before deciding.** Workbench `inspect` on a proposed Customer
+removal reports two attribute owners, the association source and the
+identifier subject. The example adds a bound Customer card, giving the host
+a fifth dependent. `available` only tells you that the host has the required
+capabilities. Show the impact and let the user cancel, retain and redirect
+references, or explicitly remove dependents. Never infer consent from inspection.
+
+**Inspect the final order again.** Here the host keeps Order and the view.
+It chooses six removals. Each needs its own `deletionReviews` entry, even
+when `dependents` is empty. Keep the exact inspected `location`. Its path
+addresses the original snapshot at this revision. Both `operationIndex` and
+the indexes in `resolvedBy` refer to the final, zero-based edit list.
+
+| Index | Removal                 | How its dependents are resolved                                               |
+| ----- | ----------------------- | ----------------------------------------------------------------------------- |
+| 0     | Customer card           | Operation 0 also removes the matching notation binding.                       |
+| 1     | Association             | No dependents.                                                                |
+| 2     | Identifier constraint   | No dependents.                                                                |
+| 3, 4  | Customer number, Region | Operation 2 removes both references from the identifier.                      |
+| 5     | Customer                | Map each owner, source, subject and card location to its own operation above. |
+
+**Match proposed edits.** Metamodel's `inspectDocumentDeletion(snapshot, edits)`
+returns each removal with its coverage and dependents. Each dependent pairs
+the original location with `candidateIndexes`. For Customer, the five lists
+are `[4]`, `[3]`, `[1]`, `[2]` and `[0]`. The example accepts a single match
+only for the removals the host has already chosen. If a location has no
+match or several candidates, ask the user to revise or confirm the edits.
+For `partial` coverage, stop and consult the extension owner about opaque data.
+
+**Check the review, then prepare.** Submit only selected indexes in
+`resolvedBy`. A host can retain a dependent by proposing a replacement or a
+property edit. `reviewDeletion(snapshot, edits, reviews)` checks the locations
+and resolver indexes. A candidate can still leave a dangling reference, so
+always run Workbench `prepare` and check its result. Adopt a prepared candidate
+only after authorization and a revision check.
+
+**Reinspect undo and redo.** Use the live session and the original transaction
+ID with Workbench `inspect`. Metamodel's `inspectDocumentReversal` supplies
+the ordered `execution.edits` when ready. Build reviews for any removals and
+issue a fresh command. Here undo recreates the objects and card. Restored
+records can occupy new array positions, so redo rejects the original review
+even though the IDs match. Recompute it against the restored session.

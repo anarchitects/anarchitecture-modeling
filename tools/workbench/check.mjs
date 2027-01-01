@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
   copyFileSync,
+  mkdirSync,
   realpathSync,
   mkdtempSync,
   readFileSync,
@@ -43,9 +44,30 @@ try {
     ],
     { cwd, stdio: 'inherit' },
   );
-  const creation = join(cwd, 'atomic-creation.mjs');
-  copyFileSync('tools/workbench/atomic-creation.mjs', creation);
-  execFileSync(process.execPath, [creation], { cwd, stdio: 'inherit' });
+  // Exercise the new Metamodel overload before publication. Keep the
+  // Workbench install and its registry dependency checks independent.
+  const examples = join(cwd, 'examples');
+  const metamodel = join(
+    examples,
+    'node_modules/@anarchitects/modeling-metamodel',
+  );
+  mkdirSync(metamodel, { recursive: true });
+  const pack = join(cwd, 'metamodel.tgz');
+  execFileSync('yarn', [
+    'workspace',
+    '@anarchitects/modeling-metamodel',
+    'pack',
+    '--out',
+    pack,
+  ]);
+  execFileSync('tar', ['-xzf', pack, '--strip-components=1', '-C', metamodel]);
+  for (const example of ['atomic-creation.mjs', 'guarded-deletion.mjs']) {
+    copyFileSync(join('tools/workbench', example), join(examples, example));
+    execFileSync(process.execPath, [example], {
+      cwd: examples,
+      stdio: 'inherit',
+    });
+  }
   copyFileSync('tools/workbench/consumer.mts', join(cwd, 'consumer.mts'));
   execFileSync(
     resolve('node_modules/.bin/tsc'),

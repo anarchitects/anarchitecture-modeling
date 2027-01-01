@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import * as web from '@anarchitects/modeling-workbench/wasm';
 import * as native from '@anarchitects/modeling-workbench/native';
-import { openDocumentSession } from '@anarchitects/modeling-metamodel/native';
+import {
+  inspectDocumentDeletion,
+  openDocumentSession,
+} from '@anarchitects/modeling-metamodel';
 import er from '@anarchitects/method-pack-er' with { type: 'json' };
 import logical from '@anarchitects/method-pack-er/example' with { type: 'json' };
 import relational from '@anarchitects/method-pack-relational' with { type: 'json' };
@@ -269,30 +272,17 @@ function exercise(pack, snapshot, form) {
 function reviewInverse(current, deletions) {
   const created = current.checkpoint.snapshot;
   const inverse = current.checkpoint.commands.at(-1).inverse;
-  function resolver({ section, path }) {
-    if (section === 'constraints') {
-      const index = inverse.findIndex((op) => op.kind === 'remove-constraint');
-      assert.ok(index >= 0);
-      assert.deepEqual(inverse[index].expected, created.constraints[path[0]]);
-      return index;
-    }
-    const [collection, index] = path;
-    assert.equal(section, 'model');
-    assert.ok(collection === 'members' || collection === 'elements');
-    const owner = created.model[collection][index];
-    const kind = collection === 'members' ? 'remove-member' : 'remove-element';
-    return inverse.findIndex(
-      (op) => op.kind === kind && op.expected.id === owner.id,
-    );
-  }
-  return deletions.map(({ operationIndex, coverage, dependents }) => {
+  const batch = inspectDocumentDeletion(created, inverse);
+  assert.equal(batch.length, deletions.length);
+  return batch.map(({ operationIndex, coverage, dependents }, i) => {
     assert.equal(coverage, 'complete');
+    assert.equal(operationIndex, deletions[i].operationIndex);
     return {
       operationIndex,
-      dependents: dependents.map((location) => {
-        const index = resolver(location);
-        assert.ok(index >= 0 && index < operationIndex);
-        return { location, resolvedBy: [index] };
+      dependents: dependents.map(({ location, candidateIndexes }) => {
+        assert.equal(candidateIndexes.length, 1);
+        assert.ok(candidateIndexes[0] < operationIndex);
+        return { location, resolvedBy: candidateIndexes };
       }),
     };
   });
