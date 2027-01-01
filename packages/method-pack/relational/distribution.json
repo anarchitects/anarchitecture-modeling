@@ -2,6 +2,6 @@
   "impact": "feature",
   "license": "Apache-2.0",
   "origin": "Original Modeling Foundation relational schema definitions, guide and synthetic Customer, Order and OrderLine example. No vendor schemas or third-party examples.",
-  "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/302",
-  "notes": "Bounded relational schemas, typed columns, ordered keys, foreign keys and structural views. Requires metamodel 0.1.1 on crates.io or 0.2.1 on npm with member-group and target-member-group version 1. No SQL generation, database enforcement or vendor conformance claim."
+  "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/358",
+  "notes": "Adds an optional Workbench contract 1 overview with table cards and labeled foreign keys. The foundation-relational@1.0.0 selection and semantic example are unchanged."
 }

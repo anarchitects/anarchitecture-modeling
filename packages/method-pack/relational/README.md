@@ -93,6 +93,19 @@ Rust 0.1.0 rejects the operator at load time. The npm 0.2.0 reader reports
 partial coverage. For rollback, retain the previous reader, compatible
 pack pins and matching documents together. Never drop a rule to admit a model.
 
+## Optional Workbench overview
+
+Look for `workbench.json` in the verified ZIP or the `./workbench` export in
+the npm package. The original 0.0.1 release has neither. With the file,
+check the artifact against the manifest and the contract 1 presentation
+against the full selected profile before projecting the named example.
+
+The `relational-sales` profile describes three table cards and two
+foreign-key connectors. Their occurrences bind `rel:card` and `rel:line`
+version `1`. Connector labels come from `rel:physical-name`.
+Without the file, the example remains usable without a diagram. See the
+[shared projection example](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#optional-workbench-overview).
+
 ## Coverage and limits
 
 - Each table and view references a `rel:schema`. Stable IDs, display names
