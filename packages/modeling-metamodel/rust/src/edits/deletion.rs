@@ -13,6 +13,23 @@ pub struct DeletionImpact {
     pub dependents: Vec<EditLocation>,
 }
 
+/// One typed reference and the proposed operations that can edit its owner.
+/// Zero or multiple candidates require a host decision. Matching does not
+/// prove that a replacement actually clears this reference.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DeletionDependent {
+    pub location: EditLocation,
+    pub candidate_indexes: Vec<usize>,
+}
+
+/// Advisory inspection of a removal in the original, ordered edit batch.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DeletionInspection {
+    pub operation_index: usize,
+    pub coverage: DeletionCoverage,
+    pub dependents: Vec<DeletionDependent>,
+}
+
 #[derive(Clone, PartialEq)]
 enum Target {
     Entity(ModelEntityReference),
@@ -281,6 +298,55 @@ fn references<T>(s: &DocumentSnapshot<T>, baselines: &[GeneratedBaseline]) -> Ve
     }
     refs.uses
 }
+
+fn coverage<T>(snapshot: &DocumentSnapshot<T>) -> DeletionCoverage {
+    if snapshot.extensions.is_empty() {
+        DeletionCoverage::Complete
+    } else {
+        DeletionCoverage::Partial
+    }
+}
+
+fn dependents<'a>(removal: &'a Removal, uses: &'a [Use]) -> impl Iterator<Item = &'a Use> {
+    uses.iter()
+        .filter(|u| matches!(removal, Removal::Target(t) if u.target == *t))
+}
+
+/// Inspect all removals against the same checkpoint, in input order. Each
+/// candidate index refers to the full batch, including non-removal edits.
+/// Uses the same owner matching as [`review_deletion`]. No edit is selected,
+/// validated or applied. Recompute after changing the revision or edit order.
+pub fn inspect_document_deletions<T, R>(
+    checkpoint: &EditCheckpoint<T, R>,
+    edits: &[DocumentEdit],
+) -> Vec<DeletionInspection> {
+    let snapshot = &checkpoint.snapshot;
+    let mut uses = None;
+    edits
+        .iter()
+        .enumerate()
+        .filter_map(|(operation_index, edit)| {
+            let target = removal(edit, &snapshot.model.id)?;
+            let uses = uses.get_or_insert_with(|| references(snapshot, &checkpoint.baselines));
+            let dependents = dependents(&target, uses)
+                .map(|u| DeletionDependent {
+                    location: u.location.clone(),
+                    candidate_indexes: edits
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(i, op)| covers(op, &u.owner, snapshot).then_some(i))
+                        .collect(),
+                })
+                .collect();
+            Some(DeletionInspection {
+                operation_index,
+                coverage: coverage(snapshot),
+                dependents,
+            })
+        })
+        .collect()
+}
+
 /// Inspect active typed references at this revision, including generated baselines.
 /// Historical receipts and opaque extension payloads are never traversed.
 pub fn inspect_document_deletion<T, R>(
@@ -309,11 +375,7 @@ pub(super) fn inspect<T>(
         Removal::Constraint => vec![],
     };
     DeletionImpact {
-        coverage: if snapshot.extensions.is_empty() {
-            DeletionCoverage::Complete
-        } else {
-            DeletionCoverage::Partial
-        },
+        coverage: coverage(snapshot),
         dependents,
     }
 }
@@ -437,10 +499,7 @@ pub fn review_deletion<T>(
             );
             continue;
         };
-        let expected: Vec<_> = uses
-            .iter()
-            .filter(|u| matches!(&removal,Removal::Target(t) if u.target==*t))
-            .collect();
+        let expected: Vec<_> = dependents(&removal, &uses).collect();
         if review.dependents.len() != expected.len() {
             report(
                 ReviewPosition::Edit(i),

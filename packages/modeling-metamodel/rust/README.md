@@ -138,6 +138,17 @@ atomically when saving and persist the receipts with the checkpoint. Reuse
 the original command ID and inputs on retry. A conflicting retry needs review.
 Reopening resets live undo and redo history.
 
+## Inspect an ordered edit batch
+
+The single-edit `inspect_document_deletion` remains available. The new
+`inspect_document_deletions(&checkpoint, &edits)` API, added after 0.1.1,
+returns a `DeletionInspection` for every removal. Each `DeletionDependent`
+retains its location and the zero-based `candidate_indexes` of proposed
+operations that address its owner. No candidate is selected automatically.
+Review partial coverage and empty or ambiguous matches with the host.
+Only guarded preparation validates that the selected edits resolve the
+references. Reinspect against the current checkpoint before a reversal.
+
 ## Compatibility and support
 
 See the [versioned API reference](https://docs.rs/anarchitects-modeling-metamodel/0.1.1/anarchitects_modeling_metamodel/)
