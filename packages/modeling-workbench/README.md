@@ -28,17 +28,88 @@ Accessibility and rendering remain with the host.
 
 ## Install and check
 
-In a new Node 24 project on one of the supported hosts below, run
+### Node host
+
+Install Workbench in a Node 24 project on a supported host. It pins the
+Core and Metamodel npm packages listed above. Check the native entry at
+startup against the **embedded Rust versions**.
 
 ```sh
 npm install --ignore-scripts --save-exact @anarchitects/modeling-workbench@0.0.1
-node --input-type=module -e "import { runtime } from '@anarchitects/modeling-workbench'; console.log(runtime())"
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict';
+import * as api from '@anarchitects/modeling-workbench/native';
+
+assert.deepEqual(api.runtime(), {
+  contract: 1,
+  workbench: '0.0.1',
+  core: '0.0.2',
+  metamodel: '0.1.1',
+});
+JS
 ```
 
-Compare the printed tuple with the one above before using the package. For
-Rust, follow the [native guide](https://docs.rs/crate/anarchitects-modeling-workbench/0.0.1).
 Node supports macOS ARM64 and x64, Linux x64 glibc and musl, and Linux ARM64
-glibc. The browser entry loads WebAssembly independently of Node.
+glibc. For Rust, follow the [native guide](https://docs.rs/crate/anarchitects-modeling-workbench/0.0.1).
+
+### Angular browser host
+
+Run the npm install command above in an Angular app that uses `node_modules`.
+For `@angular/build:application`, append this object to the build target's
+[`options.assets`](https://angular.dev/reference/configs/workspace-config#assets-configuration)
+in `angular.json`. Copy only the browser modules and binary together. The
+loader resolves `backend_bg.wasm` relative to its own module URL.
+
+```json
+{
+  "glob": "**/*.{mjs,wasm}",
+  "input": "node_modules/@anarchitects/modeling-workbench/wasm",
+  "output": "workbench/"
+}
+```
+
+Call this helper in the browser after the app starts. Use the document base
+so that `<base href="/studio/">` loads `/studio/workbench/index.mjs`, even on
+a nested route. Keep the trailing slash. The type query uses the public
+declarations while the dynamic import loads the copied entry at runtime.
+
+```ts
+export async function loadWorkbench() {
+  const url = new URL('workbench/index.mjs', document.baseURI);
+  const api = (await import(
+    /* @vite-ignore */ url.href
+  )) as typeof import('@anarchitects/modeling-workbench/wasm');
+  await api.init();
+  const pins = api.runtime();
+  if (
+    pins.contract !== 1 ||
+    pins.workbench !== '0.0.1' ||
+    pins.core !== '0.0.2' ||
+    pins.metamodel !== '0.1.1'
+  ) {
+    throw new Error('Workbench runtime mismatch');
+  }
+  return api;
+}
+```
+
+On either host, stop before opening a session or submitting commands if
+initialization or a pin check fails. Check the installed versions and
+redeploy matching assets together. Never adopt the reported versions as
+the expected pins. A connected server must check its own runtime independently.
+
+**Verify both browser builds.** For a host mounted at `/studio/`, set
+`build.options.baseHref` to `"/studio/"`. Run `ng serve` and then
+`ng build --configuration production`. Serve the built browser directory
+over HTTP at the same path. Check both deployments.
+
+1. Call `await loadWorkbench()` and confirm it returns the checked API.
+2. In the Network panel, check that `/studio/workbench/index.mjs` and its
+   sibling modules load as JavaScript and `/studio/workbench/backend_bg.wasm`
+   returns HTTP 200 with `Content-Type: application/wasm`. An HTML fallback
+   indicates a path or server configuration error.
+3. Check that the browser requests no `.node` addons and that none appear
+   anywhere in the built browser directory.
 
 ## Build from source
 
@@ -82,20 +153,17 @@ Concurrent calls share initialization and a rejected fetch can be retried.
 
 ## Integration example
 
-For a Blueprint browser client, use the WASM import below. An Archimatrix
-Node extension host can use the root import and omit initialization. Keep
-the expected runtime tuple in trusted host configuration. Select the exact
-model, profile, pack versions, rules, notation, theme and capabilities there.
-Do not establish trust by copying the incoming document or calling
-`runtime()` and accepting whatever version it reports.
+Pass the checked API to `preview`. A Blueprint browser client can use
+`const api = await loadWorkbench()` from the Angular example. An Archimatrix
+Node extension host can use the native import above without `init()`. Keep
+the expected runtime tuple, model, profile, pack versions, rules, notation,
+theme and capabilities in trusted host configuration. Never take these
+settings from the incoming document.
 
 ```js
-import { execute, init } from '@anarchitects/modeling-workbench/wasm';
-await init();
-
-function preview(context, session, target, name, identity) {
+function preview(api, context, session, target, name, identity) {
   function call(request) {
-    const result = execute(context, session, request);
+    const result = api.execute(context, session, request);
     if (!result.ok) throw new Error(result.error.code);
     return result.value;
   }
