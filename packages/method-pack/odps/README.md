@@ -6,6 +6,10 @@ It covers product identity, ownership, ports and contract dependencies.
 The Open Data Product Initiative's similarly named specification is outside
 this scope.
 
+For catalogue display, look for the optional `coverage.json` in the ZIP
+or the npm `./coverage` export. Check both pins as described in the
+[coverage guide](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#catalogue-coverage).
+
 ## Trace a dispatch batch
 
 The snapshot in `examples/dispatch.json` contains two products. Start with
