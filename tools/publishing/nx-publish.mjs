@@ -34,6 +34,18 @@ export function createPublishWorkspace(
       );
       assert.equal(report.artifacts[name].manifest.version, '0.0.1');
       assert.deepEqual(histories[name], []);
+    } else if (name.startsWith('method-pack-')) {
+      assert.deepEqual(publishNames, [name]);
+      assert.ok(
+        JSON.parse(
+          readFileSync(join(root, 'nx.json')),
+        ).release.projects.includes(name),
+      );
+      const { manifest, artifactVersion } = report.artifacts[name];
+      assert.equal(manifest.name, '@anarchitects/' + name);
+      assert.equal(manifest.version, artifactVersion);
+      assert.equal(manifest.private, undefined);
+      assert.ok(histories[name].length, 'Existing npm distribution required');
     } else assert.ok(config.packages[name] && report.artifacts[name]);
   }
   mkdirSync(workspace, { recursive: false });

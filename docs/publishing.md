@@ -10,6 +10,10 @@ manifests remain private. The publisher cannot create tags, credentials,
 environments or change repository visibility. Johan (@vrxj81) remains the
 accountable release owner.
 
+The [Method Pack publisher](method-pack-release.md#trusted-npm-publication)
+uses its own registered workflow for established data-only packages. It
+shares the protected environment and the isolated Nx publisher below.
+
 ## Nx publication and controller isolation
 
 The independent-package profile uses Nx Release for source versions, changelogs
