@@ -1,0 +1,421 @@
+{
+  "formatVersion": 1,
+  "example": "examples/customer-orders.json",
+  "presentation": {
+    "contractVersion": 1,
+    "profile": {
+      "id": "relational-sales",
+      "version": "1",
+      "selections": [
+        {
+          "dimension": "method",
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ]
+    },
+    "types": [
+      {
+        "target": {
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          },
+          "kind": "element",
+          "id": "rel:schema"
+        },
+        "label": "Schema",
+        "meaning": "A namespace for tables and views."
+      },
+      {
+        "target": {
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          },
+          "kind": "element",
+          "id": "rel:table"
+        },
+        "label": "Table",
+        "meaning": "A set of rows identified by an ordered primary key."
+      },
+      {
+        "target": {
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          },
+          "kind": "element",
+          "id": "rel:view"
+        },
+        "label": "View",
+        "meaning": "An ordered projection of columns from input tables."
+      },
+      {
+        "target": {
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          },
+          "kind": "member",
+          "id": "rel:integer"
+        },
+        "label": "Integer column",
+        "meaning": "A whole number with explicit nullability."
+      },
+      {
+        "target": {
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          },
+          "kind": "member",
+          "id": "rel:code"
+        },
+        "label": "Code column",
+        "meaning": "A code column with a declared length of 24."
+      },
+      {
+        "target": {
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          },
+          "kind": "member",
+          "id": "rel:text"
+        },
+        "label": "Text column",
+        "meaning": "A string column with a declared length."
+      },
+      {
+        "target": {
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          },
+          "kind": "member",
+          "id": "rel:decimal"
+        },
+        "label": "Decimal column",
+        "meaning": "A number with declared precision and scale."
+      },
+      {
+        "target": {
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          },
+          "kind": "relationship",
+          "id": "rel:foreign-key"
+        },
+        "label": "Foreign key",
+        "meaning": "An ordered pairing of columns with a referenced key.",
+        "labelProperty": "rel:physical-name"
+      }
+    ]
+  },
+  "notations": [
+    {
+      "reference": {
+        "pack": {
+          "id": "foundation-relational",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        },
+        "id": "rel:card",
+        "version": "1"
+      },
+      "type": {
+        "pack": {
+          "id": "foundation-relational",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        },
+        "kind": "element",
+        "id": "rel:table"
+      },
+      "defaults": {
+        "shape": "box",
+        "fillToken": "paper",
+        "strokeToken": "ink",
+        "textToken": "ink"
+      },
+      "allowedOverrides": {},
+      "accessibility": {
+        "labelRequired": true,
+        "nonColorCueRequired": true,
+        "minimumTextContrast": 4.5,
+        "minimumGraphicContrast": 3
+      }
+    },
+    {
+      "reference": {
+        "pack": {
+          "id": "foundation-relational",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        },
+        "id": "rel:line",
+        "version": "1"
+      },
+      "type": {
+        "pack": {
+          "id": "foundation-relational",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        },
+        "kind": "relationship",
+        "id": "rel:foreign-key"
+      },
+      "defaults": {
+        "lineStyle": "solid",
+        "strokeToken": "ink",
+        "textToken": "ink",
+        "targetMarker": "arrow"
+      },
+      "allowedOverrides": {},
+      "accessibility": {
+        "labelRequired": true,
+        "nonColorCueRequired": true,
+        "minimumTextContrast": 4.5,
+        "minimumGraphicContrast": 3
+      }
+    }
+  ],
+  "views": [
+    {
+      "modelId": "sales",
+      "id": "overview",
+      "name": "Sales overview",
+      "elements": [
+        {
+          "kind": "element-occurrence",
+          "id": "customer-card",
+          "target": {
+            "kind": "element",
+            "modelId": "sales",
+            "id": "customer"
+          },
+          "bounds": {
+            "x": 24,
+            "y": 32,
+            "width": 168,
+            "height": 96
+          },
+          "overrides": {},
+          "accessibility": {
+            "label": "Customer"
+          }
+        },
+        {
+          "kind": "element-occurrence",
+          "id": "order-card",
+          "target": {
+            "kind": "element",
+            "modelId": "sales",
+            "id": "order"
+          },
+          "bounds": {
+            "x": 248,
+            "y": 32,
+            "width": 168,
+            "height": 96
+          },
+          "overrides": {},
+          "accessibility": {
+            "label": "Order"
+          }
+        },
+        {
+          "kind": "element-occurrence",
+          "id": "line-card",
+          "target": {
+            "kind": "element",
+            "modelId": "sales",
+            "id": "line"
+          },
+          "bounds": {
+            "x": 472,
+            "y": 32,
+            "width": 168,
+            "height": 96
+          },
+          "overrides": {},
+          "accessibility": {
+            "label": "OrderLine"
+          }
+        }
+      ],
+      "connectors": [
+        {
+          "kind": "connector-occurrence",
+          "id": "order-customer-line",
+          "target": {
+            "kind": "relationship",
+            "modelId": "sales",
+            "id": "order-customer"
+          },
+          "source": {
+            "kind": "element-occurrence",
+            "view": {
+              "modelId": "sales",
+              "id": "overview"
+            },
+            "id": "order-card"
+          },
+          "destination": {
+            "kind": "element-occurrence",
+            "view": {
+              "modelId": "sales",
+              "id": "overview"
+            },
+            "id": "customer-card"
+          },
+          "waypoints": [],
+          "overrides": {},
+          "accessibility": {
+            "label": "Order references Customer"
+          }
+        },
+        {
+          "kind": "connector-occurrence",
+          "id": "line-order-line",
+          "target": {
+            "kind": "relationship",
+            "modelId": "sales",
+            "id": "line-order"
+          },
+          "source": {
+            "kind": "element-occurrence",
+            "view": {
+              "modelId": "sales",
+              "id": "overview"
+            },
+            "id": "line-card"
+          },
+          "destination": {
+            "kind": "element-occurrence",
+            "view": {
+              "modelId": "sales",
+              "id": "overview"
+            },
+            "id": "order-card"
+          },
+          "waypoints": [],
+          "overrides": {},
+          "accessibility": {
+            "label": "OrderLine references Order"
+          }
+        }
+      ]
+    }
+  ],
+  "notationBindings": [
+    {
+      "view": {
+        "modelId": "sales",
+        "id": "overview"
+      },
+      "occurrence": {
+        "kind": "element-occurrence",
+        "id": "customer-card"
+      },
+      "notation": {
+        "pack": {
+          "id": "foundation-relational",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        },
+        "id": "rel:card",
+        "version": "1"
+      }
+    },
+    {
+      "view": {
+        "modelId": "sales",
+        "id": "overview"
+      },
+      "occurrence": {
+        "kind": "element-occurrence",
+        "id": "order-card"
+      },
+      "notation": {
+        "pack": {
+          "id": "foundation-relational",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        },
+        "id": "rel:card",
+        "version": "1"
+      }
+    },
+    {
+      "view": {
+        "modelId": "sales",
+        "id": "overview"
+      },
+      "occurrence": {
+        "kind": "element-occurrence",
+        "id": "line-card"
+      },
+      "notation": {
+        "pack": {
+          "id": "foundation-relational",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        },
+        "id": "rel:card",
+        "version": "1"
+      }
+    },
+    {
+      "view": {
+        "modelId": "sales",
+        "id": "overview"
+      },
+      "occurrence": {
+        "kind": "connector-occurrence",
+        "id": "order-customer-line"
+      },
+      "notation": {
+        "pack": {
+          "id": "foundation-relational",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        },
+        "id": "rel:line",
+        "version": "1"
+      }
+    },
+    {
+      "view": {
+        "modelId": "sales",
+        "id": "overview"
+      },
+      "occurrence": {
+        "kind": "connector-occurrence",
+        "id": "line-order-line"
+      },
+      "notation": {
+        "pack": {
+          "id": "foundation-relational",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        },
+        "id": "rel:line",
+        "version": "1"
+      }
+    }
+  ]
+}
