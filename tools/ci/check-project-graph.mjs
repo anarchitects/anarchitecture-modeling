@@ -79,6 +79,16 @@ const projects = {
     dependencies: ['modeling-core-rust', 'modeling-metamodel-rust'],
     targets: ['wasm-build'],
   },
+  'modeling-workbench-node': {
+    root: 'packages/modeling-workbench/bindings/napi',
+    type: 'node-binding',
+    dependencies: [
+      'modeling-core-rust',
+      'modeling-metamodel-rust',
+      'modeling-workbench-rust',
+    ],
+    targets: ['node-build'],
+  },
   'node-binding-reference': {
     root: 'fixtures/node-binding-reference',
     type: 'binding-fixture',
@@ -91,6 +101,7 @@ const projects = {
 // baseline. Check the installed plugin separately on the current CI graph.
 export function checkRustIntegration(graph) {
   for (const [name, { targets }] of Object.entries(projects)) {
+    if (name.startsWith('modeling-workbench-') && !graph.nodes[name]) continue;
     const binding =
       targets?.includes('node-build') || targets?.includes('wasm-build');
     // Historical adoption proofs predate the Workbench.

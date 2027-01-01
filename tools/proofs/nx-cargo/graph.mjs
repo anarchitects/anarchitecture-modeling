@@ -45,6 +45,9 @@ export function checkCrateEdges(
   );
   const workbench = 'anarchitects-modeling-workbench';
   const authoring = graph.nodes['modeling-workbench-rust'] ? [workbench] : [];
+  for (const name of ['modeling-workbench-node', 'modeling-workbench-wasm']) {
+    if (graph.nodes[name]) adapterEdges[name] = [...semantic, workbench];
+  }
   if (requireBindings) {
     assert.deepEqual(
       namesOf([...members]),

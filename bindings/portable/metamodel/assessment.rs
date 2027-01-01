@@ -7,7 +7,7 @@ use modeling_core::*;
 use modeling_metamodel::*;
 use serde_json::{Value, json};
 
-fn path(parts: &[PathSegment]) -> Value {
+pub(crate) fn path(parts: &[PathSegment]) -> Value {
     Value::Array(
         parts
             .iter()
@@ -87,7 +87,7 @@ pub(crate) fn semantics(r: &ModelValidationResult<Value>) -> Value {
     }
     result
 }
-fn occurrence_id(identity: &ViewOccurrenceIdentity) -> &str {
+pub(crate) fn occurrence_id(identity: &ViewOccurrenceIdentity) -> &str {
     match identity {
         ViewOccurrenceIdentity::Element(id) => id.as_str(),
         ViewOccurrenceIdentity::Connector(id) => id.as_str(),

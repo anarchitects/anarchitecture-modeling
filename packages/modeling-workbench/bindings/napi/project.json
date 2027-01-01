@@ -1,0 +1,32 @@
+{
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "name": "modeling-workbench-node",
+  "projectType": "library",
+  "tags": [
+    "scope:foundation",
+    "type:node-binding",
+    "language:rust",
+    "lifecycle:unreleased"
+  ],
+  "targets": {
+    "node-build": {
+      "command": "node bindings/node/build.mjs workbench",
+      "cache": false,
+      "inputs": [
+        "{projectRoot}/**/*",
+        "productManifests",
+        "{workspaceRoot}/Cargo.toml",
+        "{workspaceRoot}/Cargo.lock",
+        "{workspaceRoot}/.cargo/config.toml",
+        "{workspaceRoot}/rust-toolchain.toml",
+        "{workspaceRoot}/bindings/cargo-workspace.mjs",
+        "nodeSemanticRustFiles",
+        "^semanticRustSources",
+        "nodeBindingSources",
+        "{workspaceRoot}/bindings/portable/**/*",
+        { "env": "MODELING_SOURCE_REVISION" }
+      ],
+      "outputs": ["{workspaceRoot}/dist/node-bindings/modeling-workbench"]
+    }
+  }
+}

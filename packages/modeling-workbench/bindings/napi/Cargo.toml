@@ -1,0 +1,20 @@
+[package]
+name = "modeling-workbench-node"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+modeling-workbench.workspace = true
+modeling-metamodel.workspace = true
+modeling-core.workspace = true
+napi.workspace = true
+serde_json.workspace = true
+napi-derive.workspace = true
+
+[build-dependencies]
+napi-build.workspace = true
