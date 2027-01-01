@@ -36,7 +36,7 @@ needed. The example loads the selected definition and checks composition.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-unzip -q method-pack-er-0.0.1.zip -d er
+unzip -q method-pack-er-0.1.0.zip -d er
 cargo new --edition 2024 er-demo
 cd er-demo
 cargo add anarchitects-modeling-core@=0.0.2 anarchitects-modeling-metamodel@=0.0.3
@@ -64,7 +64,7 @@ fn main() {
     };
     let source = MethodPackSource {
         artifact_id: "method-pack-er",
-        artifact_version: "0.0.1",
+        artifact_version: "0.1.0",
         pin: &pin,
         manifest: &fs::read("../er/manifest.json").unwrap(),
         definition: &fs::read("../er/pack.json").unwrap(),
@@ -80,15 +80,15 @@ registration. The host chooses the pin and operator policy independently.
 
 ## Optional npm wrapper for Node 24
 
-If the release includes the wrapper, return to the verified files. Its
-root export is the same definition. Use `./manifest` for the index and
+The npm wrapper exports the same definition at its root. Use
+`./manifest` for the index and
 `./examples/customer-order` or `./example` for the snapshot.
 
 ```sh
 mkdir sales-demo
 cd sales-demo
 npm init -y
-npm install --ignore-scripts --save-exact ../anarchitects-method-pack-er-0.0.1.tgz @anarchitects/modeling-metamodel@0.1.2
+npm install --ignore-scripts --save-exact @anarchitects/method-pack-er@0.1.0 @anarchitects/modeling-metamodel@0.1.2
 ```
 
 Save this as `sales.mjs` there and run `node sales.mjs`. Expect `valid complete`.

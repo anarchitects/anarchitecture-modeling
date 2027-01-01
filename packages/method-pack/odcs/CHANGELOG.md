@@ -1,3 +1,13 @@
+## 0.0.3 (2027-01-01)
+
+### 🚀 Features
+
+- **method-pack-odcs:** describe ODCS v3.2.0 modeling scope and limitations ([00e48db](https://github.com/anarchitects/anarchitecture-modeling/commit/00e48db))
+
+### ❤️ Thank You
+
+- Johan Vrolix
+
 ## 0.0.2 (2027-01-01)
 
 ### 🚀 Features
