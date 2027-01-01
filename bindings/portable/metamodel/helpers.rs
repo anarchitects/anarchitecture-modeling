@@ -209,14 +209,35 @@ pub fn apply_change_plan(state: Value, plan: Value, context: Value) -> Result<Va
 pub fn inspect_document_deletion(snapshot: Value, edit: Value) -> Result<Value> {
     let checkpoint: DocumentCheckpoint<Value> =
         Wire::read(&json!({"snapshot":snapshot,"commands":[]}))?;
+    if edit.is_array() {
+        let batch = inspect_document_deletions(&checkpoint, &Vec::read(&edit)?);
+        return Ok(Value::Array(batch.into_iter().map(inspection).collect()));
+    }
     let result = modeling_metamodel::inspect_document_deletion(&checkpoint, &Wire::read(&edit)?);
-    let coverage = match result.coverage {
+    Ok(json!({"coverage":coverage(result.coverage),"dependents":result.dependents.write()}))
+}
+
+fn coverage(value: DeletionCoverage) -> &'static str {
+    match value {
         DeletionCoverage::Complete => "complete",
         DeletionCoverage::Partial => "partial",
         DeletionCoverage::NotApplicable => "not-applicable",
-    };
-    Ok(json!({"coverage":coverage,"dependents":result.dependents.write()}))
+    }
 }
+
+fn inspection(item: DeletionInspection) -> Value {
+    let dependents: Vec<_> = item
+        .dependents
+        .into_iter()
+        .map(|d| json!({"location": d.location.write(), "candidateIndexes": d.candidate_indexes}))
+        .collect();
+    json!({
+        "operationIndex": item.operation_index,
+        "coverage": coverage(item.coverage),
+        "dependents": dependents,
+    })
+}
+
 pub fn review_deletion(snapshot: Value, edits: Value, reviews: Value) -> Result<Vec<Value>> {
     let reviews = reviews
         .as_array()
