@@ -1,0 +1,17 @@
+{
+  "formatVersion": 1,
+  "pack": {
+    "id": "foundation-odps",
+    "version": "1.0.0",
+    "contractVersion": "1"
+  },
+  "scope": "Data products with ownership, input and output ports, dependencies and local references to ODCS v3.2.0 contracts.",
+  "limitations": [
+    "References do not resolve external contracts or establish compatibility. Management ports and policy evaluation are outside this subset.",
+    "A snapshot is not an ODPS interchange document and establishes neither conformance nor certification."
+  ],
+  "standard": {
+    "name": "Bitol Open Data Product Standard (ODPS)",
+    "version": "v1.1.0"
+  }
+}
