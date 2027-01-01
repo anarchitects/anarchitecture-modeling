@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { relative } = require('node:path');
 const { VersionActions } = require('nx/release');
 
-// Limit writes to the declared fields in these two Modeling manifests. Any
+// Limit writes to the declared fields in the Modeling manifests. Any
 // change in declaration shape needs review before release preparation.
 function field(tree, path, section, pattern, replacement) {
   const text = tree.read(path, 'utf8');
@@ -48,6 +48,18 @@ module.exports = class ModelingCargoVersions extends VersionActions {
 
   async readDependencies(tree, graph) {
     if (this.projectGraphNode.name === core) return [];
+    if (this.projectGraphNode.name === 'modeling-workbench-rust') {
+      // The first Workbench distribution pins published dependencies in staging.
+      // Neither existing crate is part of this release group.
+      for (const name of [core, metamodel]) {
+        assert.ok(
+          graph.dependencies[this.projectGraphNode.name].some(
+            (edge) => edge.target === name,
+          ),
+        );
+      }
+      return [];
+    }
     assert.equal(this.projectGraphNode.name, metamodel);
     field(tree, this.manifest, 'dependencies', coreField);
     // Nx models this Cargo path dependency as implicit in the project graph.
