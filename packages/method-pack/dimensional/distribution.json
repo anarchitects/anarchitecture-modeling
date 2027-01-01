@@ -2,6 +2,6 @@
   "impact": "feature",
   "license": "Apache-2.0",
   "origin": "Original Modeling Foundation dimensional definitions, guide and synthetic order-line model. No third-party examples, diagrams or training materials.",
-  "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/273",
-  "notes": "Initial dimensional modeling subset for explicit fact grain, measures, dimension identifiers and role-playing references. Requires metamodel 0.1.0 on crates.io or 0.2.0 on npm with member-group, endpoint-member-groups and member-reference-role version 1. No conformance or certification claim."
+  "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/357",
+  "notes": "Adds optional catalogue scope and limitations. The foundation-dimensional@1.0.0 definition and semantic example are unchanged."
 }
