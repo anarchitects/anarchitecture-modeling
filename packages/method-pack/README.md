@@ -50,6 +50,7 @@ timestamps. It contains no package manager metadata, scripts or bindings.
 | `manifest.json`                  | Generated index with format `modeling-method-pack`, formatVersion 1, artifact ID and version, exact semantic pack pin, definition path, required and conflicting pins, example paths and license |
 | `pack.json`                      | The single M3 `ModelingPackDefinition`, including declarative constraints and operator references                                                                                                |
 | `examples/*.json`                | Named `DocumentSnapshot` examples selecting the exact semantic pin                                                                                                                               |
+| `workbench.json` (optional)      | Exact artifact and example, profile-pinned presentation, notation definitions and bound overview                                                                                                 |
 | `README.md`, `LICENSE`, `NOTICE` | Method scope, provenance, usage, limitations and applicable terms                                                                                                                                |
 
 Version the data artifact with Nx Release. A semantic change also needs
@@ -64,6 +65,96 @@ reviewed definitions, exact profile selections and approved rules to the
 complete semantic coverage before accepting a model. The manifest never
 grants trust or authorizes fetching a dependency. The current native example
 consumer checks self-contained packs with no sibling dependencies.
+
+## Optional Workbench overview
+
+The [ER](er/workbench.json) and [Relational](relational/workbench.json)
+examples use the same [Workbench contract](../modeling-workbench/src/index.d.ts).
+The published 0.0.1 archives predate these examples. Use a local build to
+try them until a release includes the file. The semantic pins remain
+`foundation-er@1.0.0` and `foundation-relational@1.0.0`, M3 contract `1`.
+
+### Discover and verify
+
+1. Select the artifact ID, version, digest and full profile independently.
+   Verify the ZIP and its release checksums before extraction. Look for
+   `workbench.json` at the ZIP root. For a release, verify its size and
+   SHA-256 against the matching entry in `provenance.json` under `files`.
+   A listed but missing or altered file is an integrity failure.
+2. With a verified npm installation, check the package's `./package.json`
+   export map for `./workbench`. That export resolves to the same JSON.
+   Neither distribution adds a field to the closed format 1 manifest.
+   Without this optional file, use the semantic snapshot directly.
+3. For file format `1`, match the generated `artifact` with the approved
+   manifest coordinate. Require `example` to name a file in
+   `manifest.examples`. Match `presentation.profile` with the approved
+   example profile, including its ID, version, ordered selections, pack
+   versions and contract versions. Require presentation contract `1`.
+   Reject mismatches before applying the example. Never resolve a newer
+   pack or notation automatically.
+
+### Project the sales examples
+
+Use Node 24 with `@anarchitects/modeling-workbench@0.0.1`, npm metamodel
+0.2.1 and core 0.1.1. The host supplies its trusted Workbench context
+including the model ID, profile, definitions, approved rules, capabilities,
+runtime and theme. The examples use host tokens `paper` and `ink`.
+The [executable check](../../tools/method-packs/workbench.mjs) builds this
+context from each pack's reviewed test policy and runs both bindings.
+
+For a new example session, take the selected snapshot and the verified
+file as `overview`. Omit `overview` for the plain projection. Use the same
+call for both packs.
+
+```js
+import { execute } from '@anarchitects/modeling-workbench';
+
+function projectExample(context, snapshot, overview) {
+  const input = overview
+    ? {
+        ...snapshot,
+        views: overview.views,
+        notationBindings: overview.notationBindings,
+      }
+    : snapshot;
+  return execute(
+    { ...context, notations: overview?.notations ?? [] },
+    {
+      checkpoint: { snapshot: input, commands: [] },
+      history: { undo: [], redo: [] },
+    },
+    overview
+      ? { kind: 'project', presentation: overview.presentation }
+      : { kind: 'project' },
+  );
+}
+```
+
+Check `ok` before using the projected `value`. Each type has a label and
+meaning. ER displays two entity cards and one association labeled `orders`.
+Relational displays three table cards and two connectors labeled
+`order_customer` and `line_order`. The unmodified snapshots project type IDs,
+no meanings and no appearances.
+
+Each `notations` entry is a Metamodel `NotationDefinition`. The example's
+`views` and `notationBindings` use the public snapshot fields. The binding
+selects a notation by pack pin, ID and exact notation version. A missing
+version produces a checkpoint refusal with `notation.missing-definition`.
+Report the refusal. A host may separately project the untouched example
+without the file. Never discard bindings from an existing document to
+force a successful projection.
+
+### Author another overview
+
+Add one optional `workbench.json` beside `pack.json`. Follow either example
+and omit `artifact` in source. The builder inserts the Nx artifact identity.
+Start from a declared snapshot with empty views and bindings. Supply a
+`Presentation` for its exact profile, type references with labels and
+meanings, notation definitions and at least one bound occurrence.
+A relationship's optional `labelProperty` names a declared string property.
+Bounds are sample view coordinates. The host owns rendering, layout policy,
+theme values and accessibility verification. Keep executable code out of
+the data archive.
 
 ## Add a method
 
