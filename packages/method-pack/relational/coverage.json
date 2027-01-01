@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "pack": {
+    "id": "foundation-relational",
+    "version": "1.0.0",
+    "contractVersion": "1"
+  },
+  "scope": "Schemas, tables, typed columns, ordered primary, business and alternate keys, foreign key pairings and structural views.",
+  "limitations": [
+    "Views describe inputs and output columns. They omit joins and expressions.",
+    "The pack does not generate SQL or enforce constraints against stored rows."
+  ]
+}

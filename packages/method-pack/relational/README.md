@@ -4,6 +4,10 @@ Use this Method Pack to describe tables, columns, keys and the shape of a
 view. The same definition can describe a schema destined for PostgreSQL or
 SQL Server. No database or other Method Pack is required.
 
+For catalogue display, look for the optional `coverage.json` in the ZIP
+or the npm `./coverage` export. Check both pins as described in the
+[coverage guide](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#catalogue-coverage).
+
 ## Install Relational 0.0.1
 
 Relational 0.0.1 is available as a [portable ZIP](#portable-zip-for-rust-or-javascript)
