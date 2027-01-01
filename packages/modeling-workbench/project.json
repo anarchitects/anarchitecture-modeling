@@ -25,12 +25,18 @@
     },
     "workbench-check": {
       "command": "node tools/workbench/check.mjs",
-      "dependsOn": ["workbench-pack"],
+      "dependsOn": [
+        "workbench-pack",
+        { "projects": ["modeling-metamodel"], "target": "build" }
+      ],
       "cache": false
     },
     "browser-check": {
       "command": "node tools/workbench/check.mjs --safari",
-      "dependsOn": ["workbench-pack"],
+      "dependsOn": [
+        "workbench-pack",
+        { "projects": ["modeling-metamodel"], "target": "build" }
+      ],
       "cache": false
     }
   }
