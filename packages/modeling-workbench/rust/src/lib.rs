@@ -1,6 +1,11 @@
 //! Headless authoring over a borrowed, strict Metamodel session.
 //! The host supplies trusted definitions and canonical state. Only the host can
 //! authorize and persist changes. Presentation-only interactions stay outside.
+//!
+//! [`Authoring::project`] exposes the checked session to a renderer without
+//! applying edits or choosing any concrete presentation technology.
+pub mod projection;
+
 use modeling_core::*;
 use modeling_metamodel::*;
 
@@ -46,6 +51,7 @@ pub struct Affordance {
 pub struct Authoring<'a, T> {
     workbench: &'a Workbench<'a>,
     session: &'a DocumentSession<T>,
+    assessment: EditAssessment,
 }
 
 impl Workbench<'_> {
@@ -76,6 +82,7 @@ impl Workbench<'_> {
         Ok(Authoring {
             workbench: self,
             session,
+            assessment: assessment.into(),
         })
     }
 

@@ -1,21 +1,22 @@
-# Modeling Workbench · Rust authoring
+# Modeling Workbench · Rust authoring and projections
 
 A host can ask which capabilities an edit needs, preview a guarded transaction
 and check a canonical response against the original request. The same code
 works with different caller-supplied Method Packs. This is the native,
 unreleased part of [#312](https://github.com/anarchitects/anarchitecture-modeling/issues/312)
-and [#314](https://github.com/anarchitects/anarchitecture-modeling/issues/314).
+covering [#314](https://github.com/anarchitects/anarchitecture-modeling/issues/314)
+and [#313](https://github.com/anarchitects/anarchitecture-modeling/issues/313).
 The crate is private in this workspace. The default Cargo packages and
 published npm and crates.io surfaces are unchanged.
 
 ## Who owns each step
 
-| Layer                                                | Responsibility                                                                                                                                                      |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Core](../../modeling-core/rust/README.md)           | Typed model, member, relationship and view identities, values, geometry and structural integrity                                                                    |
-| [Metamodel](../../modeling-metamodel/rust/README.md) | Exact pack composition, validation, notation resolution, deletion evidence, guarded semantic and view edits, session history, undo, redo and receipt replay         |
-| Workbench                                            | Bind an interaction to a checked snapshot, derive guards from a selection, inspect semantic and view capabilities together, coordinate preview and reconciliation   |
-| Host                                                 | Choose trusted runtime, definitions and policy, render the interaction, authorize writes, check the current revision, persist atomically and return canonical state |
+| Layer                                                | Responsibility                                                                                                                                                                                                    |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Core](../../modeling-core/rust/README.md)           | Typed model, member, relationship and view identities, values, geometry and structural integrity                                                                                                                  |
+| [Metamodel](../../modeling-metamodel/rust/README.md) | Exact pack composition, validation, notation resolution, deletion evidence, guarded semantic and view edits, session history, undo, redo and receipt replay                                                       |
+| Workbench                                            | Bind an interaction to a checked snapshot, derive guards from a selection, inspect semantic and view capabilities together, coordinate preview and reconciliation, project palette, inspector and occurrence data |
+| Host                                                 | Choose trusted runtime, definitions and policy, render the interaction, authorize writes, check the current revision, persist atomically and return canonical state                                               |
 
 ## Host flow
 
@@ -52,9 +53,62 @@ The caller supplies the canonical response and its freshness. The Workbench
 cannot authenticate a response or order opaque revisions. It performs no
 I/O, persistence, offline merge or automatic rebase. This increment supports
 strict sessions. Metamodel's separate draft admission API remains available
-to its callers. [#313](https://github.com/anarchitects/anarchitecture-modeling/issues/313)
-owns presentation projections. [#315](https://github.com/anarchitects/anarchitecture-modeling/issues/315)
+to its callers. [#315](https://github.com/anarchitects/anarchitecture-modeling/issues/315)
 owns the versioned binding surface and independent host proof.
+
+## Presentation contract v1
+
+Call [`Authoring::project`](src/projection.rs) on the checked session. The
+returned projection borrows the current snapshot and identifies its model,
+revision and selected profile. Rebuild it after accepting a new revision.
+The [host example](tests/projection.rs) uses the same path for both profiles.
+
+```rust
+let scene = editor.project(Some(&descriptions))?;
+for entry in &scene.palette {
+    println!("{} ({:?})", entry.label, entry.action);
+}
+for field in scene.inspector(&selection)? {
+    println!("{} ({:?})", field.definition.id, field.action);
+}
+```
+
+A host supplies optional `projection::Presentation` data alongside the loaded
+definitions. Use `projection::CONTRACT_VERSION` (1), the composed profile's
+canonical selection and one `TypePresentation` per described type. Each entry
+pins the owning pack, version, contract, kind and type ID. Supply a label and
+accessible meaning. A relationship may select a declared string property
+for its instance label. Names remain the labels for elements and members.
+
+- **Fallback.** `project(None)` and omitted entries use qualified type IDs and
+  leave meaning absent. A missing or blank relationship label value falls back
+  to its type label. An unsupported version, mismatched selection, unknown or
+  repeated type, blank description or unsupported label property returns a
+  `ProjectionError`. Entry indexes are zero-based. A host may explicitly retry
+  without descriptions. The descriptor never changes the semantic assessment.
+- **Palette and inspector.** Effective definitions include additive fields,
+  requiredness, value types, permitted values, list cardinality, member owners,
+  endpoint pairs and constraint roles. `Field::edit` guards the current value
+  or its absence. Replace nested values as a whole. A read-only host can still
+  inspect fields. Use `prepare` to validate an actual connection or field write.
+- **Identity and ports.** Join each entity to its palette entry by full type
+  reference. Members reference their owners. Keys remain constraint groups.
+  `Entity::ports()` exposes a relationship's bound member roles, preserving
+  member IDs and order. The host chooses how to display them.
+- **Views.** Join each appearance by model, view and typed occurrence ID.
+  Repeated placements can share a semantic target. The Metamodel supplies the
+  validated notation, including shape or connector tokens and accessibility
+  requirements. Allowed overrides come from the pinned notation definition.
+  Optional captions cannot repair missing notation or illegal overrides.
+  Hosts resolve visual styles and verify rendered accessibility and performance.
+- **Diagnostics.** Use `projection::indicators(assessment.as_ref(), &diagnostics)`
+  for a rejected command. For `Refusal::Checkpoint(report)` pass
+  `Some(&report)` and `&[]`. Indicators retain source paths, target references
+  where available and distinct semantic, view, notation, document and command
+  locations. Display failed previews separately from the accepted scene.
+
+Version 1 is a typed Rust API. It adds no archive fields, renderer dependencies
+or serialization requirements to existing Method Packs.
 
 ## Run the native example
 
