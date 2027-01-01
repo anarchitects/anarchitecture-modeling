@@ -73,6 +73,44 @@ def compile_yaml(path):
     ).stdout
 
 
+def check_workbench(data, examples, read_example):
+    # Format 1 manifests are closed. Keep optional Workbench data in a
+    # conventional file, bound to one example with an exact profile.
+    if not isinstance(data, dict) or set(data) != {
+        "formatVersion",
+        "example",
+        "presentation",
+        "notations",
+        "views",
+        "notationBindings",
+    }:
+        raise ValueError("unexpected workbench.json fields")
+    if type(data["formatVersion"]) is not int or data["formatVersion"] != 1:
+        raise ValueError("unsupported workbench.json format")
+    example = data["example"]
+    if not isinstance(example, str) or example not in examples:
+        raise ValueError("unknown Workbench example")
+    snapshot = parse(read_example(example))
+    if snapshot["views"] or snapshot["notationBindings"]:
+        raise ValueError("the Workbench example must start without views or bindings")
+    presentation = data["presentation"]
+    if (
+        not isinstance(presentation, dict)
+        or type(presentation.get("contractVersion")) is not int
+        or presentation["contractVersion"] != 1
+        or presentation.get("profile") != snapshot["profile"]
+    ):
+        raise ValueError("unsupported Workbench contract or mismatched example profile")
+    for items in (
+        presentation.get("types"),
+        data["notations"],
+        data["views"],
+        data["notationBindings"],
+    ):
+        if not isinstance(items, list) or not items:
+            raise ValueError("expected a labeled and bound Workbench example")
+
+
 def build(root, artifact, output):
     definition = definition_bytes(root)
     pack = parse(definition)
@@ -122,6 +160,11 @@ def build(root, artifact, output):
         "LICENSE": read(WORKSPACE / "LICENSE"),
         "NOTICE": read(WORKSPACE / "NOTICE"),
     }
+    sidecar = root / "workbench.json"
+    if sidecar.exists() or sidecar.is_symlink():
+        data = parse(read(sidecar))
+        check_workbench(data, manifest["examples"], snapshots.get)
+        files["workbench.json"] = encode({"artifact": artifact, **data})
     output.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(output, "w") as archive:
         for name, data in files.items():
@@ -150,6 +193,12 @@ def stage_npm(path, artifact, output, *, distribution=False):
             "LICENSE",
             "NOTICE",
         ]
+        if "workbench.json" in archive.namelist():
+            data = parse(archive.read("workbench.json"))
+            if not isinstance(data, dict) or data.pop("artifact", None) != artifact:
+                raise ValueError("unexpected Workbench artifact")
+            check_workbench(data, examples, archive.read)
+            files.append("workbench.json")
         if archive.namelist() != files:
             raise ValueError("unexpected archive contents")
         for name in files:
@@ -170,6 +219,11 @@ def stage_npm(path, artifact, output, *, distribution=False):
             "./package.json": "./package.json",
         },
     }
+    if "workbench.json" in files:
+        package["exports"]["./workbench"] = "./workbench.json"
+    else:
+        # A local npm-stage directory can outlive an opt-in example.
+        (output / "workbench.json").unlink(missing_ok=True)
     if distribution:
         # Only the disposable distribution directory is public. Local npm-stage
         # and the workspace package must both stay private.
