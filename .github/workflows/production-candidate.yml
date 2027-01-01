@@ -1,6 +1,11 @@
-name: Prepare branded Cargo release candidates
+name: Prepare Foundation release candidates
 on:
   workflow_dispatch:
+    inputs:
+      workbench:
+        description: Prepare only the first Workbench crate and npm package
+        type: boolean
+        default: false
 permissions:
   contents: read
 
@@ -10,8 +15,10 @@ jobs:
     uses: ./.github/workflows/node-bindings.yml
     with:
       production: true
+      workbench: ${{ inputs.workbench }}
 
   retain:
+    if: inputs.workbench == false
     needs: bindings
     runs-on: ubuntu-24.04
     permissions:

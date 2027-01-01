@@ -1,3 +1,9 @@
+import {
+  workbenchFirst,
+  workbenchRecords,
+  checkWorkbenchLedger,
+  workbenchUnits,
+} from './workbench-first.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -25,6 +31,8 @@ const destinations = [
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 export function productionRecords(operation, readiness, approval) {
+  if (operation === workbenchFirst)
+    return workbenchRecords(readiness, approval);
   const next = operation === cargoNext;
   const branded = operation === cargoFirst || next;
   // Future releases use two fresh decisions on the same Modeling release issue.
@@ -48,7 +56,7 @@ export function productionRecords(operation, readiness, approval) {
     assert.equal(permission.operation, operation, 'Wrong authorization route');
   else
     assert.ok(
-      ![cargoFirst, cargoNext].includes(permission.operation),
+      ![cargoFirst, cargoNext, workbenchFirst].includes(permission.operation),
       'Wrong authorization route',
     );
   if (branded) {
@@ -99,6 +107,7 @@ const correctionFiles = new Set([
 export function productionSource(main, commit, permission, approval) {
   assert.match(main, /^[0-9a-f]{40}$/);
   if (
+    permission.operation === workbenchFirst ||
     permission.operation === 'publish-four-archives' ||
     permission.operation === cargoFirst ||
     permission.operation === cargoNext
@@ -221,6 +230,8 @@ export function checkProductionReview({
         digest,
         'Retained evidence differs: ' + file,
       );
+  } else if (operation === workbenchFirst) {
+    checkWorkbenchLedger(ledger, permission);
   } else {
     assert.equal(ledger.operation, undefined);
   }
@@ -230,7 +241,11 @@ export function checkProductionReview({
       name,
       channel,
     ]),
-    branded ? cargoNames.map((name) => [cargo, name, null]) : destinations,
+    operation === workbenchFirst
+      ? workbenchUnits.map((u) => [u.registry, u.name, u.channel])
+      : branded
+        ? cargoNames.map((name) => [cargo, name, null])
+        : destinations,
     'Unexpected registry, channel, identity or order',
   );
   const archives = ledger.archives.map(

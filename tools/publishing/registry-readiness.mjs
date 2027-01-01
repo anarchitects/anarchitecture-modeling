@@ -28,7 +28,9 @@ async function lookup(url, request) {
 
 export async function inspectCargoName(name, request = fetch) {
   assert.ok(
-    Object.hasOwn(policy.packages, name) || cargoNames.includes(name),
+    Object.hasOwn(policy.packages, name) ||
+      cargoNames.includes(name) ||
+      name === 'anarchitects-modeling-workbench',
     'Unknown Modeling crate',
   );
   // crates.io treats hyphens and underscores as equivalent for name allocation.

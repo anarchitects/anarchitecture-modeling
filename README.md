@@ -93,7 +93,7 @@ applications, frameworks, persistence and method-specific semantics.
 ## Development
 
 The [headless Modeling Workbench](packages/modeling-workbench/README.md)
-is an unreleased Rust authoring capability with Node-API and browser WASM
+provides headless Rust authoring with Node-API and browser WASM
 bindings. Its independent consumer proof compares local and connected editing
 on two synthetic profiles against the same authoritative revision rules.
 

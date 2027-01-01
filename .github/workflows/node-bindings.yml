@@ -2,6 +2,9 @@ name: Node binding proof
 on:
   workflow_call:
     inputs:
+      workbench:
+        type: boolean
+        default: false
       production:
         type: boolean
         default: false
@@ -15,7 +18,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       skip: ${{ steps.compare.outputs.skip }}
-      workbench: ${{ steps.compare.outputs.workbench }}
+      workbench: ${{ inputs.workbench && 'true' || steps.compare.outputs.workbench }}
     steps:
       # Preview and production always run the full producer and consumer chain.
       - uses: actions/checkout@v7
@@ -268,6 +271,9 @@ jobs:
         env:
           WORKBENCH_MATRIX: 'true'
         run: yarn nx run modeling-workbench:workbench-check
+      - name: Verify the two prepared versions and exact publication archives
+        if: inputs.workbench
+        run: node tools/workbench/candidate.mjs
       - uses: actions/upload-artifact@v7
         if: needs.ubuntu.outputs.workbench == 'true'
         with:

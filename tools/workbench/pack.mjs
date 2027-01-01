@@ -1,4 +1,4 @@
-// Private consumer rehearsal, independent of the two published release mappings.
+// Only a full matrix can produce a public npm candidate.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
@@ -81,8 +81,32 @@ try {
     assert.ok(build.artifacts[file]);
     copy(web + '/' + file, 'wasm/' + file, build.artifacts[file]);
   }
+  if (matrix) {
+    assert.match(base.sourceRevision, /^[a-f0-9]{40}$/);
+    assert.equal(base.sourceRevision, process.env.MODELING_SOURCE_REVISION);
+  }
   const prepared = {
     ...manifest,
+    private: !matrix,
+    description:
+      'Headless modeling authoring and projections for Node and browser hosts.',
+    repository: {
+      type: 'git',
+      url: 'git+https://github.com/anarchitects/anarchitecture-modeling.git',
+      directory: root,
+    },
+    main: native.import,
+    module: native.import,
+    browser: wasm.import,
+    ...(matrix
+      ? {
+          publishConfig: {
+            registry: 'https://registry.npmjs.org',
+            access: 'public',
+            provenance: true,
+          },
+        }
+      : {}),
     types: native.types,
     exports: {
       '.': { node: native, default: wasm },
@@ -107,6 +131,18 @@ try {
   }).trim();
   const rust = { file: crate, sha256: digest(readFileSync(join(out, crate))) };
   const packed = packStage(stage, out, prepared);
+  if (matrix) {
+    assert.deepEqual(packStage(stage, out, prepared), packed);
+    const payloads = Object.fromEntries(
+      packed.files
+        .filter((f) => /\.(node|wasm)$/.test(f.path))
+        .map((f) => [f.path, digest(readFileSync(join(stage, f.path)))]),
+    );
+    writeFileSync(
+      join(out, 'payloads.json'),
+      JSON.stringify(payloads, null, 2) + '\n',
+    );
+  }
   writeFileSync(
     join(out, 'proof.json'),
     JSON.stringify({ platforms, rust, ...packed }, null, 2) + '\n',
