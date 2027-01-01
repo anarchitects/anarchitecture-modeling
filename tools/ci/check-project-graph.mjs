@@ -89,6 +89,16 @@ const projects = {
     ],
     targets: ['node-build'],
   },
+  'modeling-workbench-wasm': {
+    root: 'packages/modeling-workbench/bindings/wasm',
+    type: 'wasm-binding',
+    dependencies: [
+      'modeling-core-rust',
+      'modeling-metamodel-rust',
+      'modeling-workbench-rust',
+    ],
+    targets: ['wasm-build'],
+  },
   'node-binding-reference': {
     root: 'fixtures/node-binding-reference',
     type: 'binding-fixture',

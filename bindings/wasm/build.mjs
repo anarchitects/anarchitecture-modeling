@@ -19,8 +19,8 @@ import {
 import { pathToFileURL } from 'node:url';
 
 const capability = process.argv[2];
-if (!['core', 'metamodel'].includes(capability))
-  throw new Error('Expected core or metamodel.');
+if (!['core', 'metamodel', 'workbench'].includes(capability))
+  throw new Error('Expected core, metamodel or workbench.');
 const name = 'modeling-' + capability;
 const root = resolve('dist/wasm-bindings');
 const final = join(root, name);
@@ -107,6 +107,8 @@ try {
   }
   const manifests = productManifestsByName();
   const semantic = semanticCrates(Object.keys(manifests));
+  if (capability === 'workbench')
+    semantic[name] = 'anarchitects-modeling-workbench';
   const semanticSources = (name) =>
     sources(join(dirname(manifests[semantic[name]]), 'src'));
   const inputs = [
@@ -126,7 +128,10 @@ try {
     'bindings/wasm/loader.mjs',
     'bindings/wasm/transport.rs',
     'bindings/wasm/transport.mjs',
-    ...(capability === 'metamodel'
+    ...(capability === 'workbench'
+      ? [...semanticSources(name), ...sources('bindings/portable/workbench')]
+      : []),
+    ...(capability !== 'core'
       ? [
           ...semanticSources('modeling-metamodel'),
           ...sources('bindings/portable/metamodel'),
