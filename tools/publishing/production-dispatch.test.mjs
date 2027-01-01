@@ -250,6 +250,28 @@ function provenanceFixture() {
   return { entry, request, verify, statement };
 }
 
+test('Method Pack provenance requires the dedicated workflow in both certificate and statement', async () => {
+  const { entry, request, statement } = provenanceFixture();
+  const path = '.github/workflows/method-pack-publish.yml';
+  entry.name = '@anarchitects/method-pack-er';
+  statement.subject[0].name = 'pkg:npm/%40anarchitects/method-pack-er@0.0.5';
+  const verify = async (_, policy) =>
+    assert.equal(
+      policy.certificateIdentityURI,
+      'https://github.com/' +
+        config.repository +
+        '/' +
+        path +
+        '@refs/heads/main',
+    );
+  await assert.rejects(verifyNpmProvenance(entry, source, request, verify));
+  statement.predicate.buildDefinition.externalParameters.workflow.path = path;
+  assert.equal(
+    await verifyNpmProvenance(entry, source, request, verify),
+    statement.predicate.runDetails.metadata.invocationId,
+  );
+});
+
 test('the verified npm statement must name the exact source, workflow and tarball', async () => {
   const { entry, request, verify, statement } = provenanceFixture();
   assert.equal(

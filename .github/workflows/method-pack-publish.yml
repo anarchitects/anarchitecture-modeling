@@ -1,0 +1,118 @@
+name: Publish a verified Method Pack to npm
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_run:
+        description: Successful Method Pack candidate run on this main commit
+        required: true
+        type: string
+      candidate_artifact:
+        description: Retained candidate artifact ID including the npm wrapper
+        required: true
+        type: string
+      issue:
+        description: Owning Modeling issue number
+        required: true
+        type: string
+      authorization_comment:
+        description: Owner comment ID with the method-pack-npm record
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+  issues: read
+concurrency:
+  group: foundation-publication
+  cancel-in-progress: false
+
+env:
+  CANDIDATE_RUN: ${{ inputs.candidate_run }}
+  CANDIDATE_ARTIFACT: ${{ inputs.candidate_artifact }}
+  RELEASE_ISSUE: ${{ inputs.issue }}
+  AUTHORIZATION_COMMENT: ${{ inputs.authorization_comment }}
+  NX_NO_CLOUD: 'true'
+  NX_DAEMON: 'false'
+
+jobs:
+  intake:
+    if: github.ref == 'refs/heads/main' && github.actor == 'vrxj81' && github.repository == 'anarchitects/anarchitecture-modeling'
+    runs-on: ubuntu-24.04
+    outputs:
+      sha256: ${{ steps.bundle.outputs.sha256 }}
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.24.0
+      - run: |
+          corepack enable
+          yarn install --immutable --mode=skip-build
+          npm install --global npm@11.19.1 --ignore-scripts
+      - &candidate
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ inputs.candidate_artifact }}
+          run-id: ${{ inputs.candidate_run }}
+          github-token: ${{ github.token }}
+          path: tmp/pack
+          merge-multiple: true
+      - name: Check release, registry and exact repack without credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/method-packs/publish.mjs inspect
+      - id: bundle
+        run: |
+          mkdir -p tmp/controller
+          cp -a "$(npm root -g)/npm" tmp/controller/npm
+          tar -czf tmp/controller.tgz node_modules -C tmp/controller npm
+          echo "sha256=$(sha256sum tmp/controller.tgz | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pack-publisher-toolchain
+          path: tmp/controller.tgz
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: intake
+    runs-on: ubuntu-24.04
+    environment: npm-release
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+      id-token: write
+    steps:
+      - *checkout
+      - *node
+      - *candidate
+      - uses: actions/download-artifact@v8
+        with:
+          name: pack-publisher-toolchain
+          path: tmp
+      - name: Restore only the digest-checked toolchain
+        env:
+          TOOLCHAIN_SHA256: ${{ needs.intake.outputs.sha256 }}
+        run: |
+          echo "$TOOLCHAIN_SHA256  tmp/controller.tgz" | sha256sum --check --strict
+          tar -xzf tmp/controller.tgz
+          ln -sf "$GITHUB_WORKSPACE/npm/bin/npm-cli.js" "$(dirname "$(command -v node)")/npm"
+          test "$(npm --version)" = 11.19.1
+      - name: Recheck approval and publish the exact wrapper through Nx
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/method-packs/publish.mjs publish
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: method-pack-publication-receipt
+          path: tmp/pack/receipt-*.json
+          if-no-files-found: ignore
