@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "pack": {
+    "id": "foundation-er",
+    "version": "1.0.0",
+    "contractVersion": "1"
+  },
+  "scope": "Logical entities with text or integer attributes, single or composite identifiers and binary associations with roles and multiplicities.",
+  "limitations": [
+    "Domains and multiplicities describe the model. They do not check stored values, uniqueness or row counts.",
+    "Normalization and physical database design are outside this dialect."
+  ]
+}
