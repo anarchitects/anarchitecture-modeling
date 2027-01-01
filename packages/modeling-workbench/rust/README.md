@@ -2,21 +2,40 @@
 
 A host can ask which capabilities an edit needs, preview a guarded transaction
 and check a canonical response against the original request. The same code
-works with different caller-supplied Method Packs. This is the native,
-unreleased part of [#312](https://github.com/anarchitects/anarchitecture-modeling/issues/312)
-covering [#314](https://github.com/anarchitects/anarchitecture-modeling/issues/314)
-and [#313](https://github.com/anarchitects/anarchitecture-modeling/issues/313).
-The crate is private in this workspace. The default Cargo packages and
-published npm and crates.io surfaces are unchanged.
+works with different caller-supplied Method Packs.
+
+## Install
+
+In a Rust 2024 project, add these dependencies. Rust 1.100.1 is the tested
+toolchain. The aliases match the names used in the host examples.
+
+```toml
+[dependencies]
+modeling-workbench = { package = "anarchitects-modeling-workbench", version = "=0.0.1" }
+modeling-core = { package = "anarchitects-modeling-core", version = "=0.0.2" }
+modeling-metamodel = { package = "anarchitects-modeling-metamodel", version = "=0.1.1" }
+```
+
+Start with no editing capabilities. Save this as `src/main.rs` and run
+`cargo run`. A read-only host can still request a projection.
+
+```rust
+use modeling_workbench::Capabilities;
+
+fn main() {
+    let host = Capabilities::default();
+    assert!(!host.semantic && !host.views);
+}
+```
 
 ## Who owns each step
 
-| Layer                                                | Responsibility                                                                                                                                                                                                    |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Core](../../modeling-core/rust/README.md)           | Typed model, member, relationship and view identities, values, geometry and structural integrity                                                                                                                  |
-| [Metamodel](../../modeling-metamodel/rust/README.md) | Exact pack composition, validation, notation resolution, deletion evidence, guarded semantic and view edits, session history, undo, redo and receipt replay                                                       |
-| Workbench                                            | Bind an interaction to a checked snapshot, derive guards from a selection, inspect semantic and view capabilities together, coordinate preview and reconciliation, project palette, inspector and occurrence data |
-| Host                                                 | Choose trusted runtime, definitions and policy, render the interaction, authorize writes, check the current revision, persist atomically and return canonical state                                               |
+| Layer                                                                    | Responsibility                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Core](https://docs.rs/crate/anarchitects-modeling-core/0.0.2)           | Typed model, member, relationship and view identities, values, geometry and structural integrity                                                                                                                  |
+| [Metamodel](https://docs.rs/crate/anarchitects-modeling-metamodel/0.1.1) | Exact pack composition, validation, notation resolution, deletion evidence, guarded semantic and view edits, session history, undo, redo and receipt replay                                                       |
+| Workbench                                                                | Bind an interaction to a checked snapshot, derive guards from a selection, inspect semantic and view capabilities together, coordinate preview and reconciliation, project palette, inspector and occurrence data |
+| Host                                                                     | Choose trusted runtime, definitions and policy, render the interaction, authorize writes, check the current revision, persist atomically and return canonical state                                               |
 
 ## Host flow
 
@@ -61,7 +80,7 @@ owns the versioned binding surface and independent host proof.
 Call [`Authoring::project`](src/projection.rs) on the checked session. The
 returned projection borrows the current snapshot and identifies its model,
 revision and selected profile. Rebuild it after accepting a new revision.
-The [host example](tests/projection.rs) uses the same path for both profiles.
+The [host example](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-workbench-rust@0.0.1/packages/modeling-workbench/rust/tests/projection.rs) uses the same path for both profiles.
 
 ```rust
 let scene = editor.project(Some(&descriptions))?;
@@ -112,14 +131,14 @@ or serialization requirements to existing Method Packs.
 
 ## Run the native example
 
-From the repository root, follow the [workspace setup](../../../README.md#development)
-and run the [synthetic host tests](tests/authoring.rs).
+From the repository root, follow the [workspace setup](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-workbench-rust@0.0.1/README.md#development)
+and run the [synthetic host tests](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-workbench-rust@0.0.1/packages/modeling-workbench/rust/tests/authoring.rs).
 
 ```sh
 yarn nx run modeling-workbench-rust:test
 ```
 
-The [fixture](tests/support/mod.rs) supplies conceptual and logical definitions.
+The [fixture](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-workbench-rust@0.0.1/packages/modeling-workbench/rust/tests/support/mod.rs) supplies conceptual and logical definitions.
 The logical profile adds a mandatory key and paired member endpoints. Both use
 the same Rust API. Tests simulate the host returning a session in memory.
 They do not establish browser parity, product adoption or connected authority.

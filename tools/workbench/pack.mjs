@@ -101,11 +101,10 @@ try {
     join(stage, 'package.json'),
     JSON.stringify(prepared, null, 2) + '\n',
   );
-  execFileSync('python3', ['tools/workbench/native.py', 'pack'], {
-    stdio: 'inherit',
-  });
-  const crate =
-    'anarchitects-modeling-workbench-' + manifest.version + '.crate';
+  const crate = execFileSync('python3', ['tools/workbench/native.py', 'pack'], {
+    stdio: ['ignore', 'pipe', 'inherit'],
+    encoding: 'utf8',
+  }).trim();
   const rust = { file: crate, sha256: digest(readFileSync(join(out, crate))) };
   const packed = packStage(stage, out, prepared);
   writeFileSync(

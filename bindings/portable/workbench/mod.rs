@@ -28,7 +28,7 @@ enum Outcome {
 }
 
 fn runtime() -> Value {
-    json!({"contract":CONTRACT_VERSION,"workbench":"0.0.0","core":"0.0.2","metamodel":"0.1.1"})
+    json!({"contract":CONTRACT_VERSION,"workbench":"0.0.1","core":"0.0.2","metamodel":"0.1.1"})
 }
 
 fn definitions(items: Vec<Diagnostic>) -> Problem {
