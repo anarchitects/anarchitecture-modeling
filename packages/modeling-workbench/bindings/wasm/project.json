@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "name": "modeling-workbench-wasm",
+  "projectType": "library",
+  "tags": [
+    "scope:foundation",
+    "type:wasm-binding",
+    "language:rust",
+    "lifecycle:unreleased"
+  ],
+  "targets": {
+    "wasm-build": {
+      "command": "node bindings/wasm/build.mjs workbench",
+      "cache": false,
+      "inputs": [
+        "{projectRoot}/**/*",
+        "productManifests",
+        "{workspaceRoot}/Cargo.toml",
+        "{workspaceRoot}/Cargo.lock",
+        "{workspaceRoot}/.cargo/config.toml",
+        "{workspaceRoot}/rust-toolchain.toml",
+        "^semanticRustSources",
+        "{workspaceRoot}/bindings/cargo-workspace.mjs",
+        "{workspaceRoot}/bindings/portable/core/**/*",
+        "{workspaceRoot}/bindings/portable/metamodel/**/*",
+        "{workspaceRoot}/bindings/portable/workbench/**/*",
+        "{workspaceRoot}/bindings/portable/equality.rs",
+        "{workspaceRoot}/bindings/portable/js/workbench/**/*",
+        "{workspaceRoot}/bindings/wasm/build.mjs",
+        "{workspaceRoot}/bindings/wasm/loader.mjs",
+        "{workspaceRoot}/bindings/wasm/transport.rs",
+        "{workspaceRoot}/bindings/wasm/transport.mjs",
+        { "env": "RUSTC" },
+        { "env": "WASM_BINDGEN" },
+        { "env": "RUSTFLAGS" },
+        { "env": "CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS" }
+      ],
+      "outputs": ["{workspaceRoot}/dist/wasm-bindings/modeling-workbench"]
+    }
+  }
+}

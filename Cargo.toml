@@ -9,6 +9,7 @@ members = [
   "packages/modeling-workbench/bindings/napi",
   "packages/modeling-core/bindings/wasm",
   "packages/modeling-metamodel/bindings/wasm",
+  "packages/modeling-workbench/bindings/wasm",
 ]
 default-members = ["packages/modeling-core/rust", "packages/modeling-metamodel/rust"]
 
