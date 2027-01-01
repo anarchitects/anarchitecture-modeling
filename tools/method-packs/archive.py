@@ -73,6 +73,35 @@ def compile_yaml(path):
     ).stdout
 
 
+def check_coverage(data, pin):
+    def text(value):
+        return isinstance(value, str) and value.strip()
+
+    fields = {"formatVersion", "pack", "scope", "limitations"}
+    if not isinstance(data, dict) or set(data) - {"standard"} != fields:
+        raise ValueError("unexpected coverage.json fields")
+    if type(data["formatVersion"]) is not int or data["formatVersion"] != 1:
+        raise ValueError("unsupported coverage.json format")
+    if data["pack"] != pin:
+        raise ValueError("coverage.json must match the exact pack pin")
+    limits = data["limitations"]
+    if (
+        not text(data["scope"])
+        or not isinstance(limits, list)
+        or not limits
+        or not all(text(limit) for limit in limits)
+    ):
+        raise ValueError("expected a scope and non-empty limitations")
+    if "standard" in data:
+        standard = data["standard"]
+        if (
+            not isinstance(standard, dict)
+            or set(standard) != {"name", "version"}
+            or not all(text(value) for value in standard.values())
+        ):
+            raise ValueError("expected a standard name and version")
+
+
 def check_workbench(data, examples, read_example):
     # Format 1 manifests are closed. Keep optional Workbench data in a
     # conventional file, bound to one example with an exact profile.
@@ -165,6 +194,11 @@ def build(root, artifact, output):
         data = parse(read(sidecar))
         check_workbench(data, manifest["examples"], snapshots.get)
         files["workbench.json"] = encode({"artifact": artifact, **data})
+    coverage = root / "coverage.json"
+    if coverage.exists() or coverage.is_symlink():
+        data = parse(read(coverage))
+        check_coverage(data, pin)
+        files["coverage.json"] = encode({"artifact": artifact, **data})
     output.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(output, "w") as archive:
         for name, data in files.items():
@@ -199,6 +233,12 @@ def stage_npm(path, artifact, output, *, distribution=False):
                 raise ValueError("unexpected Workbench artifact")
             check_workbench(data, examples, archive.read)
             files.append("workbench.json")
+        if "coverage.json" in archive.namelist():
+            data = parse(archive.read("coverage.json"))
+            if not isinstance(data, dict) or data.pop("artifact", None) != artifact:
+                raise ValueError("unexpected coverage artifact")
+            check_coverage(data, manifest["pack"])
+            files.append("coverage.json")
         if archive.namelist() != files:
             raise ValueError("unexpected archive contents")
         for name in files:
@@ -219,11 +259,13 @@ def stage_npm(path, artifact, output, *, distribution=False):
             "./package.json": "./package.json",
         },
     }
-    if "workbench.json" in files:
-        package["exports"]["./workbench"] = "./workbench.json"
-    else:
-        # A local npm-stage directory can outlive an opt-in example.
-        (output / "workbench.json").unlink(missing_ok=True)
+    for key in ("workbench", "coverage"):
+        filename = key + ".json"
+        if filename in files:
+            package["exports"]["./" + key] = "./" + filename
+        else:
+            # A local npm-stage directory can outlive an optional file.
+            (output / filename).unlink(missing_ok=True)
     if distribution:
         # Only the disposable distribution directory is public. Local npm-stage
         # and the workspace package must both stay private.
