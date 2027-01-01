@@ -82,7 +82,7 @@ export function change(pack) {
     .find((t) => t.id === 'odcs:property')
     .properties.find((p) => p.id === 'odcs:logical-type')
     .value.permittedValues.push('date');
-  return '1.1.0';
+  return '1.2.0-fixture.1';
 }
 
 export function cases({ pack, examples, policy }, previous) {
@@ -124,6 +124,17 @@ export function cases({ pack, examples, policy }, previous) {
       '/diagnostics/0/code': 'missing-pack',
     });
   }
+  const releasedProfile = structuredClone(snapshot.profile);
+  releasedProfile.selections[0].pack.version = '1.0.0';
+  add(
+    'no-implicit-upgrade',
+    'composeModelingProfile',
+    [releasedProfile, [pack]],
+    {
+      '/ok': false,
+      '/diagnostics/0/code': 'missing-pack',
+    },
+  );
 
   const valid = {
     '/status': 'valid',
@@ -165,8 +176,17 @@ export function cases({ pack, examples, policy }, previous) {
   );
   reject(
     'missing-physical-type',
-    (s) => delete field(s)['odcs:physical-type'],
+    (s) => delete member(s, 'weight').properties['odcs:physical-type'],
     'validation.required-property',
+  );
+  reject(
+    'missing-requiredness',
+    (s) => delete member(s, 'weight').properties['odcs:required'],
+    'validation.required-property',
+  );
+  reject(
+    'measurement-as-logical-type',
+    (s) => (member(s, 'weight').properties['odcs:logical-type'].value = 1.25),
   );
   reject(
     'physical-as-logical',
@@ -243,6 +263,31 @@ export function cases({ pack, examples, policy }, previous) {
       ],
       expect,
     );
+  // Change only the logical declaration. Physical SQL types stay opaque.
+  for (const [id, from, to] of [
+    ['line-key', 'integer', 'number'],
+    ['weight', 'number', 'string'],
+  ]) {
+    const changed = structuredClone(snapshot);
+    member(changed, id).properties['odcs:logical-type'].value = to;
+    assess(id + '-as-' + to, changed);
+    compare(from + '-to-' + to, changed, {
+      '/status': 'different',
+      '/coverage/status': 'complete',
+      '/differences': [
+        {
+          kind: 'changed',
+          location: {
+            modelId: snapshot.model.id,
+            section: 'model',
+            path: ['members', id, 'properties', 'odcs:logical-type'],
+          },
+          before: { kind: 'scalar', value: from },
+          after: { kind: 'scalar', value: to },
+        },
+      ],
+    });
+  }
   compare('contract-revision', revised, {
     '/status': 'different',
     '/coverage/status': 'complete',

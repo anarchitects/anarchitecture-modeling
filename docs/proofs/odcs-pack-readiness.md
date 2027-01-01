@@ -27,6 +27,32 @@ the Modeling snapshot is round-tripped through the public checkpoint codec.
 The projection is test code for one example. It does not provide general ODCS
 interchange or preserve arbitrary input fields.
 
+## Numeric properties under the new pin
+
+For [#344](https://github.com/anarchitects/anarchitecture-modeling/issues/344)
+we checked the [0.0.1 ZIP](https://github.com/anarchitects/anarchitecture-modeling/releases/tag/method-pack-odcs%400.0.1)
+(SHA-256 `22aaa84a1ecd6fc8b4ba8d496ad9a334cef07483dab0d988c0f1193f9961666b`)
+against the local definition using crates.io core 0.0.2 and metamodel
+0.1.1, then repeated the comparison on Node-API and Node-hosted WASM.
+Load each definition with its exact selection and pack contract `1`. Start with the
+released snapshot and change only `line-key`'s logical type, keeping `BIGINT`.
+
+| Selection               | Original `integer` | Substituted `number`                                              |
+| ----------------------- | ------------------ | ----------------------------------------------------------------- |
+| `foundation-odcs@1.0.0` | Valid              | Structure valid, `validation.scalar-value` at `odcs:logical-type` |
+| `foundation-odcs@1.1.0` | Valid              | Valid                                                             |
+
+On both npm bindings, supplying only the other definition gave `missing-pack`.
+The only definition changes are the pin, its internal references and the
+additional permitted value. The new snapshot also includes `weight_kg`.
+The tests require exactly one semantic difference for each independent
+edit, `integer` to `number` on `line-key` and `number` to `string` on `weight`.
+
+Both edits pass the ODCS schema. So does omitting `physicalType` and
+`required` on the weight. The pack requires each declaration independently
+and reports `validation.required-property` when either is missing. Preserve
+unknown metadata until the source supplies it.
+
 ## Reproduce the schema check
 
 At implementation entry on 31 December 2026 the latest stable tag was
@@ -46,8 +72,9 @@ curl -fsSL https://raw.githubusercontent.com/bitol-io/open-data-contract-standar
 ```
 
 This separate proof needs no runtime dependency or network access during
-model assessment. It checks the three failures by keyword and path. Neither
-the schema nor the Python validator is bundled. The reference material is
+model assessment. It checks six valid documents and three failures by keyword
+and path. Neither the schema nor the Python validator is bundled.
+The reference material is
 [Apache-2.0](https://github.com/bitol-io/open-data-contract-standard/blob/f0bdad95346905d500be5ef4b2c2d9b1d95223b7/LICENSE).
 Use Bitol and ODCS descriptively under the [Linux Foundation usage guidelines](https://www.linuxfoundation.org/legal/tm-usage).
 Review naming and rights again before distribution. The project claims no
@@ -57,8 +84,20 @@ certification or endorsement.
 
 ```sh
 yarn nx run-many -t test binding-check lint --projects=method-pack-odcs
-node tools/release/preview.mjs "$work/first.json" first method-pack-odcs
 ```
+
+For #344 on macOS ARM64, the local `1.1.0` pack and the disposable
+`1.2.0-fixture.1` variant each passed 44 cases on Rust, Node-API and
+Node-hosted WASM. Only the disposable variant accepts `date`. The same
+published runtime versions listed below loaded the new pack. The unpacked
+guide and wrong-target control returned the expected results, and a fresh
+build reproduced the ZIP byte for byte.
+
+For a subsequent distribution, run the [release preview](../method-pack-release.md)
+in `next` mode after committing the change. The semantic pin does not
+determine the Nx artifact version.
+
+## First release evidence (#277)
 
 On macOS ARM64, the original and disposable variant each passed 37 cases
 on workspace Rust, published Node-API and Node-hosted WASM. The standalone
@@ -71,9 +110,9 @@ guide example returned `valid complete` and the wrong-target control returned
   to one. Reordering elements and members leaves the exact diff unchanged.
   A field rename keeps its ID and quality reference. A repeated dangling
   reference produces the same diagnostic.
-- Separately, a disposable `foundation-odcs@1.1.0` definition adds `date`
-  to the logical types. The original `1.0.0` definition rejects it and
-  cannot satisfy the new pin. No runtime change was needed.
+- The first proof used `foundation-odcs@1.1.0` for a disposable `date`
+  fixture that was never published. The original `1.0.0` definition
+  rejected `date` and could not satisfy the fixture's pin.
 - The [YAML snapshot](../../packages/method-pack/odcs/examples/order-lines.yaml)
   matched the JSON snapshot. Rebuilding the ZIP reproduced its bytes. The
   npm wrapper contained the same portable files. A definition-only change

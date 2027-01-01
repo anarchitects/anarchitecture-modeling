@@ -106,6 +106,23 @@ model:
         odcs:required:
           kind: scalar
           value: true
+    - id: weight
+      name: weight_kg
+      type: odcs:property
+      owner:
+        kind: element
+        modelId: fulfilment
+        id: lines
+      properties:
+        odcs:logical-type:
+          kind: scalar
+          value: number
+        odcs:physical-type:
+          kind: scalar
+          value: DECIMAL(12,3)
+        odcs:required:
+          kind: scalar
+          value: false
     - id: delivery-delay
       name: Delivery delay
       type: odcs:sla
@@ -145,7 +162,7 @@ profile:
     - dimension: method
       pack:
         id: foundation-odcs
-        version: 1.0.0
+        version: 1.1.0
         contractVersion: '1'
 constraints: []
 extensions: []

@@ -18,10 +18,15 @@ with the definition.
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `odcs:contract`              | `orders-vendor-feed` represents a DataContract. It pins `apiVersion` to `v3.2.0` and records contract version `1.0.0` as a string.                 |
 | `odcs:schema`                | The table `order_lines` references the contract.                                                                                                   |
-| `odcs:property`              | The table owns `line_id` (integer, BIGINT) and `product_code` (string, VARCHAR(32)). Each declares a boolean `required` flag.                      |
+| `odcs:property`              | The table owns `line_id` (integer, BIGINT), `product_code` (string, VARCHAR(32)) and optional `weight_kg` (number, DECIMAL(12,3)).                 |
 | `odcs:quality`               | A library check targets the property ID `sku`. Its metric is `nullValues` with `mustBe` equal to zero. Renaming the field preserves the reference. |
 | `odcs:sla`                   | The contract owns a latency objective with a numeric value and unit `h`.                                                                           |
 | `odcs:team` and `odcs:owner` | The Dispatch team references the contract and owns a member with a username and role `owner`.                                                      |
+
+The logical type of `weight_kg` is the string `number`. This lets the contract
+describe fractional weights such as 1.25 kg without converting them to integers.
+Changing only that declaration to `string` produces one semantic difference at
+`members/weight/properties/odcs:logical-type`. The pack never reads the weights.
 
 Use stable IDs for references and comparisons. In the revision exercise,
 contract version `1.1.0` tightens the latency target to one hour. The semantic
@@ -29,6 +34,15 @@ diff contains just the version on `orders-vendor-feed` and the value on
 `delivery-delay`. Deciding whether a change is compatible belongs to the
 consumer. Contract revisions leave the semantic pack pin, standard version
 and independently versioned distribution unchanged.
+
+## Select the definition
+
+Keep the [0.0.1 distribution](https://github.com/anarchitects/anarchitecture-modeling/releases/tag/method-pack-odcs%400.0.1)
+for documents pinned to `foundation-odcs@1.0.0`. That definition accepts
+`integer` and `string`. To use `number`, explicitly select
+`foundation-odcs@1.1.0` with pack contract `1`, load the matching definition
+and reassess the snapshot. The selection does not change the ODCS standard
+version or the feed's contract version.
 
 ## Check the model
 
@@ -50,7 +64,7 @@ import pack from './pack.json' with { type: 'json' };
 import snapshot from './examples/order-lines.json' with { type: 'json' };
 import { validateModel } from '@anarchitects/modeling-metamodel';
 
-const pin = { id: 'foundation-odcs', version: '1.0.0', contractVersion: '1' };
+const pin = { id: 'foundation-odcs', version: '1.1.0', contractVersion: '1' };
 const { model, profile, constraints, extensions } = snapshot;
 assert.deepEqual(profile.selections, [{ dimension: 'method', pack: pin }]);
 const result = validateModel({
@@ -90,10 +104,16 @@ or logos are included. No affiliation, endorsement or certification is claimed.
 
 Complete assessment covers this pack's declared model constraints only.
 
-- The profile supports tables, integer and string properties, one form of
-  null-count rule, and latency values of 1, 2, 4, 8 or 24 hours. These
-  limits are local choices. Physical type strings are opaque. The pack
-  does not parse SQL types or check logical and physical type compatibility.
+- The profile supports tables, `integer`, `number` and `string` properties,
+  one form of null-count rule, and latency values of 1, 2, 4, 8 or 24 hours.
+  Property physical types are opaque strings. The pack does not parse SQL
+  types or check logical and physical type compatibility.
+- ODCS allows omissions that this profile rejects. Declare `physicalType`
+  as `table` on the schema and supply both `physicalType` and a boolean
+  `required` for each property. If a source omits these, preserve the gap
+  and obtain the missing declarations before modeling it with this pack.
+  Do not infer a storage type or turn missing requiredness into `false`.
+  The example explicitly declares `weight_kg` optional.
 - Required values, member ownership and typed references are checked on
   objects present. The definition does not enforce a single root, minimum
   object counts, a complete team roster, ID spelling or version progression.
