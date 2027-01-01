@@ -14,6 +14,7 @@ import { test } from 'node:test';
 import { parse } from 'yaml';
 import {
   impact,
+  workbenchImpact,
   nxArguments,
   runValidation,
   selectComparison,
@@ -460,4 +461,25 @@ test('Rust discovery keeps fresh quality checks and native cache ownership separ
   targets['cargo-lint'].cache = false;
   delete graph.nodes['modeling-metamodel-wasm'];
   assert.throws(() => checkRustIntegration(graph), /missing nx-rust discovery/);
+});
+
+test('select the Workbench rehearsal independently of package release preparation', () => {
+  for (const file of [
+    'packages/modeling-workbench/rust/src/lib.rs',
+    'packages/modeling-workbench/src/index.d.ts',
+    'bindings/portable/metamodel/sessions.rs',
+    'tools/workbench/client.mjs',
+    'packages/modeling-core/rust/src/model.rs',
+    '.github/workflows/node-bindings.yml',
+  ]) {
+    assert.equal(workbenchImpact([file]), true, file);
+  }
+  assert.equal(
+    workbenchImpact([
+      'packages/modeling-metamodel/package.json',
+      'packages/modeling-metamodel/rust/Cargo.toml',
+      'Cargo.lock',
+    ]),
+    false,
+  );
 });

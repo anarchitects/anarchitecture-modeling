@@ -1,16 +1,17 @@
 # Cargo workspace and Nx task ownership
 
-The root Cargo workspace contains the two semantic libraries, the private Workbench authoring crate and four private Node and WASM adapters. The semantic libraries are the default members. All seven product crates resolve against the root `Cargo.lock`. The conformance application under `tools/conformance/rust/` has a separate workspace and lock. Each crate has an explicit Nx identity. The pinned `@anarchitects/nx-rust@0.0.7` plugin discovers only the product workspace. [ADR 0006](../adr/0006-capability-first-project-layout.md)
+The root Cargo workspace contains the two semantic libraries, the private Workbench authoring crate and six private Node and WASM adapters. The semantic libraries are the default members. All nine product crates resolve against the root `Cargo.lock`. The conformance application under `tools/conformance/rust/` has a separate workspace and lock. Each crate has an explicit Nx identity. The pinned `@anarchitects/nx-rust@0.0.7` plugin discovers only the product workspace. [ADR 0006](../adr/0006-capability-first-project-layout.md)
 
 | Nx project                            | Dependency and evidence                                                                                                                                                                                                                                                                                  |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `modeling-core-rust`                  | Owns the `anarchitects-modeling-core` crate at `packages/modeling-core/rust`. A compile-fail doctest exercises the absence of the metamodel crate from its dependency closure.                                                                                                                           |
 | `modeling-metamodel-rust`             | Its Cargo manifest at `packages/modeling-metamodel/rust/Cargo.toml` pins the Core crate by version and relative path. Nx infers its edge to `modeling-core-rust` from Cargo. A doctest links both libraries.                                                                                             |
-| `modeling-workbench-rust`             | [Native Workbench](../../packages/modeling-workbench/rust/README.md) depends only on the two semantic crates. Its inferred `test` runs fresh in affected CI. It has no staged distribution or release mapping.                                                                                           |
+| `modeling-workbench-rust`             | [Native Workbench](../../packages/modeling-workbench/rust/README.md) depends only on the two semantic crates. Its inferred `test` runs fresh in affected CI. It has no release mapping.                                                                                                                  |
+| `modeling-workbench`                  | [Workbench rehearsal](../../packages/modeling-workbench/README.md) assembles the private Node and WASM producers, then checks the npm and Rust archives in clean consumers.                                                                                                                              |
 | `node-binding-reference`              | A Node process runs the metamodel's compiled `binding_probe` example and checks its reported crate name against the public npm metadata. Nx records the executable dependency explicitly and infers the TypeScript package edge from the metadata import. The fixture also schedules the Node producers. |
 | `modeling-core`, `modeling-metamodel` | Existing TypeScript projects retain their public `@anarchitects/*` entries, inward dependency and independent Nx Release configuration.                                                                                                                                                                  |
 
-Core and Metamodel each own their private `-node` and `-wasm` projects. The two core adapters depend on Rust core. The two metamodel adapters depend on both semantic crates. These six dependencies and the semantic crate edge come from Cargo. Change the manifests and lockfile together. Keep the explicit fixture and npm distribution edges because Cargo cannot see those consumers.
+Core, Metamodel and Workbench each own their private `-node` and `-wasm` projects. The two core adapters depend on Rust core. The two metamodel adapters depend on both semantic crates. Workbench adapters depend on all three Rust libraries. Cargo supplies these edges and the dependencies between Rust libraries. Change the manifests and lockfile together. Keep the explicit fixture and npm distribution edges because Cargo cannot see those consumers.
 
 ## Direct native build and test
 
@@ -29,7 +30,7 @@ The explicit Nx tests use an isolated Cargo home with access to the prepared reg
 
 ## Nx tasks and artifacts
 
-Run `cargo fetch --locked` before the first graph query, including for TypeScript tasks. Discovery runs offline with all features. Install Clippy and rustfmt for Rust 1.100.1 to run the three uncached quality targets on all seven crates.
+Run `cargo fetch --locked` before the first graph query, including for TypeScript tasks. Discovery runs offline with all features. Install Clippy and rustfmt for Rust 1.100.1 to run the three uncached quality targets on all nine crates.
 
 ```sh
 yarn nx show projects --json
