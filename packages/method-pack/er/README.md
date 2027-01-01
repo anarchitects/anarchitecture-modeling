@@ -117,11 +117,24 @@ if (result.status !== 'valid' || result.semantics !== 'complete') {
 }
 ```
 
+## Optional Workbench overview
+
+Look for `workbench.json` in the verified ZIP or the `./workbench` export in
+the npm package. The original 0.0.1 release has neither. With the file,
+check the artifact against the manifest and the contract 1 presentation
+against the full selected profile before projecting the named example.
+
+The `logical-sales` profile describes Customer and Order. Their two
+card occurrences and the association connector bind `er:card` and `er:line`
+version `1`. The connector label `orders` comes from `er:targetRole`.
+Without the file, the example remains usable without a diagram. See the
+[shared projection example](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#optional-workbench-overview).
+
 ## Compatibility and support
 
 The semantic pin is `foundation-er@1.0.0` on M3 contract `1`, in the
 `method` dimension, with no required or conflicting packs. The ZIP and optional npm wrapper share
-artifact version `0.0.1`. The manifest format version is 1.
+the artifact version recorded in the format 1 manifest.
 
 Minimum tested runtimes for this definition are Rust metamodel 0.0.3
 with core 0.0.2 for byte loading, and npm metamodel and core 0.1.1
