@@ -38,9 +38,14 @@ try {
       '--no-fund',
       '--prefer-offline',
       archive,
+      '@anarchitects/method-pack-er@0.0.1',
+      '@anarchitects/method-pack-relational@0.0.1',
     ],
     { cwd, stdio: 'inherit' },
   );
+  const creation = join(cwd, 'atomic-creation.mjs');
+  copyFileSync('tools/workbench/atomic-creation.mjs', creation);
+  execFileSync(process.execPath, [creation], { cwd, stdio: 'inherit' });
   copyFileSync('tools/workbench/consumer.mts', join(cwd, 'consumer.mts'));
   execFileSync(
     resolve('node_modules/.bin/tsc'),
@@ -95,7 +100,7 @@ try {
         return 1;
       },
     },
-    [, 1],
+    Array(1).concat(1), // Deliberately leave a hole before the first value.
     { n: 2 ** 54 },
   ])
     assert.throws(() => api.execute({}, bad, {}), TypeError);

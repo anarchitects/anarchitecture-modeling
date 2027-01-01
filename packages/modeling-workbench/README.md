@@ -132,3 +132,64 @@ Products own durable storage, audit, access controls, rendering and their
 own acceptance tests. No offline synchronization or automatic rebase is
 provided. Publication, Blueprint adoption and installed extension acceptance
 remain separate decisions.
+
+## Create an element with required members
+
+A palette action starts a draft. An ER entity needs an identifier, and a
+Relational table needs a key. Save the element, its members and the group
+binding together so undo can reverse them in one transaction.
+
+Save [atomic-creation.mjs](https://github.com/anarchitects/anarchitecture-modeling/blob/main/tools/workbench/atomic-creation.mjs)
+in a clean Node 24 project on a supported host. The example uses only public
+package entries. It runs the WASM client and Node-API host in one process
+and supplies the installed WASM file during initialization.
+
+```sh
+npm install --ignore-scripts --save-exact \
+  @anarchitects/modeling-workbench@0.0.1 @anarchitects/modeling-metamodel@0.2.1 \
+  @anarchitects/modeling-core@0.1.1 @anarchitects/method-pack-er@0.0.1 \
+  @anarchitects/method-pack-relational@0.0.1
+node atomic-creation.mjs
+```
+
+Both runs first show why an incomplete draft fails, then create and undo
+a Depot. The script trusts only these pinned Sales fixtures and their rules.
+For user documents, supply the independently verified context described above.
+
+1. **Read the palette.** Select the element tool and its mandatory constraint.
+   The constraint pin identifies the binding. Use each role's `memberTypes`,
+   minimum cardinality and ordering to prompt for members. The member tool's
+   `fields` describe required inputs. These two forms each use one mandatory
+   group. A blank group or unknown draft member keeps the form open.
+2. **Allocate stable IDs before wiring references.** Use model-qualified
+   references in the member owners, properties and groups. In ER the new
+   integer attribute fills `er:parts` on `er:identifier`. In Relational the
+   table references a new schema. Its columns are created in number, region
+   order, but `rel:primary` binds region first. Optional roles get empty groups.
+3. **Prepare one edit intent.** Create the prerequisite schema if needed,
+   then the element, members and constraint. A bare element yields
+   `validation.missing-constraint`. An omitted required field yields
+   `validation.required-property`. Use the diagnostic's entity ID and path
+   to highlight the input. Send the unchanged JSON command after a successful
+   WASM preview. The example also compares rejected previews with native
+   preparation. Only the authoritative host can accept a candidate.
+4. **Inspect undo against the accepted session.** The inverse removes the
+   group, members and elements. Review every removal, even when it has zero
+   dependents. The example only accepts complete coverage and matches each
+   reference to its removing operation in the inverse. Undo restores the
+   original snapshot contents with a fresh revision and retains the receipts.
+
+### When drafts depend on each other
+
+Collect all required targets before submission. A Dimensional role's
+`dim:via` needs a `dim:reference` relationship. An ODPS input's `odps:source`
+needs an output, which can itself list inputs in `odps:inputs` and needs an
+`odps:contract` reference. Keep unresolved links visible in the form. Reserve
+IDs across the drafts and submit only a complete set of edits that Foundation
+can stage and validate together. If preparation fails, keep the drafts for
+correction. The two examples do not establish that arbitrary cycles are valid.
+
+The examples share the existing command and projection APIs. Choosing which
+objects to create, supplying values and resolving missing targets depend on
+the host's workflow. Keep those choices in the form and semantic validation
+in Foundation. These cases do not require a separate public draft builder.
