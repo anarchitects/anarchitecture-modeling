@@ -11,8 +11,8 @@ pub use session::*;
 mod stage;
 mod view;
 pub use deletion::{
-    DeletionCoverage, DeletionImpact, DeletionReviewIssue, ReviewPosition,
-    inspect_document_deletion, review_deletion,
+    DeletionCoverage, DeletionDependent, DeletionImpact, DeletionInspection, DeletionReviewIssue,
+    ReviewPosition, inspect_document_deletion, inspect_document_deletions, review_deletion,
 };
 pub use prepare::{
     DocumentEditScope, prepare_document_edits, prepare_semantic_command, prepare_view_command,

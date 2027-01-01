@@ -321,6 +321,58 @@ fn guarded_properties_and_constraint_replacements_address_original_slots() {
 }
 
 #[test]
+fn deletion_candidates_are_advisory_and_follow_the_whole_batch() {
+    let f = fixture();
+    let cp = checkpoint(&f);
+    let model = &cp.snapshot.model;
+    let entity = DocumentEdit::Entity(RecordEdit::Remove(DocumentEntity::Element(
+        model.elements[1].clone(),
+    )));
+    let edge = DocumentEntity::Relationship(model.relationships[0].clone());
+    let replace = DocumentEdit::Entity(RecordEdit::Replace {
+        expected: edge.clone(),
+        value: edge.clone(),
+    });
+    let unlink = DocumentEdit::Entity(RecordEdit::Remove(edge));
+    let name = rename(&cp, "table", "table", "T");
+    assert!(inspect_document_deletions(&cp, std::slice::from_ref(&name)).is_empty());
+    let missing = inspect_document_deletions(&cp, std::slice::from_ref(&entity));
+    assert!(missing[0].dependents[0].candidate_indexes.is_empty());
+
+    let edits = [replace.clone(), name, entity.clone(), unlink];
+    let matches = inspect_document_deletions(&cp, &edits);
+    assert_eq!(matches.len(), 2);
+    assert_eq!(matches[0].operation_index, 2);
+    assert_eq!(matches[0].coverage, DeletionCoverage::Complete);
+    assert_eq!(matches[0].dependents[0].candidate_indexes, [0, 3]);
+    assert_eq!(matches[1].operation_index, 3);
+    assert!(matches[1].dependents.is_empty());
+
+    // A replacement touches the right record but still points at the removed element.
+    let mut request = command(&cp, "unchanged", vec![entity, replace]);
+    request.deletion_reviews = vec![DeletionReview {
+        operation_index: 0,
+        dependents: vec![ReviewedDependent {
+            location: matches[0].dependents[0].location.clone(),
+            resolved_by: vec![1],
+        }],
+    }];
+    assert!(
+        review_deletion(
+            &cp.snapshot,
+            &cp.baselines,
+            &request.edits,
+            &request.deletion_reviews
+        )
+        .is_empty()
+    );
+    rejected(
+        prepare_semantic_command(&cp, &request, &ctx(&f), None),
+        "command.invalid-candidate",
+    );
+}
+
+#[test]
 fn deletion_requires_exact_locations_and_same_batch_resolvers() {
     let mut f = fixture();
     let cp = checkpoint(&f);
@@ -414,8 +466,42 @@ fn deletion_requires_exact_locations_and_same_batch_resolvers() {
         extension: identity("foreign:opaque"),
         payload: "opaque".into(),
     });
+    let clear = |field: &str| {
+        DocumentEdit::SetProperty(PropertyEdit {
+            target: ModelEntityReference::Element(ElementReference {
+                model_id: model.id.clone(),
+                id: model.elements[1].id.clone(),
+            }),
+            property: field.into(),
+            expected: cp.snapshot.model.elements[1]
+                .properties
+                .get(field)
+                .cloned()
+                .map_or(PropertyState::Absent, PropertyState::Present),
+            value: PropertyState::Absent,
+        })
+    };
+    let edits = [clear("other"), member.clone(), clear("nested")];
+    let batch = inspect_document_deletions(&cp, &edits);
+    assert_eq!(batch[0].coverage, DeletionCoverage::Partial);
+    assert_eq!(batch[0].dependents[0].candidate_indexes, [2]);
+    assert!(
+        batch[0]
+            .dependents
+            .iter()
+            .skip(1)
+            .all(|d| d.candidate_indexes.is_empty())
+    );
     let with_evidence = inspect_document_deletion(&cp, &member);
     assert_eq!(with_evidence.coverage, DeletionCoverage::Partial);
+    assert_eq!(
+        batch[0]
+            .dependents
+            .iter()
+            .map(|d| d.location.clone())
+            .collect::<Vec<_>>(),
+        with_evidence.dependents
+    );
     assert_eq!(
         with_evidence
             .dependents

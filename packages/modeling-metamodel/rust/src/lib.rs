@@ -16,7 +16,8 @@
 //! new snapshot and inverse records. An exact retry returns the prior receipt with current state.
 //!
 //! [`prepare_semantic_command`] and [`prepare_view_command`] check authored edit batches.
-//! Review removal dependencies with [`inspect_document_deletion`]. Only a prepared result
+//! Review one removal with [`inspect_document_deletion`] or match proposed resolver edits
+//! for an ordered batch with [`inspect_document_deletions`]. Only a prepared result
 //! carries a candidate. The host rechecks the expected revision and its authority before saving.
 //!
 //! Open a trusted checkpoint with [`open_document_session`]. [`prepare_session_command`]
