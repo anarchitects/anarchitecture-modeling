@@ -99,6 +99,22 @@ const projects = {
     ],
     targets: ['wasm-build'],
   },
+  'modeling-workbench': {
+    root: 'packages/modeling-workbench',
+    type: 'workbench',
+    dependencies: [
+      'modeling-core',
+      'modeling-metamodel',
+      'modeling-workbench-node',
+      'modeling-workbench-wasm',
+    ],
+    targets: [
+      'typecheck',
+      'workbench-check',
+      'workbench-pack',
+      'browser-check',
+    ],
+  },
   'node-binding-reference': {
     root: 'fixtures/node-binding-reference',
     type: 'binding-fixture',
@@ -174,7 +190,14 @@ export function checkProjectGraph(graph) {
     ]) {
       const resolved = data.targets?.[target];
       if (!resolved) errors.push(`${name}: missing resolved ${target} target`);
-      else if (target === 'binding-check') {
+      else if (
+        [
+          'binding-check',
+          'workbench-check',
+          'workbench-pack',
+          'browser-check',
+        ].includes(target)
+      ) {
         if (resolved.cache !== false)
           errors.push(`${name}: run the consumer probe fresh`);
       } else if (
@@ -208,7 +231,7 @@ export function checkProjectGraph(graph) {
           errors.push(
             `${name}:${target}: expected fresh checks and staging around host-qualified local compilation`,
           );
-      } else if (expected.type === 'workbench') {
+      } else if (name === 'modeling-workbench-rust') {
         if (
           resolved.cache !== false ||
           resolved.executor !== '@anarchitects/nx-rust:cargo'

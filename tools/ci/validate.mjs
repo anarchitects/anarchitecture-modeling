@@ -30,6 +30,19 @@ export function impact(files) {
     : 'full';
 }
 
+export function workbenchImpact(files) {
+  // The unreleased proof consumes the published dependency versions. Keep
+  // release preparation for the existing pair independent of this rehearsal.
+  return files.some(
+    (file) =>
+      file.startsWith('packages/modeling-workbench/') ||
+      /^packages\/modeling-(core|metamodel)\/rust\/src\//.test(file) ||
+      file.startsWith('bindings/') ||
+      file.startsWith('tools/workbench/') ||
+      file === '.github/workflows/node-bindings.yml',
+  );
+}
+
 // Only successful, complete, ancestor comparisons may narrow verification.
 // Never pass refs or arbitrary input to a shell.
 export function selectComparison({
@@ -97,6 +110,7 @@ export function selectComparison({
     base,
     head,
     impact: impact(files),
+    workbench: workbenchImpact(files),
     reason: 'verified ancestor comparison',
   };
 }
@@ -147,7 +161,7 @@ if (
   if (!bindings) process.exitCode = runValidation(selection);
   if (process.env.GITHUB_OUTPUT && !process.exitCode) {
     const output = bindings
-      ? `skip=${selection.impact !== 'full'}`
+      ? `skip=${selection.impact !== 'full'}\nworkbench=${selection.workbench ?? true}`
       : `impact=${selection.impact}`;
     appendFileSync(process.env.GITHUB_OUTPUT, output + '\n');
   }

@@ -92,9 +92,10 @@ applications, frameworks, persistence and method-specific semantics.
 
 ## Development
 
-The [headless Modeling Workbench](packages/modeling-workbench/rust/README.md)
-is an unreleased native authoring capability. Its synthetic host tests exercise
-two profiles against the same Core and Metamodel sessions.
+The [headless Modeling Workbench](packages/modeling-workbench/README.md)
+is an unreleased Rust authoring capability with Node-API and browser WASM
+bindings. Its independent consumer proof compares local and connected editing
+on two synthetic profiles against the same authoritative revision rules.
 
 Use Node 24, Yarn 4.19.0 and Rust/Cargo 1.100.1. Nx 24.2.1 uses
 `@anarchitects/nx-rust` to discover the [Cargo workspace](docs/proofs/explicit-cargo-workspace.md).

@@ -43,12 +43,21 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@anarchitects/modeling-metamodel@workspace:packages/modeling-metamodel":
+"@anarchitects/modeling-metamodel@workspace:*, @anarchitects/modeling-metamodel@workspace:packages/modeling-metamodel":
   version: 0.0.0-use.local
   resolution: "@anarchitects/modeling-metamodel@workspace:packages/modeling-metamodel"
   dependencies:
     "@anarchitects/modeling-core": "workspace:*"
     tslib: "npm:^2.3.0"
+  languageName: unknown
+  linkType: soft
+
+"@anarchitects/modeling-workbench@workspace:packages/modeling-workbench":
+  version: 0.0.0-use.local
+  resolution: "@anarchitects/modeling-workbench@workspace:packages/modeling-workbench"
+  dependencies:
+    "@anarchitects/modeling-core": "workspace:*"
+    "@anarchitects/modeling-metamodel": "workspace:*"
   languageName: unknown
   linkType: soft
 
