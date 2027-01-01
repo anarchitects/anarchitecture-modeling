@@ -4,9 +4,9 @@
 defines a portable relational schema for the TA2 operational data store (ODS)
 handoff. The [definition](../../packages/method-pack/relational/pack.json)
 selects `foundation-relational@1.0.0`, M3 contract `1`, dimension `method`.
-The private workspace artifact starts at `method-pack-relational@0.0.0`.
-The format 1 ZIP and optional npm wrapper carry identical data. Neither
-requires another Method Pack.
+For `method-pack-relational@0.0.1`, follow the
+[ZIP or npm installation instructions](../../packages/method-pack/relational/README.md#install-relational-001).
+Neither distribution requires another Method Pack.
 
 ## What crosses the consumer boundary
 
@@ -33,7 +33,8 @@ database execution remain downstream. No provider execution is claimed here.
 
 ## Verification on 30 December 2026
 
-From the workspace root with the pinned tools, run the following checks.
+The original checks ran from the workspace root with the pinned tools.
+The `first` preview applied only before the initial release.
 The installed consumers need the registry archives or a populated cache.
 
 ```sh
@@ -63,7 +64,7 @@ node tools/release/preview.mjs /tmp/relational-first.json first method-pack-rela
 - ER and Dimensional checks passed with the refreshed consumer locks.
   The shared regression runner passed 983 checks per npm binding.
 
-## Distribution boundary
+## First-release rehearsal on 30 December 2026
 
 The [first-release rehearsal](../method-pack-release.md) in a disposable
 clone selected only `method-pack-relational@0.0.1`. Rebuilding and verifying
@@ -76,6 +77,16 @@ matched the result on unchanged `857aec9`. It included an existing ER 0.1.0
 proposal. Review that history under the [release selection policy](../releases.md#release-selection-and-affected-validation)
 before the next ER release. The rehearsal did not version ER.
 
-Before distribution, review the [declared origin and scope](../../packages/method-pack/relational/distribution.json),
-rights and exact candidate bytes. Publication, independent method review
-and application adoption remain separate decisions.
+## Distribution verification
+
+The [GitHub ZIP](https://github.com/anarchitects/anarchitecture-modeling/releases/tag/method-pack-relational%400.0.1)
+was published on 30 December 2026. The [npm wrapper](https://www.npmjs.com/package/@anarchitects/method-pack-relational/v/0.0.1)
+followed on 1 January 2027 using the [original candidate](https://github.com/anarchitects/anarchitecture-modeling/issues/302#issuecomment-8236269664)
+from the same tagged source. The published archives retain the original guide.
+
+The [anonymous installation check](https://github.com/anarchitects/anarchitecture-modeling/issues/356#issuecomment-8280580778)
+matched all six portable files byte for byte, including the manifest,
+definition and example. Node-API and Node-hosted WASM each passed 59 cases.
+With npm Workbench 0.0.1, Metamodel 0.2.1 and Core 0.1.1, the ZIP and npm
+installations produced identical projections of the Sales snapshot with
+22 entities and eight palette entries.
