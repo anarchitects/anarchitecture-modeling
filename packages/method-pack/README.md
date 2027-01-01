@@ -50,6 +50,7 @@ timestamps. It contains no package manager metadata, scripts or bindings.
 | `manifest.json`                  | Generated index with format `modeling-method-pack`, formatVersion 1, artifact ID and version, exact semantic pack pin, definition path, required and conflicting pins, example paths and license |
 | `pack.json`                      | The single M3 `ModelingPackDefinition`, including declarative constraints and operator references                                                                                                |
 | `examples/*.json`                | Named `DocumentSnapshot` examples selecting the exact semantic pin                                                                                                                               |
+| `coverage.json` (optional)       | Exact artifact and pack pin, scope, limitations and applicable standard version for catalogue display                                                                                            |
 | `workbench.json` (optional)      | Exact artifact and example, profile-pinned presentation, notation definitions and bound overview                                                                                                 |
 | `README.md`, `LICENSE`, `NOTICE` | Method scope, provenance, usage, limitations and applicable terms                                                                                                                                |
 
@@ -65,6 +66,66 @@ reviewed definitions, exact profile selections and approved rules to the
 complete semantic coverage before accepting a model. The manifest never
 grants trust or authorizes fetching a dependency. The current native example
 consumer checks self-contained packs with no sibling dependencies.
+
+## Catalogue coverage
+
+A catalogue can show what a pack models before opening a document. Read
+`coverage.json` at the root of a verified ZIP or the identical `./coverage`
+export from its verified npm wrapper. For a release ZIP, check the file's
+size and SHA-256 against `provenance.json` under `files`. A listed file that
+is missing or altered fails verification.
+
+The format 1 manifest stays unchanged. If the companion is absent, show
+“Scope unavailable” or link to that artifact's guide. The published 0.0.1
+packs and ODCS 0.0.2 predate this file. Never borrow a summary from a newer
+release. For example, ODCS 0.0.1 selected `foundation-odcs@1.0.0`, which
+allowed integer and string properties. The [current summary](odcs/coverage.json)
+also lists number because it targets `foundation-odcs@1.1.0`.
+
+### Read a summary
+
+After checking the installed package against your approved release, run
+this example in Node 24. With a ZIP, apply the same checks to the adjacent
+`manifest.json` and `coverage.json`.
+
+```js
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const load = createRequire(import.meta.url);
+function readCoverage(name) {
+  const { exports } = load(name + '/package.json');
+  if (!Object.hasOwn(exports, './coverage')) return null;
+  const manifest = load(name + '/manifest');
+  const summary = load(name + '/coverage');
+  assert.equal(summary.formatVersion, 1);
+  assert.deepEqual(summary.artifact, manifest.artifact);
+  assert.deepEqual(summary.pack, manifest.pack);
+  return summary;
+}
+
+console.log(readCoverage('@anarchitects/method-pack-odcs'));
+```
+
+Withhold the summary on an unsupported format or mismatched pin. Render
+`scope` and each entry in `limitations` as plain text. An optional `standard`
+identifies the reference by `name` and `version`. Modeling a subset of a
+standard establishes neither interchange support nor certification. These
+descriptions never grant capabilities, select rules or determine validation
+coverage.
+
+### Write a summary
+
+Place `coverage.json` beside the definition. Use file `formatVersion` 1 and
+copy the exact `pack` pin (ID, version and contract version) from the
+consumer policy. Write a short scope and at least one concrete limitation.
+Include `standard` only for a versioned standard. Review these statements
+against the guide and cases when the pack changes. The builder rejects a
+stale pin and supplies `artifact` from Nx Release. Leave it out of source.
+
+See the [ER](er/coverage.json), [Relational](relational/coverage.json),
+[Dimensional](dimensional/coverage.json), [ODCS](odcs/coverage.json) and
+[ODPS](odps/coverage.json) examples.
 
 ## Optional Workbench overview
 
@@ -177,6 +238,7 @@ the data archive.
    covering the method, rights, limitations and runnable examples. Use
    lowercase hyphenated example names. The optional npm wrapper exposes
    each by name and aliases the first in lexical order as `./example`.
+   Add [catalogue coverage](#catalogue-coverage) for a reviewed summary.
 5. Supply a separate [consumer policy](er/tests/consumer.json) with the
    expected semantic pin and exact approved rule references. Keep these
    tests outside the ZIP. In [tests/cases.mjs](er/tests/cases.mjs), export
