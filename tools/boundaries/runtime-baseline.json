@@ -142,7 +142,7 @@
         "lib/document-codec-contracts.d.ts": "ccda08c6639f8a3c6a052c29f553518115e7bdae21d53711abd91cf848225820",
         "lib/document-codec-shape.d.ts": "72b19d05c0f69a3b1e4a9ef3bd3dfcafe497045e0a10caea0c11861c949f0937",
         "lib/document-codec.d.ts": "74df48c225e178315225df8101b6b7a1df01f0075ab1690a1a1d0b0194a3d6ce",
-        "lib/document-deletion.d.ts": "d21203e9ccf086cadcadb5c83e40030b136ceb584971c6181d8d2ee905fc659a",
+        "lib/document-deletion.d.ts": "b236c1c6fb64858825d75a7f45e96394df75b069e4e1539186b894d5bc85b775",
         "lib/document-edit-preparation.d.ts": "7a1de9ec827c119386789896159f6c434ff217cf7fc2d3bd2f427dba5b434593",
         "lib/document-execution.d.ts": "ed05a8a8c724339ebe90f75370fb7e817f0652e6d96c7adccf55a23c845fcfcc",
         "lib/document-history.d.ts": "a672052e1c13485cca022023081bf5ef74d019f97b776e917cae4b3f2a5bb4d6",
