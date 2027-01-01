@@ -62,19 +62,13 @@ pub(super) fn restore_checkpoint(cp: &mut Value, previous: &Value, command: &Val
 }
 
 pub fn prepare(args: &[Value]) -> Read<Outcome> {
-    let [session, c, context, rest @ ..] = args else {
+    let [input, raw_command, context, rest @ ..] = args else {
         return Err(Problem::Invalid(
             "expected session, command, context and optional policy".into(),
         ));
     };
-    let raw_receipts = session["checkpoint"]["commands"]
-        .as_array()
-        .ok_or_else(|| Problem::Invalid("expected command receipts".into()))?;
-    let raw_command = c;
-    let previous = &session["checkpoint"];
-    let applied = &previous["snapshot"]["applied"];
-    let session: DocumentSession<Value> = read_argument(session)?;
-    let c = read_argument(c)?;
+    let session: DocumentSession<Value> = read_argument(input)?;
+    let c = read_argument(raw_command)?;
     let ctx = Context::read(context)?;
     let defaults: Vec<DefaultRule> = read_argument(&context["defaultRules"])?;
     let policy = match rest {
@@ -90,7 +84,30 @@ pub fn prepare(args: &[Value]) -> Read<Outcome> {
         ctx.evidence.as_ref(),
         policy,
     );
-    Ok(Outcome::Returned(match result {
+    Ok(Outcome::Returned(prepared(
+        result,
+        &session,
+        input,
+        &c,
+        raw_command,
+    )?))
+}
+
+// Shared by Metamodel and Workbench. Keep replay identity and the ordered
+// representation of retained receipts identical on both surfaces.
+pub(crate) fn prepared(
+    result: PrepareSessionResult<Value>,
+    session: &DocumentSession<Value>,
+    input: &Value,
+    c: &DocumentCommand,
+    raw_command: &Value,
+) -> Read<Value> {
+    let raw_receipts = input["checkpoint"]["commands"]
+        .as_array()
+        .ok_or_else(|| Problem::Invalid("expected command receipts".into()))?;
+    let previous = &input["checkpoint"];
+    let applied = &previous["snapshot"]["applied"];
+    Ok(match result {
         PrepareSessionResult::Prepared {
             command: _,
             expected_revision,
@@ -135,7 +152,7 @@ pub fn prepare(args: &[Value]) -> Read<Outcome> {
             if matches {
                 json!({"status":"replayed","receipt":retained})
             } else {
-                json!({"status":"rejected","diagnostics":[diagnostic(&replay_conflict(&c,&receipt.command.id))]})
+                json!({"status":"rejected","diagnostics":[diagnostic(&replay_conflict(c,&receipt.command.id))]})
             }
         }
         PrepareSessionResult::Rejected {
@@ -148,7 +165,7 @@ pub fn prepare(args: &[Value]) -> Read<Outcome> {
             }
             v
         }
-    }))
+    })
 }
 pub fn reversal(args: &[Value]) -> Read<Outcome> {
     let [session, d, id] = args else {
