@@ -183,9 +183,11 @@ function consume(executable, standalone, source, label) {
   run('python3', ['-m', 'zipfile', '-e', zip, dir]);
   const manifest = read(join(dir, 'manifest.json'));
   assert.deepEqual(manifest.artifact, { id: project, version });
-  const hasWorkbench = existsSync(join(source, 'workbench.json'));
+  const optional = ['workbench', 'coverage'];
   const files = [
-    ...(hasWorkbench ? ['workbench.json'] : []),
+    ...optional
+      .map((key) => key + '.json')
+      .filter((file) => existsSync(join(source, file))),
     'manifest.json',
     'pack.json',
     'README.md',
@@ -247,21 +249,25 @@ function consume(executable, standalone, source, label) {
       ];
     }),
   );
-  let workbench;
-  if (hasWorkbench) {
-    workbench = local
-      ? local(name + '/workbench')
-      : read(join(dir, 'workbench.json'));
-    assert.deepEqual(workbench, {
-      artifact: manifest.artifact,
-      ...read(join(source, 'workbench.json')),
-    });
-  } else if (local) {
-    assert.throws(() => local.resolve(name + '/workbench'), {
-      code: 'ERR_PACKAGE_PATH_NOT_EXPORTED',
-    });
+  const companions = {};
+  for (const key of optional) {
+    const file = key + '.json';
+    const entry = name + '/' + key;
+    if (files.includes(file)) {
+      companions[key] = local ? local(entry) : read(join(dir, file));
+      assert.deepEqual(companions[key], {
+        ...read(join(source, file)),
+        artifact: manifest.artifact,
+      });
+    } else if (local) {
+      assert.throws(() => local.resolve(entry), {
+        code: 'ERR_PACKAGE_PATH_NOT_EXPORTED',
+      });
+    }
   }
-  return { pack, examples, policy, workbench };
+  if (companions.coverage)
+    assert.deepEqual(companions.coverage.pack, manifest.pack);
+  return { pack, examples, policy, workbench: companions.workbench };
 }
 
 function variant(original) {
