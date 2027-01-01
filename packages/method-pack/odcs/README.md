@@ -6,6 +6,10 @@ The feed declares that product codes must have zero nulls and that delivery
 latency should be two hours. Validating the model checks those declarations.
 Measuring the feed requires a separate data quality and monitoring system.
 
+For catalogue display, look for the optional `coverage.json` in the ZIP
+or the npm `./coverage` export. Check both pins as described in the
+[coverage guide](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#catalogue-coverage).
+
 ## Read the snapshot
 
 The portable ZIP contains a format 1 manifest, one `pack.json` definition

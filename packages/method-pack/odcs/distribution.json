@@ -2,6 +2,6 @@
   "impact": "feature",
   "license": "Apache-2.0",
   "origin": "Original Modeling Foundation definitions, documentation and synthetic order-line snapshot for a subset of Bitol Open Data Contract Standard v3.2.0 (Apache-2.0, bitol-io/open-data-contract-standard at f0bdad95346905d500be5ef4b2c2d9b1d95223b7). No upstream schemas or examples included.",
-  "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/344",
-  "notes": "Adds the number logical type alongside integer and string in foundation-odcs@1.1.0. Physical type and requiredness remain mandatory. Tested with Rust metamodel 0.1.1 and npm metamodel 0.2.1. No data enforcement, full interchange, certification or endorsement."
+  "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/357",
+  "notes": "Adds optional catalogue scope and limitations. The foundation-odcs@1.1.0 definition and semantic example are unchanged."
 }

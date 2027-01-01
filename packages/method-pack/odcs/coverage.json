@@ -1,0 +1,18 @@
+{
+  "formatVersion": 1,
+  "pack": {
+    "id": "foundation-odcs",
+    "version": "1.1.0",
+    "contractVersion": "1"
+  },
+  "scope": "Data contracts with tables, integer, number and string properties, team ownership, a zero-null rule and latency objectives in hours.",
+  "limitations": [
+    "Properties require physical types and explicit requiredness. Nested schemas are outside this subset.",
+    "The model does not measure data quality or SLA compliance.",
+    "A snapshot is not an ODCS interchange document and establishes neither conformance nor certification."
+  ],
+  "standard": {
+    "name": "Bitol Open Data Contract Standard (ODCS)",
+    "version": "v3.2.0"
+  }
+}
