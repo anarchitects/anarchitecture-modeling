@@ -130,6 +130,12 @@ test('a second method builds reproducibly and stages npm from the ZIP alone', (t
     );
   const portable = join(dir, 'portable');
   const wrapped = join(dir, 'wrapped');
+  write('coverage.json', {
+    formatVersion: 1,
+    pack: pin,
+    scope: 'Synthetic models.',
+    limitations: ['No data validation.'],
+  });
   assemble(portable, false);
   assemble(wrapped, true);
   const { data, review } = inventory(wrapped);
@@ -140,7 +146,8 @@ test('a second method builds reproducibly and stages npm from the ZIP alone', (t
     readFileSync(join(portable, data.zip.file)),
     readFileSync(join(wrapped, data.zip.file)),
   );
-  assert.equal(data.files.length, 7);
+  assert.equal(data.files.length, 8);
+  assert.ok(data.files.some((entry) => entry.path === 'coverage.json'));
   assert.equal(
     JSON.parse(readFileSync(join(root, 'package.json'))).private,
     true,
@@ -196,6 +203,7 @@ test('a second method builds reproducibly and stages npm from the ZIP alone', (t
   write('distribution.json', { ...info, origin: '' });
   assert.throws(() => assemble(join(dir, 'invalid'), true), /origin/);
   write('package.json', pkg);
+  rmSync(join(root, 'coverage.json'));
 
   // The wrapper must use only the already-built assets, even if the source changes.
   write('pack.json', { ...pack, version: 'other' });
@@ -304,6 +312,87 @@ test('draft attachment checks the reviewed Nx baseline and compatibility policy'
   assert.deepEqual(check(['0.0.1']), ['method-pack-er']);
   review.impact = 'breaking';
   assert.throws(() => check(['0.0.1']), /insufficient bump/);
+});
+
+test('catalogue summaries describe the current five semantic pins and their standards', () => {
+  for (const slug of ['er', 'relational', 'dimensional', 'odcs', 'odps']) {
+    const read = (file) =>
+      JSON.parse(readFileSync(join('packages/method-pack', slug, file)));
+    const coverage = read('coverage.json');
+    assert.deepEqual(coverage.pack, read('tests/consumer.json').pack);
+    if (slug === 'odcs' || slug === 'odps') {
+      const { name, version } = coverage.standard;
+      assert.ok(name.includes(slug.toUpperCase()));
+      const root = slug === 'odcs' ? 'odcs:contract' : 'odps:product';
+      const type = read('pack.json').types.find((t) => t.id === root);
+      const api = type.properties.find((p) => p.id === slug + ':api-version');
+      assert.deepEqual(api.value.permittedValues, [version]);
+    } else {
+      assert.equal(coverage.standard, undefined);
+    }
+  }
+});
+
+test('coverage is optional, bound to the exact pack and staged from the ZIP', (t) => {
+  const temp = mkdtempSync(join(tmpdir(), 'pack-coverage-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const root = join(temp, 'sample');
+  mkdirSync(join(root, 'examples'), { recursive: true });
+  const { pack, pin, snapshot } = fixtureInputs();
+  const write = (file, value) =>
+    writeFileSync(join(root, file), JSON.stringify(value));
+  write('package.json', {
+    name: '@anarchitects/method-pack-sample',
+    version: '2.3.4',
+    private: true,
+    license: 'Apache-2.0',
+  });
+  write('pack.json', pack);
+  write('examples/sample.json', snapshot);
+  writeFileSync(join(root, 'README.md'), 'Synthetic fixture');
+  const build = (action) =>
+    execFileSync('python3', ['tools/method-packs/archive.py', action, root], {
+      encoding: 'utf8',
+      stdio: 'pipe',
+    }).trim();
+  const staged = (file) =>
+    JSON.parse(readFileSync(join(root, 'dist/npm', file)));
+  const plain = readFileSync(build('build'));
+  build('npm');
+  const manifest = staged('manifest.json');
+  const coverage = {
+    formatVersion: 1,
+    pack: pin,
+    scope: 'Synthetic models.',
+    limitations: ['No interchange.'],
+  };
+  for (const [change, message] of [
+    [{ formatVersion: true }, /unsupported coverage.json format/],
+    [{ artifact: manifest.artifact }, /unexpected coverage.json fields/],
+    [{ pack: { ...pin, version: 'stale' } }, /exact pack pin/],
+    [{ scope: ' ' }, /scope and non-empty limitations/],
+    [{ limitations: [] }, /scope and non-empty limitations/],
+    [{ limitations: [false] }, /scope and non-empty limitations/],
+    [{ standard: { name: 'Example' } }, /standard name and version/],
+    [{ certified: true }, /unexpected coverage.json fields/],
+  ]) {
+    write('coverage.json', { ...coverage, ...change });
+    assert.throws(() => build('build'), message);
+  }
+  write('coverage.json', coverage);
+  build('build');
+  rmSync(join(root, 'coverage.json'));
+  build('npm');
+  assert.deepEqual(staged('manifest.json'), manifest);
+  assert.deepEqual(staged('coverage.json'), {
+    artifact: manifest.artifact,
+    ...coverage,
+  });
+  assert.equal(staged('package.json').exports['./coverage'], './coverage.json');
+  assert.deepEqual(readFileSync(build('build')), plain);
+  build('npm');
+  assert.equal(staged('package.json').exports['./coverage'], undefined);
+  assert.equal(existsSync(join(root, 'dist/npm/coverage.json')), false);
 });
 
 test('Workbench examples describe both sales profiles without changing the snapshots', () => {
