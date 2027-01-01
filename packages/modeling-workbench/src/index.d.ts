@@ -37,7 +37,7 @@ import type {
 
 export interface Runtime {
   readonly contract: 1;
-  readonly workbench: '0.0.0';
+  readonly workbench: '0.0.1';
   readonly core: '0.0.2';
   readonly metamodel: '0.1.1';
 }

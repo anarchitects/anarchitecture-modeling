@@ -7,10 +7,9 @@ effects. The host decides whether to persist it.
 
 ## Compatibility
 
-This is a private rehearsal of contract **1**. The version `0.0.0` identifies
-unreleased workspace packages. Use artifacts from one build and check their
-SHA-256 digests in `dist/workbench/proof.json`. A version alone cannot
-distinguish two development builds.
+Workbench 0.0.1 implements contract **1**. The trusted runtime tuple is
+`{ contract: 1, workbench: '0.0.1', core: '0.0.2', metamodel: '0.1.1' }`.
+These runtime versions refer to the embedded Rust crates.
 
 | Surface              | Dependency pins and entry                                                                                                       |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -27,7 +26,21 @@ Unsupported JS values can throw before transport. Check the returned
 locations, severity and codes. Treat the projection as derived data.
 Accessibility and rendering remain with the host.
 
-## Build and install
+## Install and check
+
+In a new Node 24 project on one of the supported hosts below, run
+
+```sh
+npm install --ignore-scripts --save-exact @anarchitects/modeling-workbench@0.0.1
+node --input-type=module -e "import { runtime } from '@anarchitects/modeling-workbench'; console.log(runtime())"
+```
+
+Compare the printed tuple with the one above before using the package. For
+Rust, follow the [native guide](https://docs.rs/crate/anarchitects-modeling-workbench/0.0.1).
+Node supports macOS ARM64 and x64, Linux x64 glibc and musl, and Linux ARM64
+glibc. The browser entry loads WebAssembly independently of Node.
+
+## Build from source
 
 Use the repository's Yarn 4.19.0 install, pinned Rust toolchain, Python 3.13,
 the `wasm32-unknown-unknown` target and wasm-bindgen CLI 0.2.130. Set
@@ -55,13 +68,13 @@ In a clean consumer directory, set `ARTIFACTS` to the absolute path of
 `dist/workbench` and run the relevant install.
 
 ```sh
-npm install --ignore-scripts "$ARTIFACTS/anarchitects-modeling-workbench-0.0.0.tgz"
+npm install --ignore-scripts "$ARTIFACTS/anarchitects-modeling-workbench-0.0.1.tgz"
 # For a Rust consumer
-tar -xzf "$ARTIFACTS/anarchitects-modeling-workbench-0.0.0.crate"
-cargo add --path ./anarchitects-modeling-workbench-0.0.0
+tar -xzf "$ARTIFACTS/anarchitects-modeling-workbench-0.0.1.crate"
+cargo add --path ./anarchitects-modeling-workbench-0.0.1
 ```
 
-See the [Rust host flow](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/modeling-workbench/rust/README.md)
+See the [Rust host flow](https://github.com/anarchitects/anarchitecture-modeling/blob/modeling-workbench@0.0.1/packages/modeling-workbench/rust/README.md)
 for `Workbench::open`, `Authoring::prepare` and `Workbench::reconcile`.
 For a browser, serve the installed WASM files together, including
 `backend_bg.wasm` as `application/wasm`. Calls before initialization throw.
@@ -112,7 +125,7 @@ function preview(context, session, target, name, identity) {
   on stale state or receipt conflict. Review the edit before issuing a new
   command. Undo and redo require new guarded commands for live transactions.
 
-The [synthetic client and host](https://github.com/anarchitects/anarchitecture-modeling/tree/main/tools/workbench)
+The [synthetic client and host](https://github.com/anarchitects/anarchitecture-modeling/tree/modeling-workbench@0.0.1/tools/workbench)
 exercise both profiles with unchanged artifacts. The in-memory store,
 authorization stub and injected failures demonstrate the handoff only.
 Products own durable storage, audit, access controls, rendering and their

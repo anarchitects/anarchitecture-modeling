@@ -24,7 +24,10 @@ def inspect(path, entry, core):
     version = entry["version"]
     branded = cargo and name in BRANDED
     names = BRANDED if branded else NAMES
-    require(name in names and entry["name"] == (name if cargo else "@anarchitects/" + name),
+    workbench = name == ("anarchitects-modeling-workbench" if cargo else "modeling-workbench")
+    if workbench:
+        require(version == "0.0.1", "unexpected Workbench version")
+    require((name in names or workbench) and entry["name"] == (name if cargo else "@anarchitects/" + name),
             "unexpected capability")
     prefix = f"{name}-{version}/" if cargo else "package/"
     with tarfile.open(path, "r:gz") as archive:
@@ -66,6 +69,15 @@ def inspect(path, entry, core):
                     (name, version, "Apache-2.0"), "crate identity mismatch")
             require(package.get("publish", ["crates-io"]) == ["crates-io"], "nonproduction Cargo registry")
             expected = {} if name == names[0] else {names[0]: {"version": "=" + core["version"]}}
+            if workbench:
+                expected = {
+                    alias: {"package": "anarchitects-" + alias, "version": "=" + pin}
+                    for alias, pin in zip(NAMES, ("0.0.2", "0.1.1"))
+                }
+                require(read("README.md") == (root / "README.md").read_bytes(), "Workbench guide differs")
+                sources = {str(f.relative_to(root)) for f in (root / "src").rglob("*.rs")}
+                require(sources == set(files) - allowed and
+                        all(read(f) == (root / f).read_bytes() for f in sources), "Workbench source differs")
             require(manifest.get("dependencies", {}) == expected, "nonproduction core dependency")
             require(not any(manifest.get(k) for k in ("dev-dependencies", "build-dependencies", "target", "features")),
                     "unexpected Cargo dependency or feature")
@@ -82,10 +94,19 @@ def inspect(path, entry, core):
                     require(source["dependencies"][names[0]]["version"] == "=" + core["version"],
                             "unexpected source core pin")
             lock = tomllib.loads(read("Cargo.lock").decode())["package"]
-            require(sorted(p["name"] for p in lock) == sorted([name, *expected]), "Cargo.lock package mismatch")
+            require(sorted(p["name"] for p in lock) == sorted([name, *(BRANDED if workbench else expected)]), "Cargo.lock package mismatch")
             require(next(p for p in lock if p["name"] == name)["version"] == version, "Cargo.lock version mismatch")
             deps = []
-            if expected:
+            if workbench:
+                for alias, spec in expected.items():
+                    pin = next(p for p in lock if p["name"] == spec["package"])
+                    require(pin["source"] == "registry+https://github.com/rust-lang/crates.io-index"
+                            and "=" + pin["version"] == spec["version"]
+                            and pin["checksum"] == core["checksums"][spec["package"]], "Workbench lock mismatch")
+                    deps.append(dict(name=spec["package"], explicit_name_in_toml=alias,
+                                     version_req=spec["version"], features=[], optional=False,
+                                     default_features=True, target=None, kind="normal", registry=None))
+            elif expected:
                 pin = next(p for p in lock if p["name"] == names[0])
                 require((pin["version"], pin["checksum"], pin["source"]) ==
                         (core["version"], core["sha256"], "registry+https://github.com/rust-lang/crates.io-index"),
@@ -121,8 +142,16 @@ def inspect(path, entry, core):
         deps = {"tslib": "^2.3.0"}
         if name == NAMES[1]:
             deps["@anarchitects/modeling-core"] = core["version"]
+        if workbench:
+            deps = {"@anarchitects/modeling-core": "0.1.1", "@anarchitects/modeling-metamodel": "0.2.1"}
+            root = ROOT / "packages" / name
+            require(read("README.md") == (root / "README.md").read_bytes()
+                    and read("dist/index.d.ts") == (root / "src/index.d.ts").read_bytes(),
+                    "Workbench guide or declarations differ")
         require(manifest["dependencies"] == deps, "unexpected npm dependency")
         paths = {f"native/{name}-{platform}.node" for platform in ("darwin-arm64", "linux-x64-gnu", "linux-x64-musl")}
+        if workbench:
+            paths.update(f"native/{name}-{platform}.node" for platform in ("darwin-x64", "linux-arm64-gnu"))
         paths.add("wasm/backend_bg.wasm")
         require(set(entry["payloads"]) == paths == {p for p in files if p.endswith((".node", ".wasm"))},
                 "unexpected binding payload set")

@@ -31,8 +31,8 @@ export function impact(files) {
 }
 
 export function workbenchImpact(files) {
-  // The unreleased proof consumes the published dependency versions. Keep
-  // release preparation for the existing pair independent of this rehearsal.
+  // The Workbench proof consumes the published dependency versions. Keep
+  // release preparation for the existing pair independent of this check.
   return files.some(
     (file) =>
       file.startsWith('packages/modeling-workbench/') ||

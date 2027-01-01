@@ -304,7 +304,10 @@ test('cargo-first excludes both npm jobs, OIDC and the npm publication toolchain
     for (const step of job.steps.filter((s) =>
       /npm install|yarn install/.test(s.run ?? ''),
     ))
-      assert.equal(step.if, "inputs.operation == 'production'");
+      assert.equal(
+        step.if,
+        "inputs.operation == 'production' || (inputs.operation == 'workbench-first' && inputs.coordinate == '@anarchitects/modeling-workbench')",
+      );
   }
   const producer = parse(
     readFileSync('.github/workflows/production-candidate.yml', 'utf8'),
