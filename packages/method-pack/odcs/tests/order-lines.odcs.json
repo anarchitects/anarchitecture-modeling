@@ -32,6 +32,13 @@
               "mustBe": 0
             }
           ]
+        },
+        {
+          "id": "weight",
+          "name": "weight_kg",
+          "logicalType": "number",
+          "physicalType": "DECIMAL(12,3)",
+          "required": false
         }
       ]
     }

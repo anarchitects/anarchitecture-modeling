@@ -21,6 +21,23 @@ def check(schema_path):
     contract = json.loads(Path(__file__).with_name("order-lines.odcs.json").read_bytes())
     validator.validate(contract)
 
+    def property_by_id(document, identifier):
+        return next(p for p in document["schema"][0]["properties"] if p["id"] == identifier)
+
+    numeric_key = deepcopy(contract)
+    property_by_id(numeric_key, "line-key")["logicalType"] = "number"
+    validator.validate(numeric_key)
+
+    text_weight = deepcopy(contract)
+    property_by_id(text_weight, "weight")["logicalType"] = "string"
+    validator.validate(text_weight)
+
+    # These are mandatory only in the bounded Modeling profile.
+    sparse = deepcopy(contract)
+    weight = property_by_id(sparse, "weight")
+    del weight["physicalType"], weight["required"]
+    validator.validate(sparse)
+
     revised = deepcopy(contract)
     revised["version"] = "1.1.0"
     revised["slaProperties"][0]["value"] = 1
@@ -50,7 +67,7 @@ def check(schema_path):
         if not any(list(e.path) == expected and e.validator == keyword for e in errors):
             raise ValueError(f"Expected {keyword} failure at {expected}, got {errors}")
         print(f"Rejected {path} ({keyword})")
-    print("ODCS v3.2.0: 3 valid, 3 invalid as expected")
+    print("ODCS v3.2.0: 6 valid, 3 invalid as expected")
 
 
 if __name__ == "__main__":
