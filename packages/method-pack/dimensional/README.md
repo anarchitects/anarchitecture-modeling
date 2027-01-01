@@ -7,6 +7,10 @@ and `examples/order-line.json` for a complete model. The semantic selection is
 `foundation-dimensional@1.0.0`, contract `1`, in the `method` dimension.
 The ZIP format is version 1. No sibling pack is required.
 
+For catalogue display, look for the optional `coverage.json` in the ZIP
+or the npm `./coverage` export. Check both pins as described in the
+[coverage guide](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#catalogue-coverage).
+
 ## Read the order-line example
 
 One Sale represents **one line of one sales order**. The ordered grain fields
