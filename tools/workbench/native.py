@@ -1,4 +1,4 @@
-"""Build the unpublished Workbench crate and exercise its archive outside the workspace."""
+"""Build the Workbench crate and exercise its archive outside the workspace."""
 import json
 from pathlib import Path
 import shutil
@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix="workbench-native-") as directory:
     work = Path(directory)
     if sys.argv[1] == "pack":
         # Materialize workspace inheritance and exact public requirements only
-        # in scratch. Neither Cargo publication nor an Nx Release map is enabled.
+        # in scratch. The workspace manifest must still forbid direct publication.
         assert crate["publish"] == []
         shutil.copytree(source / "src", work / "src")
         for file in ("LICENSE", "NOTICE", source / "README.md"):
@@ -42,17 +42,42 @@ edition = "{crate['edition']}"
 license = "{crate['license']}"
 description = "Headless modeling authoring and projection"
 repository = "https://github.com/anarchitects/anarchitecture-modeling"
-publish = false
+readme = "README.md"
 
 [dependencies]
 {dependencies}""")
-        subprocess.run(["cargo", "package"], cwd=work, check=True)
+        subprocess.run(["cargo", "generate-lockfile"], cwd=work, check=True)
+        for attempt in range(2):
+            subprocess.run(["cargo", "package", "--locked"], cwd=work, check=True)
+            candidate = work / "target/package" / archive.name
+            if attempt == 0:
+                first = candidate.read_bytes()
+                candidate.unlink()
+            else:
+                assert candidate.read_bytes() == first, "Non-reproducible crate"
+        print(archive.name)
         shutil.copyfile(work / "target/package" / archive.name, archive)
     elif sys.argv[1] == "compare":
         with tarfile.open(archive) as packed:
             packed.extractall(work, filter="data")
         manifest = tomllib.loads((work / stem / "Cargo.toml").read_text())
-        assert manifest["package"]["publish"] is False
+        assert "publish" not in manifest["package"]
+        assert manifest["package"]["name"] == name
+        assert manifest["package"]["version"] == version
+        guide = (work / stem / "README.md").read_text()
+        assert guide == (source / "README.md").read_text()
+        example = work / "example"
+        (example / "src").mkdir(parents=True)
+        requirements = guide.split("```toml\n")[1].split("```")[0]
+        expected = tomllib.loads(dependencies)
+        expected["modeling-workbench"] = {"package": name, "version": "=" + version}
+        assert tomllib.loads(requirements)["dependencies"] == expected
+        (example / "Cargo.toml").write_text(
+            '[package]\nname = "quickstart"\nversion = "0.0.0"\nedition = "2024"\n' +
+            requirements + f'[patch.crates-io]\n{name} = {{ path = "../{stem}" }}\n'
+        )
+        (example / "src/main.rs").write_text(guide.split("```rust\n")[1].split("```")[0])
+        subprocess.run(["cargo", "run", "--quiet", "--offline"], cwd=example, check=True)
         assert manifest["dependencies"] == tomllib.loads(dependencies)
         # Reuse only the JSON comparison driver. The independent consumer
         # resolves all semantic dependencies from the archive and crates.io.
