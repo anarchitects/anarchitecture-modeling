@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -303,4 +304,103 @@ test('draft attachment checks the reviewed Nx baseline and compatibility policy'
   assert.deepEqual(check(['0.0.1']), ['method-pack-er']);
   review.impact = 'breaking';
   assert.throws(() => check(['0.0.1']), /insufficient bump/);
+});
+
+test('Workbench examples describe both sales profiles without changing the snapshots', () => {
+  for (const [slug, relationship, property] of [
+    ['er', 'er:association', 'er:targetRole'],
+    ['relational', 'rel:foreign-key', 'rel:physical-name'],
+  ]) {
+    const read = (file) =>
+      JSON.parse(readFileSync(join('packages/method-pack', slug, file)));
+    const sidecar = read('workbench.json');
+    const snapshot = read(sidecar.example);
+    assert.deepEqual(snapshot.views, []);
+    assert.deepEqual(snapshot.notationBindings, []);
+    assert.deepEqual(sidecar.presentation.profile, snapshot.profile);
+    const { types } = sidecar.presentation;
+    assert.deepEqual(
+      types.map((t) => t.target.id).sort(),
+      read('pack.json')
+        .types.map((t) => t.id)
+        .sort(),
+    );
+    assert.equal(
+      types.find((t) => t.target.id === relationship).labelProperty,
+      property,
+    );
+    assert.ok(sidecar.views[0].elements.length >= 2);
+    assert.ok(sidecar.views[0].connectors.length > 0);
+  }
+});
+
+test('the optional Workbench file is pinned to a declared example and its release', (t) => {
+  const temp = mkdtempSync(join(tmpdir(), 'pack-workbench-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const root = join(temp, 'er');
+  mkdirSync(join(root, 'examples'), { recursive: true });
+  const source = 'packages/method-pack/er';
+  const descriptor = JSON.parse(readFileSync(join(source, 'workbench.json')));
+  for (const name of ['README.md', 'pack.json', descriptor.example]) {
+    writeFileSync(join(root, name), readFileSync(join(source, name)));
+  }
+  const pkg = JSON.parse(readFileSync(join(source, 'package.json')));
+  pkg.version = '2.3.4';
+  writeFileSync(join(root, 'package.json'), JSON.stringify(pkg));
+  const sidecar = join(root, 'workbench.json');
+  const build = (action) =>
+    execFileSync('python3', ['tools/method-packs/archive.py', action, root], {
+      encoding: 'utf8',
+      stdio: 'pipe',
+    }).trim();
+  const staged = (name) =>
+    JSON.parse(readFileSync(join(root, 'dist/npm', name)));
+  const plain = readFileSync(build('build'));
+  build('npm');
+  const manifest = staged('manifest.json');
+  assert.equal(staged('package.json').exports['./workbench'], undefined);
+  for (const [mutate, message] of [
+    [(d) => (d.formatVersion = 2), /unsupported workbench.json format/],
+    [(d) => (d.example = '../pack.json'), /unknown Workbench example/],
+    [
+      (d) => (d.presentation.contractVersion = 2),
+      /unsupported Workbench contract/,
+    ],
+    [
+      (d) => (d.presentation.profile.version = 'other'),
+      /mismatched example profile/,
+    ],
+    [
+      (d) => (d.presentation.profile.selections[0].pack.version = '2.0.0'),
+      /mismatched example profile/,
+    ],
+    [(d) => (d.notationBindings = []), /bound Workbench example/],
+    [
+      (d) => (d.artifact = manifest.artifact),
+      /unexpected workbench.json fields/,
+    ],
+  ]) {
+    const changed = structuredClone(descriptor);
+    mutate(changed);
+    writeFileSync(sidecar, JSON.stringify(changed));
+    assert.throws(() => build('build'), message);
+  }
+  writeFileSync(sidecar, JSON.stringify(descriptor));
+  const bytes = readFileSync(build('build'));
+  assert.deepEqual(readFileSync(build('build')), bytes);
+  rmSync(sidecar);
+  build('npm');
+  assert.deepEqual(staged('manifest.json'), manifest);
+  assert.deepEqual(staged('workbench.json'), {
+    artifact: { id: 'method-pack-er', version: '2.3.4' },
+    ...descriptor,
+  });
+  assert.equal(
+    staged('package.json').exports['./workbench'],
+    './workbench.json',
+  );
+  assert.deepEqual(readFileSync(build('build')), plain);
+  build('npm');
+  assert.equal(staged('package.json').exports['./workbench'], undefined);
+  assert.equal(existsSync(join(root, 'dist/npm/workbench.json')), false);
 });
