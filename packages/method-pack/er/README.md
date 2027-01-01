@@ -5,6 +5,10 @@ This data-only pack describes a small logical ER dialect. Open
 and the synthetic sales snapshot (`examples/customer-order.json`). Hosts supply
 the shared Modeling Foundation runtime and a trusted rule registration.
 
+For catalogue display, look for the optional `coverage.json` in the ZIP
+or the npm `./coverage` export. Check both pins as described in the
+[coverage guide](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#catalogue-coverage).
+
 ## Reading the model
 
 - An `er:entity` owns `er:attribute` members with a required `text` or
