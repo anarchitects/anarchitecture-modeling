@@ -1,12 +1,12 @@
-//! Pack-owned occurrence notation and host-supplied theme resolution.
+//! Pack-owned notation registries, occurrence validation and host-supplied theme resolution.
 use crate::{
     checks::{blank, exact_version, qualified},
     *,
 };
 use anarchitects_modeling_core::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct NotationReference {
     pub pack: PackReference,
     pub id: String,
@@ -149,6 +149,248 @@ pub struct ResolvedNotation {
     pub token_values: BTreeMap<String, String>,
 }
 
+/// A configuration error located in the supplied registry, independent of any view.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NotationRegistryDiagnostic {
+    pub code: &'static str,
+    pub message: &'static str,
+    pub severity: Severity,
+    pub notation: NotationReference,
+    /// Path into the supplied registry or theme, with zero-based array indices.
+    pub path: Vec<PathSegment>,
+}
+
+fn compatible_type(def: &NotationDefinition, composition: &ComposedProfile) -> bool {
+    def.target_type.pack == def.reference.pack
+        && def.target_type.kind != TypeKind::Member
+        && resolve_type_definition(composition, &def.target_type).is_ok()
+}
+
+fn has_cue(kind: TypeKind, appearance: &PresentationOverrides) -> bool {
+    let cues: &[_] = match kind {
+        TypeKind::Element => &[Shape, Icon],
+        TypeKind::Relationship => &[LineStyle, SourceMarker, TargetMarker],
+        TypeKind::Member => return false,
+    };
+    cues.iter()
+        .any(|key| key.get(appearance).is_some_and(|s| !blank(s)))
+}
+
+// Keep the two phases separate so occurrence diagnostics still bracket override checks.
+fn check_defaults(
+    def: &NotationDefinition,
+    kind: TypeKind,
+    report: &mut impl FnMut(&[&str], &'static str),
+) {
+    let pin = &def.reference;
+    let fields = [
+        ("id", qualified(&pin.id)),
+        ("version", exact_version(&pin.version)),
+    ];
+    if let Some((field, _)) = fields.into_iter().find(|(_, valid)| !valid) {
+        report(
+            &["reference", field],
+            "Pin a concrete notation version and namespaced ID.",
+        );
+    }
+    for key in KEYS {
+        if key
+            .get(&def.defaults)
+            .is_some_and(|s| !key.allowed(kind) || blank(s))
+        {
+            report(
+                &["defaults", key.as_str()],
+                "Provide a nonblank presentation identifier allowed for this occurrence kind.",
+            );
+        }
+    }
+    for (key, values) in &def.allowed_overrides {
+        if !key.allowed(kind) || values.iter().any(|s| blank(s)) {
+            report(
+                &["allowedOverrides", key.as_str()],
+                "Declare only nonblank allowed values for presentation keys of this occurrence kind.",
+            );
+        }
+    }
+}
+
+fn check_requirements(
+    def: &NotationDefinition,
+    kind: TypeKind,
+    report: &mut impl FnMut(&[&str], &'static str),
+) {
+    for key in TOKENS {
+        if key.allowed(kind) && key.get(&def.defaults).is_none_or(blank) {
+            report(
+                &["defaults", key.as_str()],
+                "Declare a default theme token; overrides cannot repair an incomplete notation.",
+            );
+        }
+    }
+    let access = &def.accessibility;
+    let requirements = [
+        ("labelRequired", access.label_required),
+        ("nonColorCueRequired", access.non_color_cue_required),
+        (
+            "minimumTextContrast",
+            (1.0..=21.0).contains(&access.minimum_text_contrast),
+        ),
+        (
+            "minimumGraphicContrast",
+            (1.0..=21.0).contains(&access.minimum_graphic_contrast),
+        ),
+    ];
+    if let Some((field, _)) = requirements.into_iter().find(|(_, valid)| !valid) {
+        report(
+            &["accessibility", field],
+            "Require text labels, non-color cues and finite contrast ratios between 1 and 21.",
+        );
+    }
+    if !has_cue(kind, &def.defaults) {
+        report(
+            &["defaults"],
+            "Declare a default non-color cue for this occurrence kind.",
+        );
+    }
+}
+
+fn theme_value<'a>(theme: &'a HostTheme, token: &str) -> Option<&'a String> {
+    theme.tokens.get(token).filter(|s| !blank(s))
+}
+
+fn check_theme(
+    def: &NotationDefinition,
+    index: usize,
+    theme: &HostTheme,
+    errors: &mut Vec<NotationRegistryDiagnostic>,
+) {
+    let mut missing = |path, message| {
+        errors.push(NotationRegistryDiagnostic {
+            code: "notation.missing-theme-token",
+            message,
+            severity: Severity::Error,
+            notation: def.reference.clone(),
+            path,
+        });
+    };
+    if blank(&theme.id) {
+        missing(
+            vec!["theme".into(), "id".into()],
+            "Supply a named host theme.",
+        );
+    }
+    for key in TOKENS {
+        if let Some(token) = key.get(&def.defaults)
+            && theme_value(theme, token).is_none()
+        {
+            missing(
+                vec![
+                    "registry".into(),
+                    index.into(),
+                    "defaults".into(),
+                    key.as_str().into(),
+                ],
+                "Define this default token in the host theme.",
+            );
+        }
+        if let Some(values) = def.allowed_overrides.get(&key) {
+            for (i, token) in values.iter().enumerate() {
+                if theme_value(theme, token).is_none() {
+                    missing(
+                        vec![
+                            "registry".into(),
+                            index.into(),
+                            "allowedOverrides".into(),
+                            key.as_str().into(),
+                            i.into(),
+                        ],
+                        "Define this allowed override token in the host theme.",
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// Check every definition against a successfully composed profile, even if unused.
+/// Pass an empty slice for an absent registry. With a theme, check all default
+/// and permitted override tokens. Labels, applied overrides and rendered contrast
+/// still need occurrence validation and renderer verification.
+pub fn validate_notation_registry(
+    composition: &ComposedProfile,
+    registry: &[NotationDefinition],
+    theme: Option<&HostTheme>,
+) -> Result<(), Vec<NotationRegistryDiagnostic>> {
+    let mut seen = HashSet::new();
+    let mut errors = Vec::new();
+    for (index, def) in registry.iter().enumerate() {
+        let pin = &def.reference;
+        let mut report = |code, suffix: &[&str], message| {
+            let mut path = vec!["registry".into(), index.into()];
+            path.extend(suffix.iter().map(|s| PathSegment::from(*s)));
+            errors.push(NotationRegistryDiagnostic {
+                code,
+                message,
+                severity: Severity::Error,
+                notation: pin.clone(),
+                path,
+            });
+        };
+        if !seen.insert(pin) {
+            report(
+                "notation.duplicate-definition",
+                &["reference"],
+                "Register each exact notation reference once.",
+            );
+        }
+        let owners = composition
+            .packs
+            .iter()
+            .filter(|p| p.pin == pin.pack)
+            .count();
+        if owners != 1
+            || !composition
+                .profile
+                .selections
+                .iter()
+                .any(|s| s.pack == pin.pack)
+        {
+            report(
+                if owners > 1 {
+                    "notation.duplicate-definition"
+                } else {
+                    "notation.missing-definition"
+                },
+                &["reference", "pack"],
+                "Select exactly one owning pack at the pinned version.",
+            );
+        } else if !compatible_type(def, composition) {
+            report(
+                "notation.incompatible-type",
+                &["type"],
+                "Use an element or relationship defined by the exact owning pack.",
+            );
+        }
+        let kind = def.target_type.kind;
+        if kind == TypeKind::Member {
+            // Members have no occurrence kind against which to check presentation.
+            continue;
+        }
+        let mut invalid =
+            |path: &[&str], message| report("notation.invalid-definition", path, message);
+        check_defaults(def, kind, &mut invalid);
+        check_requirements(def, kind, &mut invalid);
+        if let Some(theme) = theme {
+            check_theme(def, index, theme, &mut errors);
+        }
+    }
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors)
+    }
+}
+
 struct Occurrence<'a> {
     target: ModelEntityReference,
     kind: TypeKind,
@@ -252,6 +494,18 @@ pub fn validate_notation_input(
 ) -> Result<ValidatedNotation, Vec<NotationDiagnostic>> {
     validate(input, &input.locate(), override_keys)
 }
+// Occurrence diagnostics address the binding and retain the original grouped
+// pin and accessibility paths. Registry diagnostics point into the definition.
+fn occurrence_path<'a>(field: &[&'a str]) -> Vec<&'a str> {
+    match field {
+        ["reference", _] => vec!["notation"],
+        ["accessibility", _] => vec!["notation", "accessibility"],
+        _ => std::iter::once("notation")
+            .chain(field.iter().copied())
+            .collect(),
+    }
+}
+
 fn validate(
     input: &OccurrenceNotationInput,
     found: &Located,
@@ -324,45 +578,20 @@ fn validate(
         ),
         _ => false,
     };
-    if !matches
-        || def.target_type.pack != pin.pack
-        || o.kind != def.target_type.kind
-        || resolve_type_definition(input.composition, &def.target_type).is_err()
-    {
+    if !matches || o.kind != def.target_type.kind || !compatible_type(def, input.composition) {
         report(
             "notation.incompatible-type",
             &["target"],
             "Use notation owned by the defining pack for this exact semantic type and kind.",
         );
     }
-    if !exact_version(&pin.version) || !qualified(&pin.id) {
+    check_defaults(def, o.kind, &mut |field, message| {
         report(
             "notation.invalid-definition",
-            &["notation"],
-            "Pin a concrete notation version and namespaced ID.",
+            &occurrence_path(field),
+            message,
         );
-    }
-    for key in KEYS {
-        if key
-            .get(&def.defaults)
-            .is_some_and(|s| !key.allowed(o.kind) || blank(s))
-        {
-            report(
-                "notation.invalid-definition",
-                &["notation", "defaults", key.as_str()],
-                "Provide a nonblank presentation identifier allowed for this occurrence kind.",
-            );
-        }
-    }
-    for (key, values) in &def.allowed_overrides {
-        if !key.allowed(o.kind) || values.iter().any(|s| blank(s)) {
-            report(
-                "notation.invalid-definition",
-                &["notation", "allowedOverrides", key.as_str()],
-                "Declare only nonblank allowed values for presentation keys of this occurrence kind.",
-            );
-        }
-    }
+    });
     let mut appearance = def.defaults.clone();
     let names = if override_keys.is_empty() {
         KEYS.iter()
@@ -397,44 +626,15 @@ fn validate(
             *key.slot(&mut appearance) = Some(value.into());
         }
     }
-    for key in TOKENS {
-        if key.allowed(o.kind) && key.get(&def.defaults).is_none_or(blank) {
-            report(
-                "notation.invalid-definition",
-                &["notation", "defaults", key.as_str()],
-                "Declare a default theme token; overrides cannot repair an incomplete notation.",
-            );
-        }
-    }
+    check_requirements(def, o.kind, &mut |field, message| {
+        report(
+            "notation.invalid-definition",
+            &occurrence_path(field),
+            message,
+        );
+    });
     let access = &def.accessibility;
-    if !access.label_required
-        || !access.non_color_cue_required
-        || !(1.0..=21.0).contains(&access.minimum_text_contrast)
-        || !(1.0..=21.0).contains(&access.minimum_graphic_contrast)
-    {
-        report(
-            "notation.invalid-definition",
-            &["notation", "accessibility"],
-            "Require text labels, non-color cues and finite contrast ratios between 1 and 21.",
-        );
-    }
-    let cues: &[_] = if o.kind == TypeKind::Element {
-        &[Shape, Icon]
-    } else {
-        &[LineStyle, SourceMarker, TargetMarker]
-    };
-    let has_cue = |appearance: &PresentationOverrides| {
-        cues.iter()
-            .any(|key| key.get(appearance).is_some_and(|s| !blank(s)))
-    };
-    if !has_cue(&def.defaults) {
-        report(
-            "notation.invalid-definition",
-            &["notation", "defaults"],
-            "Declare a default non-color cue for this occurrence kind.",
-        );
-    }
-    if blank(o.label) || !has_cue(&appearance) {
+    if blank(o.label) || !has_cue(o.kind, &appearance) {
         report(
             "notation.missing-accessibility",
             &["accessibility"],
@@ -477,7 +677,7 @@ pub fn resolve_notation_input(
     }
     for key in TOKENS {
         if let Some(token) = key.get(&validated.appearance) {
-            if let Some(value) = theme.tokens.get(token).filter(|s| !blank(s)) {
+            if let Some(value) = theme_value(theme, token) {
                 token_values.insert(token.to_owned(), value.clone());
             } else {
                 errors.push(input.diagnostic(
