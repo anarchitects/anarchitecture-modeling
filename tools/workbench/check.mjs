@@ -63,7 +63,7 @@ try {
   execFileSync('tar', ['-xzf', pack, '--strip-components=1', '-C', metamodel]);
   for (const example of ['atomic-creation.mjs', 'guarded-deletion.mjs']) {
     copyFileSync(join('tools/workbench', example), join(examples, example));
-    execFileSync(process.execPath, [example], {
+    execFileSync(process.execPath, [example, '--workspace'], {
       cwd: examples,
       stdio: 'inherit',
     });
@@ -95,8 +95,15 @@ try {
     pathToFileURL(join(cwd, 'load.mjs'))
   );
   assert.equal(api, native);
-  const pins = fixture('logical').context.runtime;
+  const { context, session } = fixture('logical');
+  const pins = context.runtime;
   assert.deepEqual(api.runtime(), pins);
+  // A published 0.0.1 host must not silently switch to the workspace runtime.
+  const published = { ...context, runtime: { ...pins, metamodel: '0.1.1' } };
+  assert.deepEqual(api.execute(published, session, { kind: 'project' }), {
+    ok: false,
+    error: { code: 'runtime-mismatch' },
+  });
   const metadata = JSON.parse(
     execFileSync('cargo', [
       'metadata',
