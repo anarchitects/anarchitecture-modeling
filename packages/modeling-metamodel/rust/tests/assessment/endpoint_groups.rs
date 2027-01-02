@@ -277,3 +277,77 @@ fn target_group_requires_pairwise_type_identity_even_when_both_types_are_allowed
     f.rules.pop();
     assert_eq!(f.assess(&history).status, AssessmentStatus::Unsupported);
 }
+
+fn fixed_target() -> Fixture {
+    let mut f = selected_target();
+    let mut other = f.pack.types[2].clone();
+    other.id = "data:other-field".into();
+    let source = type_ref(TypeKind::Member, &other.id);
+    f.pack.types.push(other);
+    f.pack.constraints[0].roles[0]
+        .member_types
+        .push(source.clone());
+    let pairs = &mut f.pack.constraints[1];
+    pairs.rule.operator = identity(FIXED_TARGET_MEMBER_GROUP_OPERATOR.0);
+    pairs.roles[0].member_types = vec![source];
+    f.rules[1].rule = pairs.rule.clone();
+    for m in &mut f.snapshot.model.members[..2] {
+        m.type_id = "data:other-field".into();
+    }
+    f
+}
+
+#[test]
+fn fixed_pair_checks_every_position_and_retains_target_selection() {
+    let history = AssessmentHistory::default();
+    let mut f = fixed_target();
+    assert!(f.assess(&history).allows_strict_candidate());
+    f.snapshot.model.members[1].type_id = "data:field".into();
+    let report = f.assess(&history);
+    assert_eq!(report.status, AssessmentStatus::Invalid);
+    assert_eq!(
+        report.semantics.diagnostics[0].code,
+        "validation.member-type"
+    );
+    assert_eq!(
+        report.semantics.diagnostics[0].location.path.last(),
+        Some(&1.into())
+    );
+    let mut f = fixed_target();
+    f.snapshot.constraints[1].instance.roles[0]
+        .group
+        .members
+        .reverse();
+    let report = f.assess(&history);
+    assert_eq!(
+        report.semantics.diagnostics[0].code,
+        "validation.target-group"
+    );
+    let mut f = fixed_target();
+    f.snapshot.constraints[1].instance.roles[1]
+        .group
+        .members
+        .pop();
+    let report = f.assess(&history);
+    assert_eq!(
+        report.semantics.diagnostics[0].code,
+        "validation.endpoint-group-length"
+    );
+}
+
+#[test]
+fn fixed_pair_needs_one_declared_type_per_role_and_exact_registration() {
+    for index in 0..2 {
+        let mut f = fixed_target();
+        f.pack.constraints[1].roles[index].member_types =
+            f.pack.constraints[0].roles[0].member_types.clone();
+        let errors = compose_modeling_profile(&f.snapshot.profile, &[f.pack]).unwrap_err();
+        assert_eq!(errors[0].code, "invalid-definition");
+    }
+    let history = AssessmentHistory::default();
+    let mut f = fixed_target();
+    f.rules[1].rule.operator.version = "2".into();
+    assert_eq!(f.assess(&history).status, AssessmentStatus::Unsupported);
+    f.pack.constraints[1].rule = f.rules[1].rule.clone();
+    assert_eq!(f.assess(&history).status, AssessmentStatus::Unsupported);
+}

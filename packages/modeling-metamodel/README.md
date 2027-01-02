@@ -225,6 +225,25 @@ previous pack for Rust 0.1.0 and npm 0.2.0 readers. The former rejects the
 new operator during portable loading and the latter reports incomplete
 coverage.
 
+### Declaring one compatible pair of types
+
+The workspace adds `foundation:fixed-target-member-group` version `1`
+for a source and target whose declared types may differ. Give the
+constraint its own rule and exact pack pin. Use the same two parameters
+and target selection above. Each ordered role must declare **exactly one**
+member type. For example, a pack can allow nullable identifiers at every
+source position and required identifiers at every target position. A
+second type in either role is an invalid definition. A member of another
+type reports `validation.member-type` at its position.
+
+The pack author chooses the compatible pair. No property comparison,
+implicit conversion or inference from names occurs. Use the original
+operator for heterogeneous groups that require equal types at each
+position. Keep prior definitions for readers without the new operator.
+The published npm 0.2.3 reader reports partial coverage for a bound rule,
+even with the exact registration. Check the embedded runtime separately
+when using Workbench.
+
 ## Inspect proposed removals
 
 The single-edit form of `inspectDocumentDeletion(snapshot, edit)` reports typed

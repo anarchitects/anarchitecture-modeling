@@ -70,10 +70,11 @@ impl Validator<'_> {
             def.rule.operator.id.as_str(),
             def.rule.operator.version.as_str(),
         );
-        let endpoint = matches!(
+        let selected_target = matches!(
             operator,
-            ENDPOINT_MEMBER_GROUPS_OPERATOR | TARGET_MEMBER_GROUP_OPERATOR
+            TARGET_MEMBER_GROUP_OPERATOR | FIXED_TARGET_MEMBER_GROUP_OPERATOR
         );
+        let endpoint = selected_target || operator == ENDPOINT_MEMBER_GROUPS_OPERATOR;
         let mut names = HashSet::new();
         for (i, role) in inst.roles.iter().enumerate() {
             let at = at!(location, "roles", i);
@@ -164,7 +165,7 @@ impl Validator<'_> {
         if count != 1 || !supported {
             return;
         }
-        if operator != TARGET_MEMBER_GROUP_OPERATOR && inst.parameters.iter().next().is_some() {
+        if !selected_target && inst.parameters.iter().next().is_some() {
             self.report(
                 "validation.unsupported-parameters",
                 at!(location, "parameters"),
@@ -301,11 +302,10 @@ impl Validator<'_> {
             self.error(
                 "validation.rule-subject",
                 location.clone(),
-                if def.rule.operator.id == TARGET_MEMBER_GROUP_OPERATOR.0 {
-                    "The target-member-group operator requires a relationship subject."
-                } else {
-                    "The endpoint-member-groups operator requires a relationship subject."
-                },
+                &format!(
+                    "The {} operator requires a relationship subject.",
+                    def.rule.operator.id.trim_start_matches("foundation:")
+                ),
                 provenance,
             );
             return;
@@ -359,8 +359,8 @@ impl Validator<'_> {
                 "Use a member owned by the relationship endpoint for this role.",
             );
         }
-        if def.rule.operator.id == TARGET_MEMBER_GROUP_OPERATOR.0 {
-            self.target_group(&binding.instance, &rel.target, location, provenance);
+        if def.rule.operator.id != ENDPOINT_MEMBER_GROUPS_OPERATOR.0 {
+            self.target_group(&binding.instance, &rel.target, location, provenance, def);
         }
     }
 
@@ -370,6 +370,7 @@ impl Validator<'_> {
         target: &ElementReference,
         location: &ModelLocation,
         provenance: &ValidationProvenance,
+        def: &ConstraintDefinition,
     ) {
         let parameters = &instance.parameters;
         let (
@@ -432,6 +433,11 @@ impl Validator<'_> {
                 "Supply the entire selected target group in declared order.",
                 provenance,
             );
+        }
+        // Composition fixes one type per role and binding() checked every
+        // member against it. Only the original operator also requires equality.
+        if def.rule.operator.id == FIXED_TARGET_MEMBER_GROUP_OPERATOR.0 {
+            return;
         }
         for (i, (a, b)) in source.iter().zip(destination).enumerate() {
             let member_type = |r: &MemberReference| {

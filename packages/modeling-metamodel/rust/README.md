@@ -122,6 +122,15 @@ definition and role IDs. Register both rules. Use a new semantic pin and
 retain the previous definition for older readers. Rust 0.1.0 cannot load
 this operator.
 
+The workspace also supports `FIXED_TARGET_MEMBER_GROUP_OPERATOR`
+(`foundation:fixed-target-member-group` version `1`). Use the same parameters,
+target selection and registration procedure as above. Declare exactly
+one member type for each ordered endpoint role. The pair may differ.
+The validator checks every position against its role's type. The pack
+author decides compatibility. Multiple types per role fail composition.
+The original operator still requires pairwise identity. Keep older packs
+for 0.1.3 and earlier readers, which reject the new operator at load time.
+
 In 0.1.0, `MEMBER_REFERENCE_ROLE_OPERATOR` checks the referring
 member's identity in one named role on the referenced relationship.
 Set `ConstraintDefinition::member_reference` to `Some(MemberReferenceRole {
