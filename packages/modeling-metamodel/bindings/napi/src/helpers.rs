@@ -29,6 +29,10 @@ pub fn validate_model(v: Value) -> Result<Value> {
     Ok(crate::data_output(shared::validate_model(v)?))
 }
 #[napi]
+pub fn notation_registry(v: Value) -> Result<Value> {
+    Ok(crate::data_output(shared::notation_registry(v)?))
+}
+#[napi]
 pub fn occurrence_notation(v: Value, resolve: bool) -> Result<Value> {
     Ok(crate::data_output(shared::occurrence_notation(v, resolve)?))
 }
