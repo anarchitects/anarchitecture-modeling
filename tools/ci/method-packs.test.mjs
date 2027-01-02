@@ -451,6 +451,19 @@ test('the optional Workbench file is pinned to a declared example and its releas
   assert.equal(staged('package.json').exports['./workbench'], undefined);
   for (const [mutate, message] of [
     [(d) => (d.formatVersion = 3), /unsupported workbench.json format/],
+    [(d) => (d.multiplicityRules[0].version = 2), /multiplicity rule version/],
+    [
+      (d) => (d.multiplicityRules[0].relationship.pack.version = '1.0.0'),
+      /pinned multiplicity/,
+    ],
+    [
+      (d) => d.multiplicityRules.push(d.multiplicityRules[0]),
+      /distinct pinned/,
+    ],
+    [
+      (d) => (d.multiplicityRules[0].targetProperty = 'missing'),
+      /endpoint property/,
+    ],
     [(d) => (d.displayHints.version = 2), /Invalid displayHints.version/],
     [
       (d) => (d.displayHints.cardinalities[0].sourceProperty = 'missing'),

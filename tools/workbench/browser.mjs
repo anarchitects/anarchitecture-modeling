@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 
-// Serve only the installed WASM entry and the two synthetic client modules.
+// Serve only the installed WASM entry and synthetic public fixtures.
 // The first fetch deliberately fails. The next init must recover.
-export async function safari(root, exchange) {
+export async function safari(root, exchange, endpointInputs) {
   const prefix = '/' + randomUUID() + '/';
   const files = new Map(
     ['client.mjs', 'fixture.mjs'].map((file) => [
@@ -45,10 +45,16 @@ export async function safari(root, exchange) {
             const traces=[];
             for(const method of ['conceptual','logical'])
               traces.push(...await exercise(api,method,(method,message)=>post('submit',{method,message})));
-            await post('done',{traces,agent:navigator.userAgent,runtime:api.runtime()});
+            const inputs=await (await fetch('endpoints')).json();
+            const endpoints=inputs.map(({context,session,request})=>api.execute(context,session,request));
+            await post('done',{traces,endpoints,agent:navigator.userAgent,runtime:api.runtime()});
             document.body.textContent='Workbench scenarios complete. See terminal for parity results.';
           } catch(e){await post('done',{error:e.message+' '+e.stack});document.body.textContent=e.message}
         </script>`);
+      }
+      if (req.method === 'GET' && path === 'endpoints') {
+        res.setHeader('Content-Type', 'application/json');
+        return res.end(JSON.stringify(endpointInputs));
       }
       if (req.method === 'GET' && files.has(path)) {
         const wasm = path.endsWith('.wasm');

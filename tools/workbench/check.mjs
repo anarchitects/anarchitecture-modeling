@@ -14,6 +14,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { safari } from './browser.mjs';
 import { connected, race, scenarios } from './scenarios.mjs';
+import { multiplicities } from './multiplicities.mjs';
 import { fixture } from './fixture.mjs';
 import { hostTarget } from '../../bindings/node/loader.mjs';
 import { digest } from '../boundaries/policy.mjs';
@@ -147,7 +148,8 @@ try {
   };
   race(execute);
   const reference = await scenarios(api, execute);
-  const all = [...reference, ...hostTrace];
+  const endpoints = multiplicities(api.execute, cwd);
+  const all = [...reference, ...hostTrace, ...endpoints];
   const lines = execFileSync(
     'python3',
     ['tools/workbench/native.py', 'compare'],
@@ -190,10 +192,24 @@ try {
     globalThis.fetch = fetch;
   }
   checkRuntime(web);
+  assert.deepEqual(multiplicities(web.execute, cwd), endpoints);
+  console.log(
+    endpoints.length,
+    'endpoint multiplicity traces matched across Rust, Node and WASM',
+  );
   assert.deepEqual(await scenarios(web, api.execute), reference);
   console.log(reference.length, 'installed WASM results matched in Node');
   if (process.argv.includes('--safari')) {
-    const report = await safari(root, connected(api.execute));
+    const report = await safari(
+      root,
+      connected(api.execute),
+      endpoints.map(([input]) => input),
+    );
+    assert.deepEqual(
+      report.endpoints,
+      endpoints.map(([, result]) => result),
+    );
+    console.log(endpoints.length, 'endpoint projections matched in Safari');
     assert.deepEqual(report.runtime, pins);
     assert.deepEqual(report.traces, reference);
     console.log(
