@@ -2,6 +2,6 @@
   "impact": "feature",
   "license": "Apache-2.0",
   "origin": "Original Modeling Foundation logical ER definitions and guide with synthetic Customer and Order data. No external standard text or third-party examples.",
-  "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/357",
-  "notes": "Adds a catalogue summary with limitations and an optional Workbench overview of the Sales example (#358). The foundation-er@1.0.0 definition and semantic example are unchanged."
+  "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/389",
+  "notes": "Adds optional source and target cardinality labels to the diagram companion. The foundation-er@1.0.0 definition and saved examples are unchanged."
 }
