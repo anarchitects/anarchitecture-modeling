@@ -17,6 +17,14 @@ export async function project(
     kind: 'project',
   });
   if (!result.ok) throw Error(result.error.code);
+  for (const { source, target } of result.value.multiplicities) {
+    for (const end of [source, target]) {
+      if (end.max.provenance !== 'unspecified') {
+        const maximum: 1 | 'unbounded' = end.max.value;
+        void maximum;
+      }
+    }
+  }
   return result.value;
 }
 const version: 1 = runtime().contract;

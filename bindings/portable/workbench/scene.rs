@@ -58,7 +58,73 @@ fn indicator(d: &Indicator<'_>) -> Value {
         "severity":match d.severity{Severity::Error=>"error",Severity::Warning=>"warning"}})
 }
 
-pub(super) fn render(p: &Projection<'_>) -> Value {
+fn rule(input: &Value) -> Read<MultiplicityRule> {
+    let count = input
+        .as_object()
+        .ok_or_else(|| invalid("expected multiplicity rule"))?
+        .len();
+    if input["version"] != 1 {
+        return Err(invalid("unsupported multiplicity rule version"));
+    }
+    let relationship = read(&input["relationship"])?;
+    let evidence = match input["kind"].as_str() {
+        Some("declared") if count == 5 => MultiplicityEvidence::Declared {
+            source_property: read(&input["sourceProperty"])?,
+            target_property: read(&input["targetProperty"])?,
+        },
+        Some("reference") if count == 7 => MultiplicityEvidence::Reference {
+            pairs: read(&input["pairs"])?,
+            nullable_property: read(&input["nullableProperty"])?,
+            keys: read(&input["keys"])?,
+            unique_roles: read(&input["uniqueRoles"])?,
+        },
+        _ => return Err(invalid("invalid multiplicity rule")),
+    };
+    Ok(MultiplicityRule {
+        relationship,
+        evidence,
+    })
+}
+
+fn bound<T>(value: Bound<T>, encode: impl FnOnce(T) -> Value) -> Value {
+    match value {
+        Bound::Declared(v) => json!({"provenance":"declared", "value":encode(v)}),
+        Bound::Derived(v) => json!({"provenance":"derived", "value":encode(v)}),
+        Bound::Unspecified => json!({"provenance":"unspecified"}),
+    }
+}
+
+fn endpoint(bounds: EndpointBounds) -> Value {
+    let max = bound(bounds.max, |v| match v {
+        Maximum::One => json!(1),
+        Maximum::Unbounded => json!("unbounded"),
+    });
+    json!({"min":bound(bounds.min,Value::from),"max":max})
+}
+
+pub(super) fn render(p: &Projection<'_>, context: &Value) -> Read<Value> {
+    let rules = match context.get("multiplicityRules") {
+        None => vec![],
+        Some(v) => v
+            .as_array()
+            .ok_or_else(|| invalid("expected multiplicity rules"))?
+            .iter()
+            .map(rule)
+            .collect::<Read<Vec<_>>>()?,
+    };
+    let multiplicities: Vec<_> = p
+        .multiplicities(&rules)
+        .map_err(invalid)?
+        .into_iter()
+        .map(|m| {
+            json!({
+                "relationship": m.relationship.write(),
+                "source": endpoint(m.source),
+                "target": endpoint(m.target),
+            })
+        })
+        .collect();
+
     let palette: Vec<_> = p
         .palette
         .iter()
@@ -114,12 +180,13 @@ pub(super) fn render(p: &Projection<'_>) -> Value {
         "appearance": a.notation.appearance.write(), "accessibility": a.notation.accessibility.write(),
         "allowedOverrides": a.allowed_overrides.write(),
     })).collect();
-    json!({
+    Ok(json!({
+        "multiplicities": multiplicities,
         "contractVersion": p.contract_version, "profile": p.profile.write(),
         "modelId": p.model.write(), "revision": p.revision.write(),
         "capabilities": capabilities(p.capabilities), "palette": palette,
         "entities": entities, "appearances": appearances,
         "views": p.views.iter().map(Wire::write).collect::<Vec<_>>(),
         "indicators": p.indicators.iter().map(indicator).collect::<Vec<_>>(),
-    })
+    }))
 }

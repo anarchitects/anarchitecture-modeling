@@ -104,7 +104,10 @@ fn execute(input: &Value) -> Read<Value> {
     Ok(match r["kind"].as_str() {
         Some("project") => {
             let descriptor = r.get("presentation").map(scene::presentation).transpose()?;
-            scene::render(&author.project(descriptor.as_ref()).map_err(scene::error)?)
+            scene::render(
+                &author.project(descriptor.as_ref()).map_err(scene::error)?,
+                trusted,
+            )?
         }
         Some("rename") => author
             .rename(&read(&r["target"])?, read(&r["value"])?)
