@@ -1,3 +1,13 @@
+## 0.1.4
+
+### 🚀 Features
+
+- **modeling-metamodel-rust:** validate fixed type pairs against ordered target groups
+
+### ❤️ Thank You
+
+- Johan Vrolix
+
 ## 0.1.3
 
 ### 🚀 Features
