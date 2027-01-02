@@ -610,6 +610,67 @@ test('release selection preserves shared payloads, breaking intent and required 
   );
 });
 
+test('a Workbench runtime break stays with its host while an independent pack ships its feature', () => {
+  const workbench = 'modeling-workbench';
+  const pack = 'method-pack-dimensional';
+  const versions = {
+    [names[0]]: '0.1.1',
+    [names[1]]: '0.2.2',
+    [pack]: '0.0.2',
+    [workbench]: '0.0.1',
+  };
+  const host = {
+    project: workbench,
+    shared: 'bindings/portable/workbench/mod.rs',
+    message: 'fix(modeling-workbench)!: require the updated embedded pin',
+  };
+  const feature = {
+    project: pack,
+    message: 'feat(method-pack-dimensional): add a view',
+  };
+  const fixture = {
+    versions,
+    fixtureProjects: Object.keys(versions),
+    commits: [feature, host],
+    projects: [pack],
+  };
+  assert.equal(dryRun(fixture)[pack].newVersion, '0.1.0');
+  const preview = (input) =>
+    dryRun({ ...fixture, ...input, changelogs: true }).projectsVersionData;
+  const data = preview({});
+  assert.equal(data[pack].newVersion, '0.0.3');
+  assert.deepEqual(dryRun({ ...fixture, apply: true }), data);
+  assert.equal(preview({ commits: [host] })[pack].newVersion, null);
+  assert.equal(
+    preview({ projects: [workbench] })[workbench].newVersion,
+    '0.1.0',
+  );
+  const pair = preview({
+    projects: names,
+    dependency: true,
+    commits: [
+      host,
+      {
+        project: names[1],
+        shared: 'bindings/wasm/browser-suite.mjs',
+        message: 'feat(modeling-metamodel): validate registries',
+      },
+    ],
+  });
+  assert.equal(pair[names[0]].newVersion, null);
+  assert.equal(pair[names[1]].newVersion, '0.2.3');
+  for (const other of [
+    { ...host, shared: 'bindings/loader.mjs' },
+    { ...feature, message: 'feat(method-pack-dimensional)!: replace a pin' },
+    { ...host, message: 'fix!: change shared inputs' },
+    { ...host, merge: 'edited' },
+  ])
+    assert.equal(
+      preview({ commits: [feature, host, other] })[pack].newVersion,
+      '0.1.0',
+    );
+});
+
 const packProjects = nxJson.release.projects.filter((name) =>
   name.startsWith('method-pack-'),
 );

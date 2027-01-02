@@ -10,7 +10,7 @@ modeling standard, editor UI or database adapter.
 
 ## Check notation before opening a model
 
-In builds after 0.2.2, pass a successful profile composition to
+Since 0.2.3, pass a successful profile composition to
 `validateNotationRegistry({ composition, registry, theme })`. Both the registry
 and theme are optional. Inspect `result.diagnostics` when `result.ok` is false
 to locate invalid definitions, including unused connectors. See the
@@ -23,7 +23,7 @@ Use **Node.js 24** and ES modules for the quick start. TypeScript declarations
 are included. The package ships prebuilt Rust bindings. You need neither a
 Rust toolchain nor a JavaScript compiler to run the example.
 
-The example imports both packages. Metamodel 0.2.2 requires exactly
+The example imports both packages. Metamodel 0.2.3 requires exactly
 `@anarchitects/modeling-core` 0.1.1. The packages are versioned independently.
 Keep your application lockfile.
 On Linux ARM64 with glibc or Intel macOS, check that the current npm

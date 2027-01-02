@@ -4,6 +4,14 @@ Version numbers below identify releases and compatibility changes. For normal
 installation, follow the [consumer guide](README.md#installation-and-compatibility)
 and keep your dependency lockfile.
 
+## Metamodel 0.2.3
+
+Node-API and browser WASM expose `validateNotationRegistry` from Rust
+Metamodel 0.1.3. Check all definitions in a composed profile before opening
+a model, including optional theme coverage. Diagnostics identify the exact
+notation and field. Core stays pinned at npm 0.1.1 and Rust 0.0.2.
+See the [upgrade and rollback steps](migration.md#upgrading-to-metamodel-023).
+
 ## Metamodel 0.2.2
 
 Node-API and WASM use Rust metamodel 0.1.2 and retain the exact npm core

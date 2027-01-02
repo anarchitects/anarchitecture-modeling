@@ -1,3 +1,14 @@
+## 0.0.3 (2027-01-02)
+
+### 🚀 Features
+
+- **method-pack-dimensional:** model Type 1 and Type 2 dimension changes ([#376](https://github.com/anarchitects/anarchitecture-modeling/pull/376))
+- **method-pack-dimensional:** model explicit grain and shared retail dimensions ([#375](https://github.com/anarchitects/anarchitecture-modeling/pull/375))
+
+### ❤️ Thank You
+
+- Johan Vrolix @vrxj81
+
 ## 0.0.2 (2027-01-01)
 
 ### 🚀 Features
