@@ -516,3 +516,6 @@ pub fn indicators<'a>(
     }));
     result
 }
+
+mod multiplicity;
+pub use multiplicity::*;
