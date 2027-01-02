@@ -12,9 +12,9 @@ export function checkProjection(
   checkView,
   runtime = {
     contract: 1,
-    workbench: '0.0.1',
+    workbench: '0.0.2',
     core: '0.0.2',
-    metamodel: '0.1.1',
+    metamodel: '0.1.4',
   },
 ) {
   const { workbench, examples } = original;
@@ -40,6 +40,7 @@ function checkExample(
     profile: snapshot.profile,
     capabilities: { semantic: true, views: true },
     packs: [pack],
+    multiplicityRules: workbench.multiplicityRules ?? [],
     validationRules: policy.rules.map((rule) => ({ pack: policy.pack, rule })),
     defaultRules: [],
   };
@@ -83,6 +84,16 @@ function checkExample(
   }
   const scene = result.value;
   assert.deepEqual(scene.indicators, []);
+  if (workbench.multiplicityRules) {
+    // Presentation choices cannot change semantic endpoint bounds.
+    assert.deepEqual(scene.multiplicities, plain.value.multiplicities);
+    assert.deepEqual(
+      scene.multiplicities.map((m) => m.relationship),
+      scene.entities
+        .filter((e) => e.target.kind === 'relationship')
+        .map((e) => e.target),
+    );
+  }
   const { types } = workbench.presentation;
   for (const { target, label, meaning, labelProperty } of types) {
     const entry = scene.palette.find((p) =>
