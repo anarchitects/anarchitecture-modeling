@@ -408,14 +408,14 @@ export function checkView({ authored, legacy, snapshot, fallback }) {
   assert.doesNotMatch(legacy, /sales\.orders|PK1/);
   assert.match(authored, /^sales\.orders$/m);
   assert.doesNotMatch(authored, /sales\.line_amounts|^Sales$/m);
-  assert.match(authored, /^  External number AK1$/m);
-  assert.match(authored, /^  Region PK1 BK1 FK1$/m);
+  assert.match(authored, /^ {2}External number AK1$/m);
+  assert.match(authored, /^ {2}Region PK1 BK1 FK1$/m);
 
   // Column storage order is independent of the order in each key role.
   snapshot.model.members.reverse();
   const reversed = fallback(snapshot);
-  assert.match(reversed, /^  Order ID PK2 FK2$/m);
-  assert.match(reversed, /^  Region PK1 FK1$/m);
+  assert.match(reversed, /^ {2}Order ID PK2 FK2$/m);
+  assert.match(reversed, /^ {2}Region PK1 FK1$/m);
   snapshot.model.members.reverse();
 
   // The same logical and physical table names on opposite sides of the
@@ -434,7 +434,7 @@ export function checkView({ authored, legacy, snapshot, fallback }) {
   assert.match(text, /^sales\.line_amounts$/m);
   assert.match(
     text,
-    /^\[Archive\]\narchive\.orders\n  Region PK1 FK1\n  Order ID PK2 FK2$/m,
+    /^\[Archive\]\narchive\.orders\n {2}Region PK1 FK1\n {2}Order ID PK2 FK2$/m,
   );
   assert.match(text, /^archive\.orders — line_order → sales\.orders$/m);
   assert.doesNotMatch(text, /^Sales$|^Archive$/m);
