@@ -290,5 +290,22 @@
         "version": "1"
       }
     }
+  ],
+  "multiplicityRules": [
+    {
+      "version": 1,
+      "relationship": {
+        "pack": {
+          "id": "foundation-er",
+          "version": "1.1.0",
+          "contractVersion": "1"
+        },
+        "kind": "relationship",
+        "id": "er:association"
+      },
+      "kind": "declared",
+      "sourceProperty": "er:sourceCardinality",
+      "targetProperty": "er:targetCardinality"
+    }
   ]
 }
