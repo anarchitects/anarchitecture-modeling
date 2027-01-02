@@ -61,6 +61,25 @@ must reach the same order in the business scenario. Multiplicities alone
 cannot guarantee that identity. This pack has no path equality declaration
 or expression evaluator. Report this rule as unsupported.
 
+### Install Sales profile 2
+
+Download the [0.1.1 release](https://github.com/anarchitects/anarchitecture-modeling/releases/tag/method-pack-er%400.1.1).
+Compare the checksum file with the release record. From the directory
+containing the release assets, run
+
+```sh
+shasum -a 256 -c SHA256SUMS &&
+  unzip -q method-pack-er-0.1.1.zip -d er
+```
+
+For the same data in a Node 24 project, install the exact wrapper and
+runtime. Add Workbench for projection and guarded edits.
+
+```sh
+npm install --ignore-scripts --save-exact @anarchitects/method-pack-er@0.1.1 @anarchitects/modeling-metamodel@0.2.4
+npm install --ignore-scripts --save-exact @anarchitects/modeling-workbench@0.1.0
+```
+
 ### Validate the shipment example
 
 Use the verified definition and snapshot together. From the extracted
@@ -225,7 +244,7 @@ Without the file, the example remains usable without a diagram. See the
 
 ### Instance bounds
 
-With a Workbench supporting `multiplicities`, supply the verified
+With Workbench npm 0.1.0 or Rust 0.0.2, supply the verified
 companion's `multiplicityRules` through the trusted context. On `r1`,
 the source is one Customer per Order. The target is zero or more Orders
 per Customer. Both ends are declared. Changing the diagram label leaves

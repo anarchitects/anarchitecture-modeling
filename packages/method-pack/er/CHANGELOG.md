@@ -1,3 +1,15 @@
+## 0.1.1 (2027-01-02)
+
+### 🚀 Features
+
+- **method-pack-er:** select declared multiplicities for both association ends ([a729721](https://github.com/anarchitects/anarchitecture-modeling/commit/a729721))
+- **method-pack-er:** model calendar dates, decimal amounts and positive quantities ([#399](https://github.com/anarchitects/anarchitecture-modeling/pull/399))
+- **method-pack-er:** describe cardinality labels at both association ends ([4ee701e](https://github.com/anarchitects/anarchitecture-modeling/commit/4ee701e))
+
+### ❤️ Thank You
+
+- Johan Vrolix @vrxj81
+
 ## 0.1.0 (2027-01-01)
 
 ### 🚀 Features
