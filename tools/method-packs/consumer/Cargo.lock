@@ -10,9 +10,9 @@ checksum = "4bc3ef593ac53a637d8ccb436ae7053cbb7dca925499a710b944cabd8305fcea"
 
 [[package]]
 name = "anarchitects-modeling-metamodel"
-version = "0.1.1"
+version = "0.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "09da2c3525099670dc4b6897af57e53e367e48107d734e941d3d9d79ae6f9186"
+checksum = "2250dfa4d49dc0231cfa6b4e27b117ec28565156efb028343b7f7788a640556e"
 dependencies = [
  "anarchitects-modeling-core",
 ]
