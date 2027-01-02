@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { basename } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { renderOverview } from './render-overview.mjs';
 
 // Exercise the published Workbench against the same verified bytes as the
 // semantic checks. The host chooses the runtime, rule policy and theme.
@@ -38,14 +39,14 @@ function checkExample(
   const [theme, ...alternatives] = policy.themes ?? [
     { id: 'sample', tokens: { paper: 'white', ink: 'black' } },
   ];
-  function project(descriptor, hostTheme = theme) {
+  function project(descriptor, hostTheme = theme, document = snapshot) {
     const input = descriptor?.views
       ? {
-          ...snapshot,
+          ...document,
           views: descriptor.views,
           notationBindings: descriptor.notationBindings,
         }
-      : snapshot;
+      : document;
     return execute(
       { ...context, theme: hostTheme, notations: descriptor?.notations ?? [] },
       {
@@ -130,6 +131,27 @@ function checkExample(
       isDeepStrictEqual(n.reference, binding.notation),
     );
     assert.deepEqual(appearance.appearance, definition.defaults);
+  }
+  if (workbench.displayHints) {
+    const before = structuredClone(scene);
+    const legacy = { ...workbench };
+    delete legacy.displayHints;
+    assert.deepEqual(project(legacy), result);
+    checkView({
+      authored: renderOverview(scene, pack, workbench),
+      legacy: renderOverview(scene, pack, legacy),
+      snapshot: structuredClone(snapshot),
+      fallback(document) {
+        const projected = project(
+          { presentation: workbench.presentation },
+          theme,
+          document,
+        );
+        assert.ok(projected.ok, JSON.stringify(projected.error));
+        return renderOverview(projected.value, pack, workbench);
+      },
+    });
+    assert.deepEqual(scene, before);
   }
   const unsupported = structuredClone(workbench);
   unsupported.notationBindings[0].notation.version += '-other';

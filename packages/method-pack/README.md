@@ -295,6 +295,63 @@ Report the refusal. A host may separately project the untouched example
 without the file. Never discard bindings from an existing document to
 force a successful projection.
 
+### Portable display hints
+
+A format 1 overview can include a sibling of `presentation` named
+`displayHints`. Version `1` has three arrays. Empty arrays are valid.
+See the [Relational](relational/workbench.json) and [ER](er/workbench.json)
+files for the complete data.
+
+- `namespaces` identifies an element `type` and its string `nameProperty`.
+  Each entry in `members` selects an element type, its own `nameProperty`
+  and a required `referenceProperty` targeting exactly that namespace type.
+  Group by the resolved reference. Use the two names for display only.
+  A type belongs to at most one namespace rule. Nesting is unsupported.
+- `memberBadges` selects an element or relationship `type`, its
+  `constraint` and an ordered `role`. For each bound member, show the
+  suggested plain-text `badge` with its position in that group. A column
+  can participate in several roles. Preserve the order of each role
+  independently of column order.
+- `cardinalities` selects a relationship `type` and distinct string
+  properties `sourceProperty` and `targetProperty`. Label each end from
+  that end's value. Keep the existing connector label.
+
+Check the artifact and profile as above. All selectors are local to the
+single exact method pack in the profile. The [validator](../../tools/method-packs/display-hints.mjs)
+checks every selector against that definition, including types absent from
+the current view. It runs during ZIP creation, npm staging and before the
+example renders. An invalid selector or unsupported version must produce
+a diagnostic before using any hints. With an older overview lacking
+`displayHints`, keep the ordinary projected labels and occurrences.
+Do not guess a namespace, badge or cardinality from an ID or prose.
+
+The [plain-text example](../../tools/method-packs/render-overview.mjs)
+uses the same function for both methods. In a repository checkout, extend
+the projection example above with the verified pack and overview.
+
+```js
+import { renderOverview } from './tools/method-packs/render-overview.mjs';
+
+const result = projectExample(context, snapshot, overview);
+if (!result.ok) throw new Error(JSON.stringify(result.error));
+console.log(renderOverview(result.value, pack, overview));
+```
+
+For a document without a saved diagram, project its own snapshot with
+`{ kind: 'project', presentation: overview.presentation }` and use the same
+renderer. It groups tables and views under their schemas. With a saved
+diagram, select its actual occurrences and retain their identities and
+notation bindings. Never inject the example layout into an existing model.
+Hints grant no edit permissions and create no relationships. The host
+chooses layout, localization, formatting, colors, widgets and interaction.
+
+Run `yarn nx run-many -t binding-check -p method-pack-relational method-pack-er`
+to exercise both installed binding paths. The [Relational test](relational/tests/cases.mjs)
+creates two tables named Order in distinct schemas with a two-column
+foreign key. The text host shows `archive.orders — line_order → sales.orders`
+and marks the source columns `PK1 FK1` and `PK2 FK2`. The [ER test](er/tests/cases.mjs)
+shows `Customer 1..1 — orders → 0..* Order`.
+
 ### Author another diagram overview
 
 Add one optional `workbench.json` beside `pack.json`. Follow an existing example
@@ -338,6 +395,8 @@ projections across themes. Keep executable code out of the data archive.
    return a new semantic version. The harness updates the fixture pins.
    Exercise acceptance, invalid models, unsupported rules, comparison and
    round-trip, including a change supported by unchanged runtime binaries.
+   For a diagram with display hints, export `checkView` as in the
+   [Relational checks](relational/tests/cases.mjs).
    For companion format 2, also export `checkView` as in the
    [ODPS checks](odps/tests/cases.mjs). Assert the projected sections and
    references and return the example's guarded edit requests. The installed

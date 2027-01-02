@@ -229,6 +229,8 @@ def check_workbench(data, examples, read_example, pack):
         if version == 1
         else {"examples", "defaultView"}
     )
+    if version == 1 and "displayHints" in data:
+        keys.add("displayHints")
     if set(data) != {"formatVersion", "presentation", *keys}:
         raise ValueError("unexpected workbench.json fields")
     selected = [data["example"]] if version == 1 else data["examples"]
@@ -258,6 +260,12 @@ def check_workbench(data, examples, read_example, pack):
     if version == 2:
         check_default_view(data["defaultView"], presentation, pack)
         return
+    if "displayHints" in data:
+        subprocess.run(
+            ["node", str(Path(__file__).with_name("display-hints.mjs"))],
+            input=encode({"overview": data, "pack": pack, "profile": snapshot["profile"]}),
+            check=True,
+        )
     for items in (
         presentation.get("types"),
         data["notations"],
