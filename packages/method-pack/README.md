@@ -136,8 +136,14 @@ The [ER](er/workbench.json), [Relational](relational/workbench.json) and
 [Dimensional](dimensional/workbench.json) examples use the same
 [Workbench contract](../modeling-workbench/src/index.d.ts).
 ER 0.1.0 and Relational 0.0.2 include the overviews. The original 0.0.1
-archives predate them. The semantic pins remain
+archives predate them. Those releases select
 `foundation-er@1.0.0` and `foundation-relational@1.0.0`, M3 contract `1`.
+
+The [workspace Relational example](relational/README.md#sales-profile-2)
+selects `foundation-relational@1.1.0` for pickup orders. It requires Rust
+Metamodel 0.1.4 or npm Metamodel 0.2.4. For projection use a Workbench
+build that embeds the new operator. Published Workbench 0.0.1 can still
+project Sales profile 1.
 
 The [Dimensional example](dimensional/README.md#project-the-retail-views)
 selects `foundation-dimensional@1.2.0`. Use the companion's named retail
@@ -246,8 +252,8 @@ layout, navigation, external access and accessibility.
 
 ### Project the sales examples
 
-Use Node 24 with `@anarchitects/modeling-workbench@0.0.1`, npm metamodel
-0.2.1 and core 0.1.1. The host supplies its trusted Workbench context
+For ER 0.1.0 and Relational 0.0.2 (Sales profile 1), use Node 24 with
+`@anarchitects/modeling-workbench@0.0.1`, npm Metamodel 0.2.1 and Core 0.1.1. The host supplies its trusted Workbench context
 including the model ID, profile, definitions, approved rules, capabilities,
 runtime and theme. The examples use host tokens `paper` and `ink`.
 The [executable check](../../tools/method-packs/workbench.mjs) builds this
@@ -283,7 +289,7 @@ function projectExample(context, snapshot, overview) {
 
 Check `ok` before using the projected `value`. Each type has a label and
 meaning. ER displays two entity cards and one association labeled `orders`.
-Relational displays three table cards and two connectors labeled
+Relational 0.0.2 displays three table cards and two connectors labeled
 `order_customer` and `line_order`. The unmodified snapshots project type IDs,
 no meanings and no appearances.
 
@@ -469,8 +475,8 @@ dimension. Obtain those expectations independently of the archive.
 The byte loader first shipped in [anarchitects-modeling-metamodel](../modeling-metamodel/rust/README.md#load-a-portable-method-pack)
 0.0.3. The dimensional pack requires the member reference operator from
 Rust metamodel 0.1.0 with core 0.0.2 or npm metamodel 0.2.0 with core 0.1.1.
-For the relational pack use Rust metamodel 0.1.1 or npm metamodel 0.2.1
-with the same respective core versions.
+For Relational Sales profile 1 use Rust Metamodel 0.1.1 or npm Metamodel
+0.2.1. For profile 2 use Rust 0.1.4 or npm 0.2.4 with the same Core pins.
 Prepare a `MethodPackSource` per unique
 selected pin and call `load_method_packs(&profile, &sources)`. Supply each
 dependency explicitly. Inspect diagnostics on failure. On success use
