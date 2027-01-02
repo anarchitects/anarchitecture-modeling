@@ -305,6 +305,9 @@ export function externalReferenceProperty(id, required) {
   return { ...backend.externalReferenceProperty(id, required), id };
 }
 export const { generatedMemberIdentity } = backend;
+export function validateNotationRegistry(input) {
+  return invokeData(backend.notationRegistry, [input]);
+}
 export function validateOccurrenceNotation(input) {
   return renderNotation(input, false);
 }

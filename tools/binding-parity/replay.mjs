@@ -303,6 +303,16 @@ export async function replay(
     const keys = Object.keys(api)
       .filter((k) => k !== 'init')
       .sort();
+    // The frozen TypeScript oracle predates registry validation. Probe this
+    // addition separately and still compare every original export exactly.
+    if (api === meta && keys.includes('validateNotationRegistry')) {
+      const result = meta.validateNotationRegistry({
+        composition: notation.composition,
+      });
+      if (result.ok !== true)
+        throw new Error('Expected an optional notation registry');
+      keys.splice(keys.indexOf('validateNotationRegistry'), 1);
+    }
     await record('exports', pkg, pkg, 'exports', [], () => keys);
     for (const key of keys) {
       if (typeof api[key] !== 'function') {

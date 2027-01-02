@@ -67,9 +67,19 @@ export async function run() {
     [core, refCore],
     [meta, refMeta],
   ]) {
+    const names = new Set(Object.keys(reference));
+    if (actual === meta && fixtures.notation.cases) {
+      names.add('validateNotationRegistry');
+      check(
+        outcome(meta.validateNotationRegistry, []).error?.message.includes(
+          'await init()',
+        ),
+        'validateNotationRegistry before init',
+      );
+    }
     equal(
       Object.keys(actual).filter((k) => k !== 'init'),
-      Object.keys(reference),
+      [...names].sort(),
       'export names',
     );
     for (const [k, v] of Object.entries(reference)) {
@@ -103,7 +113,23 @@ export async function run() {
   );
   await core.init();
 
-  const { calls, data, captures } = fixtures;
+  const { calls, data, captures, notation } = fixtures;
+  if (notation.cases) {
+    const composed = meta.composeModelingProfile(notation.profile, [
+      notation.pack,
+    ]);
+    check(composed.ok, 'compose ER in WASM');
+    for (const [i, { options, expected }] of notation.cases.entries()) {
+      equal(
+        meta.validateNotationRegistry({
+          composition: composed.value,
+          ...options,
+        }),
+        expected,
+        'ER registry case ' + i,
+      );
+    }
+  }
   for (const test of calls) compare(structuredClone(test));
   let captured = 0;
   for (let i = 0; i < captures; i++) {
@@ -239,7 +265,11 @@ export async function run() {
     equal(again(), before, 'subsequent encode');
     equal(bytes, before, 'retained bytes after growth and failure');
   }
-  const report = { fixtureCases: calls.length, captured };
+  const report = {
+    fixtureCases: calls.length,
+    notationCases: notation.cases?.length ?? 0,
+    captured,
+  };
   if (fixtures.oracle) {
     const { replay } = await import('/parity.mjs');
     const browserRoot = await replay(

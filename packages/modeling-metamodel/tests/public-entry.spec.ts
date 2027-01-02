@@ -135,6 +135,7 @@ describe('built metamodel public contract', () => {
         'resolveTypeDefinition',
         'reviewDeletion',
         'validateModel',
+        'validateNotationRegistry',
         'validateOccurrenceNotation',
       ].sort(),
     );
