@@ -6,7 +6,7 @@ works with different caller-supplied Method Packs.
 
 ## Install
 
-The workspace build uses Metamodel 0.1.2. For the published Workbench 0.0.1
+The workspace build uses Metamodel 0.1.3. For the published Workbench 0.0.1
 crate, use [its original dependency pins](https://docs.rs/crate/anarchitects-modeling-workbench/0.0.1)
 with Metamodel 0.1.1. The following Rust 2024 example uses the locally
 packaged Workbench crate and was tested with Rust 1.100.1.
@@ -15,7 +15,7 @@ packaged Workbench crate and was tested with Rust 1.100.1.
 [dependencies]
 modeling-workbench = { package = "anarchitects-modeling-workbench", version = "=0.0.1" }
 modeling-core = { package = "anarchitects-modeling-core", version = "=0.0.2" }
-modeling-metamodel = { package = "anarchitects-modeling-metamodel", version = "=0.1.2" }
+modeling-metamodel = { package = "anarchitects-modeling-metamodel", version = "=0.1.3" }
 ```
 
 Start with no editing capabilities. Save this as `src/main.rs` and run
@@ -35,7 +35,7 @@ fn main() {
 | Layer                                                                    | Responsibility                                                                                                                                                                                                    |
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Core](https://docs.rs/crate/anarchitects-modeling-core/0.0.2)           | Typed model, member, relationship and view identities, values, geometry and structural integrity                                                                                                                  |
-| [Metamodel](https://docs.rs/crate/anarchitects-modeling-metamodel/0.1.2) | Exact pack composition, validation, notation resolution, deletion evidence, guarded semantic and view edits, session history, undo, redo and receipt replay                                                       |
+| [Metamodel](https://docs.rs/crate/anarchitects-modeling-metamodel/0.1.3) | Exact pack composition, validation, notation resolution, deletion evidence, guarded semantic and view edits, session history, undo, redo and receipt replay                                                       |
 | Workbench                                                                | Bind an interaction to a checked snapshot, derive guards from a selection, inspect semantic and view capabilities together, coordinate preview and reconciliation, project palette, inspector and occurrence data |
 | Host                                                                     | Choose trusted runtime, definitions and policy, render the interaction, authorize writes, check the current revision, persist atomically and return canonical state                                               |
 
