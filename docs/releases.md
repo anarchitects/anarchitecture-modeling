@@ -153,12 +153,22 @@ use the [npm preview](../tools/release/preview.mjs) and
    which versions to prepare. The first dry run can print additional proposed
    updates. Application checks its result against the selected preview.
 
+Workbench is a downstream consumer. An exact Workbench scope needs a
+Workbench package change and may touch only that package, its portable
+transport and its own tools to qualify for exclusion from upstream releases.
+When that is the only breaking change in an independent 0.x npm
+preview, ask Nx to recalculate with commit scopes enabled. This keeps a
+compatible pack feature at patch level. An ambiguous history, edited merge
+or shared break keeps the broad proposal. Preview each pack separately.
+
 Breaking changes normally retain every proposed bump. Core can stay at its
 published version for a change scoped to `modeling-metamodel` or
 `modeling-metamodel-rust` when the commit changes that project and all paths
 belong to metamodel. This includes its private portable adapters. The same
 commit can update the bundled API guide and the metamodel section of the
-runtime baseline. Apply this check to both compatible and breaking changes.
+runtime baseline. The Node reference check, browser checks and parity replay
+are validation inputs. Those proof files may accompany a scoped Metamodel
+change without triggering Core. Apply this check to both compatible and breaking changes.
 A core baseline change, an edited merge or an unscoped break keeps the
 broad proposal.
 

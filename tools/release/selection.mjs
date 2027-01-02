@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { ReleaseClient } from 'nx/release';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
@@ -106,7 +107,16 @@ function metamodelOnly(sha, scope, files) {
       return true;
     // The common API guide accompanies both packages. A metamodel feature
     // can document its API here without changing the core runtime.
-    if (file === 'docs/consumer/api.md') return true;
+    if (
+      [
+        'docs/consumer/api.md',
+        'bindings/node/reference-check.mjs',
+        'bindings/wasm/browser-check.mjs',
+        'bindings/wasm/browser-suite.mjs',
+        'tools/binding-parity/replay.mjs',
+      ].includes(file)
+    )
+      return true;
     if (file !== 'tools/boundaries/runtime-baseline.json') return false;
     const withoutMetamodel = (ref) => {
       if (!git('ls-tree', '--name-only', ref, '--', file)) return null;
@@ -121,7 +131,24 @@ function metamodelOnly(sha, scope, files) {
   });
 }
 
-function hasReleaseInput(project, tag, types) {
+// Workbench embeds Foundation. Neither Foundation nor a Method Pack ships
+// the Workbench host, its examples or its private runtime transport.
+function workbenchOnly(scope, files) {
+  return (
+    ['modeling-workbench', 'modeling-workbench-rust'].includes(scope) &&
+    files.some((file) => file.startsWith('packages/modeling-workbench/')) &&
+    files.every(
+      (file) =>
+        file.startsWith('packages/modeling-workbench/') ||
+        file.startsWith('bindings/portable/workbench/') ||
+        file.startsWith('tools/workbench/'),
+    )
+  );
+}
+
+function releaseInputs(project, tag, types) {
+  let changed = false;
+  let workbenchBreak = false;
   const log = git(
     'log',
     '-z',
@@ -142,10 +169,10 @@ function hasReleaseInput(project, tag, types) {
         isCleanMerge(sha)
       )
         continue;
-      return true;
+      return { changed: true };
     }
     const header = /^([a-z][a-z0-9-]*)(?:\(([^)]+)\))?(!)?: /.exec(message);
-    if (!header) return true;
+    if (!header) return { changed: true };
     const breaking = Boolean(header[3]) || trailer;
     if (!breaking && types[header[1]]?.semverBump === 'none') continue;
     const files = git(
@@ -161,43 +188,77 @@ function hasReleaseInput(project, tag, types) {
       .split('\0')
       .filter(Boolean);
     if (
-      ['modeling-core', 'modeling-core-rust'].includes(project) &&
+      !project.startsWith('modeling-workbench') &&
+      workbenchOnly(header[2], files)
+    ) {
+      workbenchBreak ||= breaking;
+      continue;
+    }
+    if (
+      ((!breaking && project.startsWith('method-pack-')) ||
+        ['modeling-core', 'modeling-core-rust'].includes(project)) &&
       metamodelOnly(sha, header[2], files)
     )
       continue;
-    if (breaking) return true;
-    if (!files.length || files.some((file) => couldShip(project, file, sha)))
-      return true;
+    if (breaking || !files.length) return { changed: true };
+    if (files.some((file) => couldShip(project, file, sha))) {
+      changed = true;
+    }
   }
-  return false;
+  return { changed, workbenchBreak };
 }
 
 // Ask Nx for the full selection first, including its dependent closure.
 // Re-run with only eligible roots and let Nx add any required dependents back.
 // A companion's current version remains available for packaging and readback.
 export async function planRelease(releaseVersion, options, units = []) {
+  let calculate = releaseVersion;
   const preview = (projects) =>
-    releaseVersion({ ...options, projects, dryRun: true });
+    calculate({ ...options, projects, dryRun: true });
   const full = await preview(options.projects);
   const all = full.projectsVersionData;
   const { types } = JSON.parse(readFileSync('nx.json', 'utf8')).release
     .conventionalCommits;
   const candidates = Object.keys(all);
+  const scopedProjects = new Set();
   const eligible = candidates.filter((project) => {
     const data = all[project];
     if (options.firstRelease || !data?.newVersion) return true;
     const prefix =
       units.find((u) => u.project === project)?.tagPrefix ?? project + '@';
-    return hasReleaseInput(project, prefix + data.currentVersion, types);
+    const input = releaseInputs(project, prefix + data.currentVersion, types);
+    if (
+      input.workbenchBreak &&
+      units.length === 0 &&
+      data.currentVersion.startsWith('0.')
+    )
+      scopedProjects.add(project);
+    return input.changed;
   });
   const projects =
     eligible.length === candidates.length ? options.projects : eligible;
+  // The only breaking input to these independent 0.x projects was external.
+  // Let Nx re-evaluate their own commits. Preserve the broad calculation
+  // on a shared break, an edited merge or an ambiguous range.
+  const scoped =
+    projects.length > 0 && projects.every((name) => scopedProjects.has(name));
+  if (scoped) {
+    const client = new ReleaseClient({
+      conventionalCommits: { useCommitScope: true, types },
+    });
+    calculate = client.releaseVersion.bind(client);
+  }
   let active = all;
-  if (projects !== options.projects) {
+  if (scoped || projects !== options.projects) {
     active = projects.length
       ? (await preview(projects)).projectsVersionData
       : {};
     for (const name of eligible) {
+      if (scoped) {
+        assert.equal(active[name].currentVersion, all[name].currentVersion);
+        assert.ok(active[name].newVersion, 'Expected a retained release');
+        continue;
+      }
       assert.equal(
         active[name].newVersion,
         all[name].newVersion,
@@ -215,7 +276,7 @@ export async function planRelease(releaseVersion, options, units = []) {
   }
   async function apply() {
     assert.ok(projects.length, 'Nothing selected for release');
-    const applied = await releaseVersion({
+    const applied = await calculate({
       ...options,
       projects,
       dryRun: false,
