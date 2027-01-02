@@ -22,7 +22,7 @@ const root = resolve(process.argv[2]);
 const candidate =
   process.argv[3] === '--candidate' ? resolve(process.argv[4]) : null;
 const installed = process.argv[3] === '--installed';
-const { cases, change } = await import(
+const { cases, change, checkView } = await import(
   pathToFileURL(join(root, 'tests/cases.mjs'))
 );
 const project = 'method-pack-' + basename(root);
@@ -341,7 +341,7 @@ async function bindings(suites, original) {
       }
     }
     if (workbench) {
-      checkProjection(workbench.execute, original);
+      checkProjection(workbench.execute, original, meta, checkView);
       console.log(suffix ? 'WASM' : 'Node-API', 'Workbench projection passed');
     }
     for (const [name, cases] of Object.entries(suites)) {

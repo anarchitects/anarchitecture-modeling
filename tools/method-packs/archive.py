@@ -102,34 +102,162 @@ def check_coverage(data, pin):
             raise ValueError("expected a standard name and version")
 
 
-def check_workbench(data, examples, read_example):
-    # Format 1 manifests are closed. Keep optional Workbench data in a
-    # conventional file, bound to one example with an exact profile.
-    if not isinstance(data, dict) or set(data) != {
-        "formatVersion",
-        "example",
-        "presentation",
-        "notations",
-        "views",
-        "notationBindings",
-    }:
+def check_default_view(view, presentation, pack):
+    # The companion selects fields in an exact, single-pack projection.
+    # Do not copy model values, instance IDs or reference targets into it.
+    def require(ok, reason="incompatible selector or descriptor shape"):
+        if not ok:
+            raise ValueError(f"invalid Workbench default view: {reason}")
+
+    def fields(obj, *names):
+        require(isinstance(obj, dict) and set(obj) == set(names))
+
+    def text(value):
+        return isinstance(value, str) and value.strip()
+
+    def index(rows, key):
+        require(isinstance(rows, list))
+        by_id = {}
+        for row in rows:
+            require(isinstance(row, dict) and text(row.get(key)))
+            require(row[key] not in by_id)
+            by_id[row[key]] = row
+        return by_id
+
+    fields(view, "kind", "sections")
+    fields(presentation, "contractVersion", "profile", "types")
+    pin = {key: pack[key] for key in ("id", "version", "contractVersion")}
+    require(
+        presentation["profile"]["selections"] == [{"dimension": "method", "pack": pin}]
+    )
+    definitions = index(pack["types"], "id")
+    sections = index(view["sections"], "type")
+    require(sections.keys() == definitions.keys(), "expected one section per type")
+    require(isinstance(presentation["types"], list))
+    described = set()
+    for entry in presentation["types"]:
+        fields(entry, "target", "label", "meaning")
+        target = entry["target"]
+        fields(target, "kind", "id", "pack")
+        require(text(entry["label"]) and text(entry["meaning"]))
+        require(target["pack"] == pin and text(target["id"]))
+        require(target["id"] in definitions and target["id"] not in described)
+        require(target["kind"] == definitions[target["id"]]["kind"])
+        described.add(target["id"])
+    require(described == definitions.keys())
+
+    require(view["kind"] in ("document", "topology"))
+    document = view["kind"] == "document"
+    roles = (
+        ("summary", "grid", "detail")
+        if document
+        else ("component", "input", "output", "detail")
+    )
+    for key, section in sections.items():
+        fields(section, "type", "role", "fields")
+        require(section["role"] in roles)
+        if section["role"] in ("input", "output"):
+            require(definitions[key]["kind"] == "member")
+        if section["role"] in ("summary", "component"):
+            require(definitions[key]["kind"] == "element")
+    used = {s["role"] for s in sections.values()}
+    require("summary" in used if document else {"component", "input", "output"} <= used)
+
+    for key, section in sections.items():
+        props = index(definitions[key]["properties"], "id")
+        columns = index(section["fields"], "property")
+        require(columns.keys() == props.keys(), f"expected every field of {key}")
+        if section["role"] == "input":
+            require(
+                sum(f.get("link") == "source" for f in columns.values()) == 1,
+                f"expected one source for {key}",
+            )
+        for name, column in columns.items():
+            require(text(column.get("label")))
+            value = props[name]["value"]
+            if value["kind"] == "scalar":
+                fields(column, "property", "label")
+                continue
+            link = column.get("link")
+            extra = ["versionProperty"] if link == "local-version" else []
+            fields(column, "property", "label", "link", *extra)
+            if link == "dependencies":
+                require(section["role"] == "output" and value["kind"] == "list")
+                value = value["items"]
+            require(value["kind"] == "reference")
+            targets = value["target"]["types"]
+            require(len(targets) == 1 and targets[0]["pack"] == pin)
+            target = targets[0]["id"]
+            require(
+                target in sections and targets[0]["kind"] == definitions[target]["kind"]
+            )
+            if link == "source":
+                require(
+                    section["role"] == "input"
+                    and sections[target]["role"] == "output"
+                    and props[name]["required"]
+                )
+            elif link == "dependencies":
+                require(sections[target]["role"] == "input")
+            elif link == "local-version":
+                require(
+                    section["role"] == "output" and sections[target]["role"] == "detail"
+                )
+                version = column["versionProperty"]
+                require(
+                    any(
+                        p["id"] == version
+                        and p["required"]
+                        and p["value"].get("valueType") == "string"
+                        for p in definitions[target]["properties"]
+                    )
+                )
+            else:
+                require(link == "navigate")
+
+
+def check_workbench(data, examples, read_example, pack):
+    # Format 1 binds occurrences in one example. Format 2 describes a
+    # document or topology over projected entities without a saved diagram.
+    if not isinstance(data, dict):
         raise ValueError("unexpected workbench.json fields")
-    if type(data["formatVersion"]) is not int or data["formatVersion"] != 1:
+    version = data.get("formatVersion")
+    if type(version) is not int or version not in (1, 2):
         raise ValueError("unsupported workbench.json format")
-    example = data["example"]
-    if not isinstance(example, str) or example not in examples:
-        raise ValueError("unknown Workbench example")
-    snapshot = parse(read_example(example))
-    if snapshot["views"] or snapshot["notationBindings"]:
-        raise ValueError("the Workbench example must start without views or bindings")
-    presentation = data["presentation"]
+    keys = (
+        {"example", "notations", "views", "notationBindings"}
+        if version == 1
+        else {"examples", "defaultView"}
+    )
+    if set(data) != {"formatVersion", "presentation", *keys}:
+        raise ValueError("unexpected workbench.json fields")
+    selected = [data["example"]] if version == 1 else data["examples"]
     if (
-        not isinstance(presentation, dict)
-        or type(presentation.get("contractVersion")) is not int
-        or presentation["contractVersion"] != 1
-        or presentation.get("profile") != snapshot["profile"]
+        not isinstance(selected, list)
+        or not selected
+        or not all(isinstance(e, str) and e in examples for e in selected)
+        or len(set(selected)) != len(selected)
     ):
-        raise ValueError("unsupported Workbench contract or mismatched example profile")
+        raise ValueError("unknown Workbench example")
+    presentation = data["presentation"]
+    for example in selected:
+        snapshot = parse(read_example(example))
+        if snapshot["views"] or snapshot["notationBindings"]:
+            raise ValueError(
+                "the Workbench example must start without views or bindings"
+            )
+        if (
+            not isinstance(presentation, dict)
+            or type(presentation.get("contractVersion")) is not int
+            or presentation["contractVersion"] != 1
+            or presentation.get("profile") != snapshot["profile"]
+        ):
+            raise ValueError(
+                "unsupported Workbench contract or mismatched example profile"
+            )
+    if version == 2:
+        check_default_view(data["defaultView"], presentation, pack)
+        return
     for items in (
         presentation.get("types"),
         data["notations"],
@@ -192,7 +320,7 @@ def build(root, artifact, output):
     sidecar = root / "workbench.json"
     if sidecar.exists() or sidecar.is_symlink():
         data = parse(read(sidecar))
-        check_workbench(data, manifest["examples"], snapshots.get)
+        check_workbench(data, manifest["examples"], snapshots.get, pack)
         files["workbench.json"] = encode({"artifact": artifact, **data})
     coverage = root / "coverage.json"
     if coverage.exists() or coverage.is_symlink():
@@ -231,7 +359,9 @@ def stage_npm(path, artifact, output, *, distribution=False):
             data = parse(archive.read("workbench.json"))
             if not isinstance(data, dict) or data.pop("artifact", None) != artifact:
                 raise ValueError("unexpected Workbench artifact")
-            check_workbench(data, examples, archive.read)
+            check_workbench(
+                data, examples, archive.read, parse(archive.read("pack.json"))
+            )
             files.append("workbench.json")
         if "coverage.json" in archive.namelist():
             data = parse(archive.read("coverage.json"))

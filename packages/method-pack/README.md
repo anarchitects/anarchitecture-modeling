@@ -51,7 +51,7 @@ timestamps. It contains no package manager metadata, scripts or bindings.
 | `pack.json`                      | The single M3 `ModelingPackDefinition`, including declarative constraints and operator references                                                                                                |
 | `examples/*.json`                | Named `DocumentSnapshot` examples selecting the exact semantic pin                                                                                                                               |
 | `coverage.json` (optional)       | Exact artifact and pack pin, scope, limitations and applicable standard version for catalogue display                                                                                            |
-| `workbench.json` (optional)      | Exact artifact and example, profile-pinned presentation, notation definitions and bound overview                                                                                                 |
+| `workbench.json` (optional)      | Exact artifact and examples, profile-pinned presentation and either a bound diagram or document and topology defaults                                                                            |
 | `README.md`, `LICENSE`, `NOTICE` | Method scope, provenance, usage, limitations and applicable terms                                                                                                                                |
 
 Version the data artifact with Nx Release. A semantic change also needs
@@ -163,6 +163,85 @@ Dimensional 0.0.2 wrapper predates this companion.
    versions and contract versions. Require presentation contract `1`.
    Reject mismatches before applying the example. Never resolve a newer
    pack or notation automatically.
+4. For companion format `2`, check the same artifact and presentation
+   pins for every file in `examples`. Use the default view instructions
+   below. An unsupported companion can be set aside with a visible
+   warning. Never infer a different semantic selection.
+
+### Document and topology defaults
+
+[ODPS](odps/README.md#open-the-product-topology) uses companion format
+`2` with Workbench contract `1` and ZIP manifest format `1`. The current
+Workbench already projects owners, properties, typed references, labels
+and diagnostics. Companion format `1` requires a diagram occurrence.
+The product examples contain no semantic relationships. Format `2`
+describes how to present the existing entities without creating
+occurrences, synthetic relationships or a second set of contract values.
+
+The source file has four keys. The builder adds `artifact`.
+
+- `formatVersion` is `2`.
+- `examples` lists distinct manifest paths sharing one exact profile.
+  Use the selected example's own model ID and revision.
+- `presentation` is a contract 1 Workbench presentation with a label and
+  meaning for every type in one Method Pack.
+- `defaultView` gives the `kind` and ordered `sections`. Each section
+  selects a unique type ID in that profile, assigns a role and lists
+  every property once with its label. Join by the full projected type.
+  Preserve entity names, IDs, constraints and indicators alongside fields.
+
+Pass only `presentation` to the Workbench project request. Keep the
+snapshot and session intact. For a verified projection, a host can select
+rows for each section as follows.
+
+```js
+// Use the trusted context and current session with Workbench 0.0.1.
+const result = execute(context, session, {
+  kind: 'project',
+  presentation: companion.presentation,
+});
+if (!result.ok) throw result.error;
+const groups = sections(result.value, companion);
+
+function sections(scene, companion) {
+  return companion.defaultView.sections.map((section) => {
+    const { target, label } = scene.palette.find(
+      (entry) => entry.target.id === section.type,
+    );
+    const rows = scene.entities.filter(
+      ({ type }) =>
+        type.kind === target.kind &&
+        type.id === target.id &&
+        type.pack.id === target.pack.id &&
+        type.pack.version === target.pack.version &&
+        type.pack.contractVersion === target.pack.contractVersion,
+    );
+    return { ...section, label, rows };
+  });
+}
+```
+
+In a `document`, show `summary` first and navigate to `detail` and `grid`
+sections. In a `topology`, only `component` rows become nodes. Attach
+`input` and `output` members through `links.owner`. Keep `detail` rows
+available on selection. A field reads `row.properties[field.property]`.
+Use projected field definitions for edits. Resolve every reference by
+kind, model ID and ID against the current projection.
+
+| Field link      | Meaning                                                                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `navigate`      | Open the referenced element or member in its section.                                                                                     |
+| `source`        | The input references its provider. Draw flow from the referenced output to this input.                                                    |
+| `local-version` | Display the target ID and its required string field named by `versionProperty`. Open the local detail. External verification is separate. |
+| `dependencies`  | Show the output's list of input references in declared order. Do not turn them into additional supply edges.                              |
+
+On a checkpoint refusal, preserve the draft. Map semantic diagnostics
+by `location.entity` and the property in `location.path`. Keep unplaced
+diagnostics visible. Show stale command refusals and refresh the projection
+from the accepted revision. For semantic diffs, join entity kind and ID
+and highlight the changed name or property. Never show a previous
+connection as current after a failed assessment. The host owns forms,
+layout, navigation, external access and accessibility.
 
 ### Project the sales examples
 
@@ -173,8 +252,8 @@ runtime and theme. The examples use host tokens `paper` and `ink`.
 The [executable check](../../tools/method-packs/workbench.mjs) builds this
 context from each pack's reviewed test policy and runs both bindings.
 
-For a new example session, take the selected snapshot and the verified
-file as `overview`. Omit `overview` for the plain projection. Use the same
+For a new diagram session, take the selected snapshot and the verified
+format 1 file as `overview`. Omit `overview` for the plain projection. Use the same
 call for both packs.
 
 ```js
@@ -215,7 +294,7 @@ Report the refusal. A host may separately project the untouched example
 without the file. Never discard bindings from an existing document to
 force a successful projection.
 
-### Author another overview
+### Author another diagram overview
 
 Add one optional `workbench.json` beside `pack.json`. Follow an existing example
 and omit `artifact` in source. The builder inserts the Nx artifact identity.
@@ -258,6 +337,11 @@ projections across themes. Keep executable code out of the data archive.
    return a new semantic version. The harness updates the fixture pins.
    Exercise acceptance, invalid models, unsupported rules, comparison and
    round-trip, including a change supported by unchanged runtime binaries.
+   For companion format 2, also export `checkView` as in the
+   [ODPS checks](odps/tests/cases.mjs). Assert the projected sections and
+   references and return the example's guarded edit requests. The installed
+   proof exercises those edits on both bindings, including stale revisions,
+   save and reopen, semantic comparison and broken reference diagnostics.
 6. Run the targets below for that project. Keep method-specific vocabulary
    and cases local. A scenario that needs a new operator belongs in a
    separate metamodel compatibility review.
