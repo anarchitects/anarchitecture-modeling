@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
   copyFileSync,
-  mkdirSync,
   realpathSync,
   mkdtempSync,
   readFileSync,
@@ -45,27 +44,10 @@ try {
     ],
     { cwd, stdio: 'inherit' },
   );
-  // Exercise the new Metamodel overload before publication. Keep the
-  // Workbench install and its registry dependency checks independent.
-  const examples = join(cwd, 'examples');
-  const metamodel = join(
-    examples,
-    'node_modules/@anarchitects/modeling-metamodel',
-  );
-  mkdirSync(metamodel, { recursive: true });
-  const pack = join(cwd, 'metamodel.tgz');
-  execFileSync('yarn', [
-    'workspace',
-    '@anarchitects/modeling-metamodel',
-    'pack',
-    '--out',
-    pack,
-  ]);
-  execFileSync('tar', ['-xzf', pack, '--strip-components=1', '-C', metamodel]);
   for (const example of ['atomic-creation.mjs', 'guarded-deletion.mjs']) {
-    copyFileSync(join('tools/workbench', example), join(examples, example));
-    execFileSync(process.execPath, [example, '--workspace'], {
-      cwd: examples,
+    copyFileSync(join('tools/workbench', example), join(cwd, example));
+    execFileSync(process.execPath, [example], {
+      cwd,
       stdio: 'inherit',
     });
   }
@@ -101,8 +83,15 @@ try {
   function checkRuntime(binding) {
     assert.deepEqual(binding.runtime(), pins);
     // Published and previous workspace hosts must opt in to the new tuple.
-    for (const metamodel of ['0.1.1', '0.1.2', '0.1.3']) {
-      const stale = { ...context, runtime: { ...pins, metamodel } };
+    for (const runtime of [
+      ...['0.1.1', '0.1.2', '0.1.3', '0.1.4'].map((metamodel) => ({
+        ...pins,
+        workbench: '0.0.1',
+        metamodel,
+      })),
+      { ...pins, metamodel: '0.1.3' },
+    ]) {
+      const stale = { ...context, runtime };
       assert.deepEqual(binding.execute(stale, session, { kind: 'project' }), {
         ok: false,
         error: { code: 'runtime-mismatch' },

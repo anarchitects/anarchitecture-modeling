@@ -21,7 +21,7 @@ export function fixture(method) {
   const context = {
     runtime: {
       contract: 1,
-      workbench: '0.0.1',
+      workbench: '0.0.2',
       core: '0.0.2',
       metamodel: '0.1.4',
     },
