@@ -232,3 +232,14 @@ export function cases({ pack, examples, policy }, previous, corpus) {
   });
   return cases;
 }
+
+export function checkView({ authored, legacy, snapshot, fallback }) {
+  assert.match(legacy, /^Customer — orders → Order$/m);
+  assert.match(authored, /^Customer 1\.\.1 — orders → 0\.\.\* Order$/m);
+  snapshot.model.relationships[0].properties['er:sourceCardinality'].value =
+    '0..1';
+  assert.match(
+    fallback(snapshot),
+    /^Customer 0\.\.1 — orders → 0\.\.\* Order$/m,
+  );
+}

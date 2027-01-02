@@ -131,6 +131,9 @@ against the full selected profile before projecting the named example.
 The `logical-sales` profile describes Customer and Order. Their two
 card occurrences and the association connector bind `er:card` and `er:line`
 version `1`. The connector label `orders` comes from `er:targetRole`.
+When present, version 1 `displayHints` selects the two cardinality
+properties for endpoint labels. The sample reads `Customer 1..1 — orders → 0..* Order`.
+An older companion still supplies its original connector label.
 Without the file, the example remains usable without a diagram. See the
 [shared projection example](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#optional-workbench-overview).
 

@@ -1,6 +1,18 @@
 {
   "formatVersion": 1,
   "example": "examples/customer-order.json",
+  "displayHints": {
+    "version": 1,
+    "namespaces": [],
+    "memberBadges": [],
+    "cardinalities": [
+      {
+        "type": "er:association",
+        "sourceProperty": "er:sourceCardinality",
+        "targetProperty": "er:targetCardinality"
+      }
+    ]
+  },
   "presentation": {
     "contractVersion": 1,
     "profile": {
