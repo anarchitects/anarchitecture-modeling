@@ -21,5 +21,5 @@ export async function project(
 }
 const version: 1 = runtime().contract;
 void version;
-const metamodel: '0.1.3' = runtime().metamodel;
+const metamodel: '0.1.4' = runtime().metamodel;
 void metamodel;
