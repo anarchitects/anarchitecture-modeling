@@ -335,6 +335,21 @@ impl Inspector<'_> {
             );
             self.unique(c.roles.iter().map(|r| &r.id), &format!("{path}.roles"));
             self.reference_role(c, &path);
+            let op = &c.rule.operator;
+            if (op.id.as_str(), op.version.as_str()) == FIXED_TARGET_MEMBER_GROUP_OPERATOR
+                && (c.roles.len() != 2
+                    || !["foundation:source", "foundation:target"].iter().all(|id| {
+                        c.roles
+                            .iter()
+                            .any(|r| r.id == *id && r.ordered && r.member_types.len() == 1)
+                    }))
+            {
+                self.report(
+                    "invalid-definition",
+                    &format!("{path}.roles"),
+                    "Declare ordered foundation:source and foundation:target roles with one member type each.",
+                );
+            }
             for r in &c.roles {
                 let path = format!("{path}.roles.{}", r.id);
                 self.name(&r.id, &path);

@@ -11,6 +11,10 @@ pub const ENDPOINT_MEMBER_GROUPS_OPERATOR: (&str, &str) =
 /// an exact member-group on the target using the same pack pin and the
 /// string parameters `foundation:targetConstraint` and `foundation:targetRole`.
 pub const TARGET_MEMBER_GROUP_OPERATOR: (&str, &str) = ("foundation:target-member-group", "1");
+/// As [`TARGET_MEMBER_GROUP_OPERATOR`], but the pack declares one fixed type
+/// per role. This admits an explicit source/target type pair at every position.
+pub const FIXED_TARGET_MEMBER_GROUP_OPERATOR: (&str, &str) =
+    ("foundation:fixed-target-member-group", "1");
 /// Check a member's relationship reference against the named role of one exact binding.
 pub const MEMBER_REFERENCE_ROLE_OPERATOR: (&str, &str) = ("foundation:member-reference-role", "1");
 pub const PROFILE_DIMENSIONS: [Dimension; 5] = [
@@ -201,6 +205,7 @@ impl RuleReference {
             MEMBER_GROUP_OPERATOR
                 | ENDPOINT_MEMBER_GROUPS_OPERATOR
                 | TARGET_MEMBER_GROUP_OPERATOR
+                | FIXED_TARGET_MEMBER_GROUP_OPERATOR
                 | MEMBER_REFERENCE_ROLE_OPERATOR
         )
     }

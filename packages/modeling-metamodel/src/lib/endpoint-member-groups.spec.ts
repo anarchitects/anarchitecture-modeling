@@ -376,7 +376,10 @@ describe('ordered endpoint member groups', () => {
 type Case = ReturnType<typeof fixture>;
 
 describe('target-member-group v1', () => {
-  it('distinguishes a selected target sequence from an arbitrary endpoint group', () => {
+  it.each([
+    'foundation:target-member-group',
+    'foundation:fixed-target-member-group',
+  ] as const)('checks the selected target sequence with %s', (operator) => {
     const { snapshot, binding, target, model, context, roles, rule } =
       fixture();
     const pack = binding.instance.definition.pack;
@@ -389,15 +392,29 @@ describe('target-member-group v1', () => {
     } as const;
     const matchRule = {
       ...rule,
-      operator: { id: 'foundation:target-member-group', version: '1' },
+      operator: { id: operator, version: '1' },
     } as const;
+    const fixed = operator === 'foundation:fixed-target-member-group';
+    const sourceType = {
+      ...roles[0].memberTypes[0],
+      id: 'pair:other',
+    } as const;
+    const sourceRole = { ...roles[0], memberTypes: [sourceType] };
+    if (fixed) {
+      for (const column of model.members.slice(0, 2))
+        column.type = sourceType.id;
+    }
     const schema: ModelingPackDefinition = {
       ...base,
       types: base.types.map((t) =>
         t.kind === 'element' ? { ...t, constraints: [identity] } : t,
       ),
       constraints: [
-        { ...base.constraints[0], rule: matchRule },
+        {
+          ...base.constraints[0],
+          rule: matchRule,
+          roles: fixed ? [sourceRole, roles[1]] : roles,
+        },
         {
           id: identity.id,
           mandatory: false,
@@ -434,6 +451,14 @@ describe('target-member-group v1', () => {
       status: 'valid',
       semantics: 'complete',
     });
+    if (fixed) {
+      model.members[1].type = 'pair:field';
+      expect(validate()).toMatchObject({
+        status: 'invalid',
+        diagnostics: [{ code: 'validation.member-type' }],
+      });
+      model.members[1].type = sourceType.id;
+    }
     target.reverse();
     expect(validate()).toMatchObject({
       status: 'invalid',
