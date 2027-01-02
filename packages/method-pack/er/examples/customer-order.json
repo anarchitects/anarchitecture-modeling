@@ -6,7 +6,7 @@
     "name": "Sales",
     "profile": {
       "id": "logical-sales",
-      "version": "1"
+      "version": "2"
     },
     "elements": [
       {
@@ -23,6 +23,36 @@
         "id": "e2",
         "type": "er:entity",
         "name": "Order",
+        "container": {
+          "kind": "model",
+          "id": "sales"
+        },
+        "properties": {}
+      },
+      {
+        "id": "order-line",
+        "type": "er:entity",
+        "name": "Order Line",
+        "container": {
+          "kind": "model",
+          "id": "sales"
+        },
+        "properties": {}
+      },
+      {
+        "id": "shipment",
+        "type": "er:entity",
+        "name": "Shipment",
+        "container": {
+          "kind": "model",
+          "id": "sales"
+        },
+        "properties": {}
+      },
+      {
+        "id": "shipment-line",
+        "type": "er:entity",
+        "name": "Shipment Line",
         "container": {
           "kind": "model",
           "id": "sales"
@@ -94,6 +124,118 @@
             "value": "text"
           }
         }
+      },
+      {
+        "id": "promised-date",
+        "name": "Promised delivery date",
+        "type": "er:attribute",
+        "owner": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "e2"
+        },
+        "properties": {
+          "er:domain": {
+            "kind": "scalar",
+            "value": "date"
+          }
+        }
+      },
+      {
+        "id": "order-line-id",
+        "name": "Order Line ID",
+        "type": "er:attribute",
+        "owner": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "order-line"
+        },
+        "properties": {
+          "er:domain": {
+            "kind": "scalar",
+            "value": "integer"
+          }
+        }
+      },
+      {
+        "id": "shipment-id",
+        "name": "Shipment ID",
+        "type": "er:attribute",
+        "owner": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "shipment"
+        },
+        "properties": {
+          "er:domain": {
+            "kind": "scalar",
+            "value": "integer"
+          }
+        }
+      },
+      {
+        "id": "shipment-line-id",
+        "name": "Shipment Line ID",
+        "type": "er:attribute",
+        "owner": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "shipment-line"
+        },
+        "properties": {
+          "er:domain": {
+            "kind": "scalar",
+            "value": "integer"
+          }
+        }
+      },
+      {
+        "id": "line-amount",
+        "name": "Line amount",
+        "type": "er:attribute",
+        "owner": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "order-line"
+        },
+        "properties": {
+          "er:domain": {
+            "kind": "scalar",
+            "value": "decimal"
+          }
+        }
+      },
+      {
+        "id": "ordered",
+        "name": "Ordered quantity",
+        "type": "er:quantity",
+        "owner": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "order-line"
+        },
+        "properties": {
+          "er:domain": {
+            "kind": "scalar",
+            "value": "integer"
+          }
+        }
+      },
+      {
+        "id": "shipped",
+        "name": "Shipped quantity",
+        "type": "er:quantity",
+        "owner": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "shipment-line"
+        },
+        "properties": {
+          "er:domain": {
+            "kind": "scalar",
+            "value": "integer"
+          }
+        }
       }
     ],
     "relationships": [
@@ -128,18 +270,146 @@
             "value": "0..*"
           }
         }
+      },
+      {
+        "id": "order-lines",
+        "type": "er:association",
+        "source": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "e2"
+        },
+        "target": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "order-line"
+        },
+        "properties": {
+          "er:sourceRole": {
+            "kind": "scalar",
+            "value": "order"
+          },
+          "er:sourceCardinality": {
+            "kind": "scalar",
+            "value": "1..1"
+          },
+          "er:targetRole": {
+            "kind": "scalar",
+            "value": "lines"
+          },
+          "er:targetCardinality": {
+            "kind": "scalar",
+            "value": "1..*"
+          }
+        }
+      },
+      {
+        "id": "shipments",
+        "type": "er:association",
+        "source": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "e2"
+        },
+        "target": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "shipment"
+        },
+        "properties": {
+          "er:sourceRole": {
+            "kind": "scalar",
+            "value": "order"
+          },
+          "er:sourceCardinality": {
+            "kind": "scalar",
+            "value": "1..1"
+          },
+          "er:targetRole": {
+            "kind": "scalar",
+            "value": "shipments"
+          },
+          "er:targetCardinality": {
+            "kind": "scalar",
+            "value": "0..*"
+          }
+        }
+      },
+      {
+        "id": "shipment-lines",
+        "type": "er:association",
+        "source": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "shipment"
+        },
+        "target": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "shipment-line"
+        },
+        "properties": {
+          "er:sourceRole": {
+            "kind": "scalar",
+            "value": "shipment"
+          },
+          "er:sourceCardinality": {
+            "kind": "scalar",
+            "value": "1..1"
+          },
+          "er:targetRole": {
+            "kind": "scalar",
+            "value": "shipment lines"
+          },
+          "er:targetCardinality": {
+            "kind": "scalar",
+            "value": "1..*"
+          }
+        }
+      },
+      {
+        "id": "allocations",
+        "type": "er:association",
+        "source": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "order-line"
+        },
+        "target": {
+          "kind": "element",
+          "modelId": "sales",
+          "id": "shipment-line"
+        },
+        "properties": {
+          "er:sourceRole": {
+            "kind": "scalar",
+            "value": "allocated line"
+          },
+          "er:sourceCardinality": {
+            "kind": "scalar",
+            "value": "1..1"
+          },
+          "er:targetRole": {
+            "kind": "scalar",
+            "value": "allocations"
+          },
+          "er:targetCardinality": {
+            "kind": "scalar",
+            "value": "0..*"
+          }
+        }
       }
     ]
   },
   "profile": {
     "id": "logical-sales",
-    "version": "1",
+    "version": "2",
     "selections": [
       {
         "dimension": "method",
         "pack": {
           "id": "foundation-er",
-          "version": "1.0.0",
+          "version": "1.1.0",
           "contractVersion": "1"
         }
       }
@@ -157,7 +427,7 @@
           "id": "er:identifier",
           "pack": {
             "id": "foundation-er",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           }
         },
@@ -194,7 +464,7 @@
           "id": "er:identifier",
           "pack": {
             "id": "foundation-er",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           }
         },
@@ -207,6 +477,134 @@
                   "kind": "member",
                   "modelId": "sales",
                   "id": "m3"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "element",
+        "modelId": "sales",
+        "id": "order-line"
+      },
+      "instance": {
+        "definition": {
+          "id": "er:identifier",
+          "pack": {
+            "id": "foundation-er",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "er:parts",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "sales",
+                  "id": "order-line-id"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "element",
+        "modelId": "sales",
+        "id": "shipment"
+      },
+      "instance": {
+        "definition": {
+          "id": "er:identifier",
+          "pack": {
+            "id": "foundation-er",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "er:parts",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "sales",
+                  "id": "shipment-id"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "element",
+        "modelId": "sales",
+        "id": "shipment-line"
+      },
+      "instance": {
+        "definition": {
+          "id": "er:identifier",
+          "pack": {
+            "id": "foundation-er",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "er:parts",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "sales",
+                  "id": "shipment-line-id"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "element",
+        "modelId": "sales",
+        "id": "shipment-line"
+      },
+      "instance": {
+        "definition": {
+          "id": "er:positive",
+          "pack": {
+            "id": "foundation-er",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "er:operand",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "sales",
+                  "id": "shipped"
                 }
               ]
             }

@@ -14,14 +14,36 @@ and uses the existing bounded JSON parser without a new runtime dependency.
 | Load portable bytes | `load_method_packs` (Rust 0.0.3)                                          | Validate format 1, trusted artifact and pack pins, definition and manifest agreement, then compose and reject unknown operators. Hosts retain ZIP, I/O, provenance and rule approval.                                                                                                                    |
 | Supply definitions  | `compose_modeling_profile` / `composeModelingProfile`                     | Caller supplies an exact registry and profile. Missing or duplicate registration, wrong version, future contract, unresolved owner, inverted role bounds, collisions, unselected dependencies and conflicts fail. A matching explicit dependency succeeds.                                               |
 | Resolve types       | `resolve_type_definition` / `resolveTypeDefinition`                       | Resolve each kind and namespaced ID against the selected pack. Entity owners, endpoint pairs, required properties and permitted scalar values express the dialect.                                                                                                                                       |
-| Check the model     | `validate_model`, `assess_document` / `validateModel`, `assessDocument`   | The trusted rule binds `foundation:member-group@1`. Missing, foreign or duplicate members, empty keys, missing roles, impossible multiplicity and dangling ends have specific diagnostics. Missing or unknown operators yield unsupported, partial coverage. Composition alone cannot certify semantics. |
+| Check the model     | `validate_model`, `assess_document` / `validateModel`, `assessDocument`   | The trusted rules bind `foundation:member-group@1`. Missing, foreign or duplicate members, empty keys, missing roles, impossible multiplicity and dangling ends have specific diagnostics. Missing or unknown operators yield unsupported, partial coverage. Composition alone cannot certify semantics. |
 | Compare             | `compare_document_snapshots` / `compareDocumentSnapshots`                 | Renaming Customer to Client changes only the name at element ID `e1`. Reordering the element array produces the same complete comparison.                                                                                                                                                                |
 | Persist             | `encode_document`, `decode_document` / `encodeDocument`, `decodeDocument` | The decoded checkpoint equals the original, including exact selections and constraint references. The caller retains the registry and supplies it on reopen.                                                                                                                                             |
 
 The supported multiplicities are a closed vocabulary of strings. Checking
 arbitrary bounds or business records would be a different requirement.
 The runtime also supports ordered endpoint member groups for mappings.
-This example needs only an entity-local identifier. No new operator is needed.
+The original example needed only an entity-local identifier.
+
+## Split shipments in ER profile 2
+
+For [#391](https://github.com/anarchitects/anarchitecture-modeling/issues/391),
+[Sales profile 2](../../packages/method-pack/er/README.md#split-shipments-in-sales-profile-2)
+uses the same member-group operator for the identifier and an optional
+positive quantity declaration. A separate quantity type lets the operator
+restrict the operand by member type and owner. No property predicate or
+consumer-side validation code is required. The test checks both paths
+to the Order type. Equality of order instances across paths is deferred.
+
+The installed check uses Rust Metamodel 0.1.4 and npm Metamodel 0.2.4.
+On Node-API and Node-hosted WASM, published Workbench 0.0.1 projects the
+domains and constraint, rejects a text quantity and an identifier as
+operand, and prepares a rename and decimal domain change. The reopened
+checkpoint keeps the member reference and the authored view.
+
+A separate readback on 2 January 2027 used the public ER 0.1.0 wrapper,
+its tagged identifier policy and those same npm readers. Both paths
+projected and round-tripped `logical-sales@1` with `foundation-er@1.0.0`.
+Supplying only `foundation-er@1.1.0` for the earlier checkpoint returned
+`invalid` on both paths.
 
 ## Authoring and loading
 
@@ -90,21 +112,22 @@ from equivalent JSON and YAML using the same JSON formatting.
 Its two examples load through the same Rust reader. The test rejects a
 mismatched dependency list, stale pin and duplicate JSON keys.
 
-A disposable YAML-authored archive adds the `date` domain at semantic version
-`1.1.0`, updates references and uses the new domain in a model. The old
+The original disposable YAML fixture added `date`. With dates now in the
+definition, the fixture adds the `boolean` domain at semantic version
+`1.2.0`, updates references and uses the new domain in a model. The old
 definition rejects that domain and cannot satisfy the new pin. No binary
 changes between cases. The fixture suffix on the local archive has no
 release meaning. New operators require a separate compatibility review
 and potentially a metamodel release before a pack relies on them.
 
 The independent Nx preview targets only `method-pack-er`. The workspace
-manifest stays private at `0.0.1`. The [distribution check](../method-pack-release.md)
+manifest stays private. The [distribution check](../method-pack-release.md)
 builds the standalone application with [locked crates.io dependencies](../../tools/method-packs/consumer/Cargo.lock)
-and runs the original cases with the locked npm bindings. The shared checks
-use Rust metamodel 0.1.1 and npm metamodel 0.2.1 for the
+and runs the original cases with the locked npm bindings. The earlier checks
+used Rust metamodel 0.1.1 and npm metamodel 0.2.1 for the
 [relational pack](relational-pack-readiness.md). The [dimensional pack](dimensional-pack-readiness.md)
 was first verified with Rust metamodel 0.1.0 and npm metamodel 0.2.0.
-The ER definition still supports the [earlier npm 0.1.1 pair](../../tools/proofs/published/0.1.1/npm-lock.json).
+ER profile 1 was also verified with the [earlier npm 0.1.1 pair](../../tools/proofs/published/0.1.1/npm-lock.json).
 The default release workflow still
 targets the existing publishing configuration. Before any distribution,
 the capability owner must review the data archive, rights, documentation,

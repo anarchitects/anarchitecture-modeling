@@ -1,7 +1,7 @@
 {
   "impact": "feature",
   "license": "Apache-2.0",
-  "origin": "Original Modeling Foundation logical ER definitions and guide with synthetic Customer and Order data. No external standard text or third-party examples.",
-  "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/389",
-  "notes": "Adds optional source and target cardinality labels to the diagram companion. The foundation-er@1.0.0 definition and saved examples are unchanged."
+  "origin": "Original Modeling Foundation logical ER definitions, guide and synthetic sales and split-shipment example. No external standard text or third-party examples.",
+  "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/391",
+  "notes": "Adds calendar dates, decimal amounts and positive quantity declarations in foundation-er@1.1.0, logical-sales profile 2, plus optional association cardinality labels. Register both member-group rules. Keep foundation-er@1.0.0 and its policy for profile 1."
 }
