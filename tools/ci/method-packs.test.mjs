@@ -18,6 +18,7 @@ import {
   remaining,
 } from '../method-packs/distribute.mjs';
 import config from '../publishing/config.json' with { type: 'json' };
+import { validateDisplayHints } from '../method-packs/display-hints.mjs';
 import { fixtureInputs } from '../conformance/typescript.mjs';
 
 test('workspace Method Packs share a canonical JSON definition and policy', () => {
@@ -450,6 +451,11 @@ test('the optional Workbench file is pinned to a declared example and its releas
   assert.equal(staged('package.json').exports['./workbench'], undefined);
   for (const [mutate, message] of [
     [(d) => (d.formatVersion = 3), /unsupported workbench.json format/],
+    [(d) => (d.displayHints.version = 2), /Invalid displayHints.version/],
+    [
+      (d) => (d.displayHints.cardinalities[0].sourceProperty = 'missing'),
+      /sourceProperty missing/,
+    ],
     [(d) => (d.example = '../pack.json'), /unknown Workbench example/],
     [
       (d) => (d.presentation.contractVersion = 2),
@@ -547,4 +553,62 @@ test('default views cover the projected profile and only use compatible referenc
   other.profile.version = 'other';
   writeFileSync(second, JSON.stringify(other));
   assert.throws(() => build(descriptor), /mismatched example profile/);
+});
+
+test('display hints fail before rendering even for unused selectors', () => {
+  const read = (file) =>
+    JSON.parse(readFileSync(join('packages/method-pack/relational', file)));
+  const overview = read('workbench.json');
+  const profile = read(overview.example).profile;
+  const pack = read('pack.json');
+  const check = (d, p = pack) => validateDisplayHints(d, p, profile);
+  check(overview);
+  const old = structuredClone(overview);
+  delete old.displayHints;
+  check(old);
+  const wrong = structuredClone(overview);
+  wrong.presentation.profile.version = 'other';
+  assert.throws(() => check(wrong), /displayHints.profile/);
+  assert.throws(
+    () => check(overview, { ...pack, version: '2' }),
+    /displayHints.profile/,
+  );
+
+  for (const [mutate, message] of [
+    [(h) => (h.namespaces[0].type = 'rel:missing'), /type rel:missing/],
+    [(h) => (h.namespaces[0].type = 'rel:integer'), /type rel:integer/],
+    [
+      (h) => (h.namespaces[0].members[1].referenceProperty = 'rel:inputs'),
+      /referenceProperty rel:inputs/,
+    ],
+    [
+      (h) => (h.namespaces[0].members[0].nameProperty = 'rel:schema'),
+      /nameProperty rel:schema/,
+    ],
+    [
+      (h) => (h.memberBadges[0].constraint = 'rel:pairs'),
+      /constraint rel:pairs/,
+    ],
+    [
+      (h) => (h.memberBadges[0].role = 'foundation:source'),
+      /role foundation:source/,
+    ],
+    [(h) => h.memberBadges.push(h.memberBadges[0]), /duplicate selector/],
+    [(h) => (h.memberBadges[0].edit = true), /memberBadges/],
+  ]) {
+    const changed = structuredClone(overview);
+    mutate(changed.displayHints);
+    assert.throws(() => check(changed), message);
+  }
+  const unordered = structuredClone(pack);
+  unordered.constraints.find((c) => c.id === 'rel:keys').roles[0].ordered =
+    false;
+  assert.throws(() => check(overview, unordered), /role rel:primary/);
+  const foreign = structuredClone(pack);
+  foreign.types
+    .find((t) => t.id === 'rel:view')
+    .properties.find(
+      (p) => p.id === 'rel:schema',
+    ).value.target.types[0].pack.version = 'other';
+  assert.throws(() => check(overview, foreign), /referenceProperty rel:schema/);
 });
