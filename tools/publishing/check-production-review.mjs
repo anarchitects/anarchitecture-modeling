@@ -94,7 +94,7 @@ export function productionRecords(operation, readiness, approval) {
   return { review, permission };
 }
 
-// Only the interrupted #208 release can cross a controller correction.
+// The following files apply only to the interrupted #208 release.
 // GitHub's commit response lists changes relative to the first parent.
 // Reject anything outside this small set, including a full/truncated page.
 const correctionFiles = new Set([
@@ -109,6 +109,44 @@ const correctionFiles = new Set([
 
 export function productionSource(main, commit, permission, approval) {
   assert.match(main, /^[0-9a-f]{40}$/);
+  // #312 ran before any npm upload. Preserve both immutable tags and the
+  // original producer. Only its immediate controller correction may resume.
+  if (
+    permission.operation === workbenchNext &&
+    permission.recoveryOfRun !== undefined
+  ) {
+    const source = '7392a5f51c70643167cff9503d71de1be6b707c9';
+    assert.equal(permission.recoveryOfRun, 53338270869);
+    assert.ok(
+      Date.parse(approval.created_at) > Date.parse('2027-01-02T18:20:58Z'),
+    );
+    assert.equal(permission.sourceSha, source);
+    assert.equal(permission.controllerSha, main);
+    assert.equal(permission.producerRun, 53333267343);
+    assert.equal(permission.artifactId, 18479129306);
+    assert.equal(
+      permission.ledgerSha256,
+      '8458a5c9fb4956df468c187e3294509e090aa06b3317916db872a5a1f115fbb0',
+    );
+    assert.equal(permission.coordinate, '@anarchitects/modeling-workbench');
+    assert.equal(permission.authentication, 'oidc');
+    assert.equal(commit.sha, main);
+    assert.deepEqual(
+      commit.parents.map((p) => p.sha),
+      [source],
+    );
+    assert.ok(commit.files.every((f) => f.status === 'modified'));
+    assert.deepEqual(commit.files.map((f) => f.filename).sort(), [
+      '.github/workflows/publish.yml',
+      'docs/production-registry-controls.md',
+      'tools/publishing/check-production-review.mjs',
+      'tools/publishing/check-production-review.test.mjs',
+      'tools/publishing/production-dispatch.mjs',
+      'tools/publishing/workbench-first.test.mjs',
+      'tools/publishing/workbench-next.mjs',
+    ]);
+    return source;
+  }
   if (
     permission.operation === workbenchFirst ||
     permission.operation === workbenchNext ||

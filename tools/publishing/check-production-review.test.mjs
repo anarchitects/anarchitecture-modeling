@@ -218,3 +218,54 @@ test('only the direct #208 controller correction can reuse the retained source',
     /new owner comment/,
   );
 });
+
+test('Workbench npm recovery is limited to the approved ledger and one direct correction', () => {
+  const sourceSha = '7392a5f51c70643167cff9503d71de1be6b707c9';
+  const permission = {
+    operation: 'workbench-next',
+    sourceSha,
+    controllerSha: main,
+    authentication: 'oidc',
+    coordinate: '@anarchitects/modeling-workbench',
+    recoveryOfRun: 53338270869,
+    producerRun: 53333267343,
+    artifactId: 18479129306,
+    ledgerSha256:
+      '8458a5c9fb4956df468c187e3294509e090aa06b3317916db872a5a1f115fbb0',
+  };
+  const files = [
+    '.github/workflows/publish.yml',
+    'docs/production-registry-controls.md',
+    ...[
+      'check-production-review',
+      'check-production-review.test',
+      'production-dispatch',
+      'workbench-first.test',
+      'workbench-next',
+    ].map((name) => 'tools/publishing/' + name + '.mjs'),
+  ].map((filename) => ({ filename, status: 'modified' }));
+  const check = (
+    change = {},
+    commit = {},
+    created_at = '2027-01-02T18:30:00Z',
+  ) =>
+    productionSource(
+      main,
+      { sha: main, parents: [{ sha: sourceSha }], files, ...commit },
+      { ...permission, ...change },
+      { created_at },
+    );
+  assert.equal(check(), sourceSha);
+  for (const key of Object.keys(permission))
+    assert.throws(() => check({ [key]: undefined }));
+  assert.throws(() => check({ coordinate: 'anarchitects-modeling-workbench' }));
+  assert.throws(() => check({}, { parents: [{ sha: main }] }));
+  assert.throws(() =>
+    check(
+      {},
+      { files: [...files, { filename: 'yarn.lock', status: 'modified' }] },
+    ),
+  );
+  assert.throws(() => check({}, { files: files.slice(1) }));
+  assert.throws(() => check({}, {}, '2027-01-02T18:20:00Z'));
+});

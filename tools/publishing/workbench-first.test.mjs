@@ -164,6 +164,11 @@ test('only the successful main producer and five-host artifact can enter intake'
     /workbench-next.*anarchitects-modeling-workbench/,
   );
   assert.equal(
+    jobs.publish.steps.find((s) => s.uses?.startsWith('actions/setup-node@'))
+      .with['registry-url'],
+    "${{ inputs.operation != 'workbench-next' && 'https://registry.npmjs.org' || '' }}",
+  );
+  assert.equal(
     jobs.publish.steps.find((s) =>
       s.run?.includes('production-dispatch.mjs transfer'),
     ).env.NODE_AUTH_TOKEN,
