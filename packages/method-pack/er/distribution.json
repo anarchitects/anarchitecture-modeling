@@ -3,5 +3,5 @@
   "license": "Apache-2.0",
   "origin": "Original Modeling Foundation logical ER definitions, guide and synthetic sales and split-shipment example. No external standard text or third-party examples.",
   "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/391",
-  "notes": "Adds calendar dates, decimal amounts and positive quantity declarations in foundation-er@1.1.0, logical-sales profile 2, plus optional association cardinality labels. Register both member-group rules. Keep foundation-er@1.0.0 and its policy for profile 1."
+  "notes": "Adds calendar dates, decimal amounts and positive quantity declarations in foundation-er@1.1.0, logical-sales profile 2, plus optional association cardinality labels. Register both member-group rules. Keep foundation-er@1.0.0 and its policy for profile 1. Includes optional, pinned rules for Workbench endpoint multiplicities."
 }

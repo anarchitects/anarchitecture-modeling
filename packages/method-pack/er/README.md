@@ -223,6 +223,15 @@ members and associations independently of this two-card view.
 Without the file, the example remains usable without a diagram. See the
 [shared projection example](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#optional-workbench-overview).
 
+### Instance bounds
+
+With a Workbench supporting `multiplicities`, supply the verified
+companion's `multiplicityRules` through the trusted context. On `r1`,
+the source is one Customer per Order. The target is zero or more Orders
+per Customer. Both ends are declared. Changing the diagram label leaves
+them unchanged. Published Workbench 0.0.1 can still project the model
+without the new bounds.
+
 ## Compatibility and support
 
 Both definitions use the `method` dimension with no required or conflicting
