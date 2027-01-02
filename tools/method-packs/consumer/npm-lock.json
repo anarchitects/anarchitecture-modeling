@@ -11,7 +11,7 @@
         "tslib": "2.9.1"
       },
       "devDependencies": {
-        "@anarchitects/modeling-workbench": "0.0.1",
+        "@anarchitects/modeling-workbench": "0.1.0",
         "typescript": "6.0.3"
       }
     },
@@ -41,28 +41,14 @@
       }
     },
     "node_modules/@anarchitects/modeling-workbench": {
-      "version": "0.0.1",
-      "resolved": "https://registry.npmjs.org/@anarchitects/modeling-workbench/-/modeling-workbench-0.0.1.tgz",
-      "integrity": "sha512-O+4cB9KCziR7KZyAPir+cJziYoFHpCmAETyCHYWXe+/bJAZglYMzTkyS+sAp+ZxdSVyB4Vk2Kkt8HtF+v1OUvQ==",
+      "version": "0.1.0",
+      "resolved": "https://registry.npmjs.org/@anarchitects/modeling-workbench/-/modeling-workbench-0.1.0.tgz",
+      "integrity": "sha512-uDXe5lTE/0P6/A2FtD+jG3DfdGs0qh0bMJPQZnXtrC0xUrnKKJ6ycPsaQ/Jm8S8Kf4yoHsrb5Kt/XjigQLvWtg==",
       "dev": true,
       "license": "Apache-2.0",
       "dependencies": {
         "@anarchitects/modeling-core": "0.1.1",
-        "@anarchitects/modeling-metamodel": "0.2.1"
-      }
-    },
-    "node_modules/@anarchitects/modeling-workbench/node_modules/@anarchitects/modeling-metamodel": {
-      "version": "0.2.1",
-      "resolved": "https://registry.npmjs.org/@anarchitects/modeling-metamodel/-/modeling-metamodel-0.2.1.tgz",
-      "integrity": "sha512-hQdPmMoHN0nOd6cjx8HUOk9Kzrmv+ZTGGQzeL5Z0dLefCQ5yy8r15XhLw0bmhmSuapwCmb+NLBC+bHeC9h+i9A==",
-      "dev": true,
-      "license": "Apache-2.0",
-      "dependencies": {
-        "@anarchitects/modeling-core": "0.1.1",
-        "tslib": "^2.3.0"
-      },
-      "engines": {
-        "node": "^24.0.0"
+        "@anarchitects/modeling-metamodel": "0.2.4"
       }
     },
     "node_modules/tslib": {
