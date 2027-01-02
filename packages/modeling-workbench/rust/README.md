@@ -131,6 +131,23 @@ for its instance label. Names remain the labels for elements and members.
 Version 1 is a typed Rust API. It adds no archive fields, renderer dependencies
 or serialization requirements to existing Method Packs.
 
+## Instance bounds
+
+In the workspace build, call `scene.multiplicities(&rules)` on a checked
+projection. The published 0.0.1 crate predates this method. Each
+`projection::MultiplicityRule` names a fully qualified relationship type
+and either `MultiplicityEvidence::Declared` property selectors or
+`MultiplicityEvidence::Reference` key, role and nullability selectors.
+Supply trusted rules independently of the presentation. Unknown types,
+duplicate rules and incompatible selectors return an error.
+
+Each result borrows one relationship reference. Source counts source
+instances per target. Target counts target instances per source. Match
+`Bound::Declared`, `Bound::Derived` or `Bound::Unspecified` on each minimum
+and maximum. `Maximum::Unbounded` means no upper limit. With an empty
+rule slice all bounds are unspecified, even for one-member ports.
+Projection leaves the snapshot and its pins intact.
+
 ## Run the native example
 
 From the repository root, follow the [workspace setup](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-workbench-rust@0.0.1/README.md#development)

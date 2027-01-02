@@ -179,6 +179,14 @@ fn keys_and_endpoint_ports_keep_member_identity_and_cardinality() {
         }
     );
     assert!(definition.roles[0].ordered);
+    // Each role binds exactly one member. Neither end declares instance bounds.
+    let bounds = scene.multiplicities(&[]).unwrap();
+    assert_eq!(bounds.len(), 1);
+    assert_eq!(bounds[0].relationship, ports[0].relationship);
+    for end in [bounds[0].source, bounds[0].target] {
+        assert_eq!(end.min, Bound::Unspecified);
+        assert_eq!(end.max, Bound::Unspecified);
+    }
 }
 
 #[test]
