@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       workbench:
-        description: Prepare only the first Workbench crate and npm package
+        description: Prepare only the next Workbench crate and npm package
         type: boolean
         default: false
 permissions:

@@ -32,8 +32,13 @@ export function createPublishWorkspace(
         report.artifacts[name].manifest.name,
         '@anarchitects/modeling-workbench',
       );
-      assert.equal(report.artifacts[name].manifest.version, '0.0.1');
-      assert.deepEqual(histories[name], []);
+      const { manifest, artifactVersion } = report.artifacts[name];
+      assert.equal(manifest.version, artifactVersion);
+      if (artifactVersion === '0.0.1') assert.deepEqual(histories[name], []);
+      else {
+        assert.ok(histories[name].includes('0.0.1'));
+        assert.ok(!histories[name].includes(artifactVersion));
+      }
     } else if (name.startsWith('method-pack-')) {
       assert.deepEqual(publishNames, [name]);
       assert.ok(

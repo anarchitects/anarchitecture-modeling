@@ -5,9 +5,37 @@ included the two unprefixed crates and the npm 0.1.0 pair. The [verification rec
 links the reviewed archive identities, installation results and recovery limits.
 The [first four-archive release](#first-release-record) remains historical evidence.
 
+## Subsequent Workbench releases
+
+After 0.0.1, the paired Workbench route uses trusted publishing only.
+Keep Rust and npm histories independent. This route requires Nx to select
+both projects. If only one changes, stop before creating tags.
+
+1. With full tags, run `node tools/release/workbench-next.mjs preview PROJECT`
+   for `modeling-workbench-rust` and `modeling-workbench` separately. Use
+   `apply` on clean branches in that order. Align the embedded **crate**
+   version in the runtime and tests. Verify both with `prepared` after
+   merging. The two distributions can have different versions.
+2. On main dispatch `production-candidate.yml` with `workbench` enabled.
+   Verify the successful five-host run, retained `workbench-proof`, both
+   digests, exact dependencies and Safari as in the original procedure.
+3. Use separate owner records on #312 as below with operation
+   `workbench-next` and authentication `oidc`. Readiness must also supply
+   `bindings` keyed by both published package names. Each has provider
+   `github`, repository `anarchitects/anarchitecture-modeling`, workflow
+   `publish.yml` and environment `cargo-release` or `npm-release` respectively.
+4. Only after owner acceptance use the protected creation window for
+   each exact ledger tag and restore the freeze immediately. Dispatch
+   `publish.yml` on main once per coordinate with the run, artifact and
+   decision IDs. Bind each fresh authorization to its dispatch before
+   environment approval. Verify the crate and its publisher before npm.
+   Reconcile uncertain outcomes against registry bytes and provenance.
+   Never resubmit matching bytes. The bootstrap path is retired.
+
 ## Workbench first release
 
-The first Workbench releases use the existing protected publishers. The private
+The first Workbench releases used the protected publishers. The following
+steps record the historical bootstrap procedure. The private
 workspace and binding crates cannot be published directly. Keep the two
 projects separate from the established Core and Metamodel release groups.
 

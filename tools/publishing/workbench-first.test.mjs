@@ -157,12 +157,17 @@ test('only the successful main producer and five-host artifact can enter intake'
     ),
   );
   const { jobs } = parse(readFileSync('.github/workflows/publish.yml', 'utf8'));
-  assert.match(jobs['production-intake'].if, /workbench-first.*bootstrap/);
+  assert.match(jobs['production-intake'].if, /workbench-next.*oidc/);
+  assert.doesNotMatch(jobs['cargo-bootstrap'].if, /workbench/);
   assert.match(
+    jobs['cargo-oidc'].if,
+    /workbench-next.*anarchitects-modeling-workbench/,
+  );
+  assert.equal(
     jobs.publish.steps.find((s) =>
       s.run?.includes('production-dispatch.mjs transfer'),
     ).env.NODE_AUTH_TOKEN,
-    /workbench-first.*bootstrap.*NPM_BOOTSTRAP_TOKEN/,
+    undefined,
   );
   assert.equal(jobs['cargo-bootstrap'].permissions['id-token'], undefined);
 });
