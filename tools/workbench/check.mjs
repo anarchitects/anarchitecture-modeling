@@ -98,12 +98,14 @@ try {
   const { context, session } = fixture('logical');
   const pins = context.runtime;
   assert.deepEqual(api.runtime(), pins);
-  // A published 0.0.1 host must not silently switch to the workspace runtime.
-  const published = { ...context, runtime: { ...pins, metamodel: '0.1.1' } };
-  assert.deepEqual(api.execute(published, session, { kind: 'project' }), {
-    ok: false,
-    error: { code: 'runtime-mismatch' },
-  });
+  // Reject both the published host and the previous workspace tuple.
+  for (const metamodel of ['0.1.1', '0.1.2']) {
+    const stale = { ...context, runtime: { ...pins, metamodel } };
+    assert.deepEqual(api.execute(stale, session, { kind: 'project' }), {
+      ok: false,
+      error: { code: 'runtime-mismatch' },
+    });
+  }
   const metadata = JSON.parse(
     execFileSync('cargo', [
       'metadata',

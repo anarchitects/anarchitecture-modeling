@@ -23,7 +23,7 @@ export function fixture(method) {
       contract: 1,
       workbench: '0.0.1',
       core: '0.0.2',
-      metamodel: '0.1.2',
+      metamodel: '0.1.3',
     },
     modelId,
     profile,
