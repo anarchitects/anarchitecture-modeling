@@ -4,6 +4,13 @@ Version numbers below identify releases and compatibility changes. For normal
 installation, follow the [consumer guide](README.md#installation-and-compatibility)
 and keep your dependency lockfile.
 
+## Metamodel 0.2.4
+
+Node-API and browser WASM use Rust Metamodel 0.1.4. Packs can now
+declare [fixed source and target types](api.md#validate-a-fixed-pair-of-member-types)
+for ordered member groups. The npm Core pin remains 0.1.1.
+See the [upgrade and rollback steps](migration.md#upgrading-to-metamodel-024).
+
 ## Metamodel 0.2.3
 
 Node-API and browser WASM expose `validateNotationRegistry` from Rust

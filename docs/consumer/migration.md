@@ -65,6 +65,16 @@ references. Check host-specific packaging and lifecycle behavior separately; the
 portable example cannot prove that a native extension, server or browser host
 works. Avoid shipping two competing Foundation implementations during transition.
 
+## Upgrading to metamodel 0.2.4
+
+Keep Core 0.1.1 with npm Metamodel 0.2.4, or Core 0.0.2 with Rust
+Metamodel 0.1.4. Existing packs need no changes. Before adopting
+[fixed type pairs](api.md#validate-a-fixed-pair-of-member-types), verify
+every reader, including any runtime embedded in Workbench. Use a new
+pack pin for the new rule. On rollback, restore the previous lockfile,
+pack definitions and compatible checkpoints. With this rule, npm 0.2.3
+reports partial coverage and Rust 0.1.3 rejects the operator at load time.
+
 ## Upgrading to metamodel 0.2.3
 
 Keep Core 0.1.1 and install Metamodel 0.2.3. Rust consumers can use
