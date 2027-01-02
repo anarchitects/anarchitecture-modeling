@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 const member = (s, id) => s.model.members.find((m) => m.id === id);
 const binding = (s, subject) =>
   s.constraints.find((b) => b.subject.id === subject);
+// A versioned dimension binds both identity and history.
 const group = (s, subject, role) =>
-  binding(s, subject).instance.roles.find((r) => r.role === role).group.members;
+  s.constraints
+    .filter((b) => b.subject.id === subject)
+    .flatMap((b) => b.instance.roles)
+    .find((r) => r.role === role).group.members;
 
 // The runtime checks role membership. The intended dimensions and lookup
 // choices belong to each example.
@@ -34,7 +38,7 @@ export function change(pack, examples) {
     .find((p) => p.id === 'dim:unit')
     .value.permittedValues.push('USD');
   member(examples['order-line'], 'net').properties['dim:unit'].value = 'USD';
-  return '1.2.0';
+  return '1.3.0';
 }
 
 export function cases({ pack, examples, policy, workbench }, previous) {
@@ -51,6 +55,27 @@ export function cases({ pack, examples, policy, workbench }, previous) {
     shipped: 'date',
   });
   const retail = examples.retail;
+  const productHistory = (b) =>
+    b.subject.id === 'product' &&
+    b.instance.definition.id === 'dim:type-2-history';
+  const history = (s) => s.constraints.find(productHistory);
+  // M3 checks role counts within each binding. This example uses one policy.
+  assert.equal(retail.constraints.filter(productHistory).length, 1);
+  assert.equal(member(retail, 'store-name').type, 'dim:overwrite-attribute');
+  assert.equal(member(retail, 'store-name').owner.id, 'store');
+  for (const [role, id] of [
+    ['business-id', 'product-id'],
+    ['lookup-key', 'product-key'],
+    ['tracked', 'product-category'],
+    ['valid-from', 'product-from'],
+    ['valid-until', 'product-until'],
+    ['current', 'product-current'],
+  ]) {
+    assert.deepEqual(
+      group(retail, 'product', 'dim:' + role).map((m) => m.id),
+      [id],
+    );
+  }
   if (!previous) checkViews(retail, workbench);
   checkStar(retail, 'sales', ['order', 'line'], {
     sold: 'product',
@@ -109,6 +134,13 @@ export function cases({ pack, examples, policy, workbench }, previous) {
     '/ok': false,
     '/diagnostics/0/code': 'missing-pack',
   });
+  const priorRetail = structuredClone(retail.profile);
+  priorRetail.version = '1';
+  priorRetail.selections[0].pack.version = '1.1.0';
+  add('no-implicit-history', 'composeModelingProfile', [priorRetail, [pack]], {
+    '/ok': false,
+    '/diagnostics/0/code': 'missing-pack',
+  });
   const valid = {
     '/status': 'valid',
     '/semantics/semantics': 'complete',
@@ -130,6 +162,90 @@ export function cases({ pack, examples, policy, workbench }, previous) {
     'assessDocument',
     [{ snapshot: retail, commands: [] }, context],
     valid,
+  );
+  invalid(
+    'missing-history',
+    (s) => (s.constraints = s.constraints.filter((b) => !productHistory(b))),
+    'validation.missing-constraint',
+    retail,
+  );
+  for (const role of ['tracked', 'valid-from', 'valid-until', 'current']) {
+    invalid(
+      'missing-' + role,
+      (s) => group(s, 'product', 'dim:' + role).splice(0),
+      'validation.role-cardinality',
+      retail,
+    );
+  }
+  for (const [id, role, target] of [
+    ['version-as-business-id', 'business-id', 'product-key'],
+    ['business-id-as-version', 'lookup-key', 'product-id'],
+    ['identifier-as-tracked', 'tracked', 'product-id'],
+    ['end-as-start', 'valid-from', 'product-until'],
+    ['flag-as-end', 'valid-until', 'product-current'],
+    ['version-as-flag', 'current', 'product-key'],
+  ]) {
+    invalid(
+      id,
+      (s) => (group(s, 'product', 'dim:' + role)[0].id = target),
+      'validation.member-type',
+      retail,
+    );
+  }
+  invalid(
+    'overwrite-as-business-id',
+    (s) => (group(s, 'store', 'dim:business-id')[0].id = 'store-name'),
+    'validation.member-type',
+    retail,
+  );
+  invalid(
+    'overwrite-as-tracked',
+    (s) => (member(s, 'product-category').type = 'dim:overwrite-attribute'),
+    'validation.member-type',
+    retail,
+  );
+  invalid(
+    'foreign-version-key',
+    (s) => (group(s, 'product', 'dim:lookup-key')[0].id = 'store-key'),
+    'validation.member-owner',
+    retail,
+  );
+  invalid(
+    'unversioned-flag',
+    (s) => (member(s, 'product-current').owner.id = 'store'),
+    'validation.owner-type',
+    retail,
+  );
+  invalid(
+    'two-current-flags',
+    (s) => {
+      s.model.members.push({
+        ...member(s, 'product-current'),
+        id: 'alternate',
+      });
+      const flags = group(s, 'product', 'dim:current');
+      flags.push({ ...flags[0], id: 'alternate' });
+    },
+    'validation.role-cardinality',
+    retail,
+  );
+  add(
+    'history-unregistered',
+    'assessDocument',
+    [
+      { snapshot: retail, commands: [] },
+      {
+        ...context,
+        validationRules: rules.filter(
+          (r) => r.rule.id !== 'dim:type-2-history-shape',
+        ),
+      },
+    ],
+    {
+      '/status': 'unsupported',
+      '/semantics/semantics': 'partial',
+      '/semantics/diagnostics/0/code': 'validation.unsupported-rule',
+    },
   );
   const stated = structuredClone(retail);
   group(stated, 'inventory', 'dim:grain-members').splice(0);
@@ -407,6 +523,110 @@ export function cases({ pack, examples, policy, workbench }, previous) {
     'openDocumentSession',
     [{ snapshot: retail, commands: [] }],
     { '/checkpoint/snapshot': retail },
+  );
+  // The session supports adding a tracked attribute. Converting an existing
+  // attribute in place is a separate migration decision.
+  const label = {
+    ...member(retail, 'product-category'),
+    id: 'product-label',
+    name: 'Product label',
+  };
+  const versioned = structuredClone(retail);
+  versioned.model.revision = '1';
+  versioned.model.members.push(label);
+  group(versioned, 'product', 'dim:tracked').push({
+    kind: 'member',
+    modelId: retail.model.id,
+    id: label.id,
+  });
+  const historyEdit = { ...edit, expectedRevision: '0', nextRevision: '1' };
+  const storeName = member(retail, 'store-name');
+  add(
+    'prevent-conversion',
+    'prepareSessionCommand',
+    [
+      result('open-retail'),
+      {
+        ...historyEdit,
+        id: 'convert-name',
+        edits: [
+          {
+            kind: 'replace-member',
+            expected: storeName,
+            value: { ...storeName, type: 'dim:attribute' },
+          },
+        ],
+      },
+      context,
+    ],
+    { '/status': 'rejected', '/diagnostics/0/code': 'command.conversion' },
+  );
+  add(
+    'track-label',
+    'prepareSessionCommand',
+    [
+      result('open-retail'),
+      {
+        ...historyEdit,
+        id: 'track-label',
+        edits: [
+          { kind: 'create-member', value: label },
+          {
+            kind: 'replace-constraint',
+            expected: history(retail),
+            value: history(versioned),
+          },
+        ],
+      },
+      context,
+    ],
+    {
+      '/status': 'prepared',
+      '/assessment/status': 'valid',
+      '/candidate/checkpoint/snapshot': versioned,
+    },
+  );
+  const tracked = result('track-label/candidate/checkpoint');
+  add('save-history', 'encodeDocument', [tracked, context], {
+    '/status': 'encoded',
+  });
+  add(
+    'reopen-history',
+    'decodeDocument',
+    [result('save-history/bytes'), context],
+    {
+      '/status': 'decoded',
+      '/classification': 'valid',
+      '/checkpoint': tracked,
+    },
+  );
+  const updated = result('reopen-history/checkpoint/snapshot');
+  compare(
+    'history-diff',
+    updated,
+    {
+      ...different,
+      '/differences/0/location/path': [
+        'element',
+        'product',
+        pin.id,
+        pin.version,
+        pin.contractVersion,
+        'dim:type-2-history',
+      ],
+      '/differences/1/kind': 'added',
+      '/differences/1/location/path': ['members', label.id],
+    },
+    retail,
+  );
+  const shuffled = structuredClone(retail);
+  history(shuffled).instance.roles.reverse();
+  shuffled.constraints.reverse();
+  compare(
+    'stable-history-diff',
+    updated,
+    { '': result('history-diff') },
+    shuffled,
   );
   daily.model.revision = '1';
   add(

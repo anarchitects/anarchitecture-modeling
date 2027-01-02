@@ -140,7 +140,7 @@ archives predate them. The semantic pins remain
 `foundation-er@1.0.0` and `foundation-relational@1.0.0`, M3 contract `1`.
 
 The [Dimensional example](dimensional/README.md#project-the-retail-views)
-selects `foundation-dimensional@1.1.0`. Use the companion's named retail
+selects `foundation-dimensional@1.2.0`. Use the companion's named retail
 snapshot, even though `./example` still loads the smaller order-line star.
 One companion can bind several views of the same snapshot. The released
 Dimensional 0.0.2 wrapper predates this companion.

@@ -2,7 +2,7 @@
 
 This Method Pack models sales transactions and daily stock snapshots.
 It uses a bounded subset of Kimball dimensional modeling. The semantic
-selection is `foundation-dimensional@1.1.0`, contract `1`, in the `method`
+selection is `foundation-dimensional@1.2.0`, contract `1`, in the `method`
 dimension. No sibling pack is required.
 
 In a verified format 1 ZIP, read `manifest.json` for artifact identity and
@@ -46,10 +46,49 @@ undefined. Never sum the ratios. Units on hand are semi-additive. The
 balances across days would count stock repeatedly. `dim:calculation` is
 descriptive text and must never be executed.
 
+## Declare slowly changing dimensions
+
+**Type 1 overwrites a value.** Store number identifies the store. A spelling
+correction to its display name (`store-name`, a `dim:overwrite-attribute`)
+replaces the name for that business identity. The correction alone creates
+no new version. An ordinary `dim:attribute` carries no change policy.
+
+**Type 2 preserves versions.** Product is a `dim:versioned-dimension`.
+A change of category calls for a new version with the same Product code
+(`product-id`) and a different surrogate (`product-key`). Both facts use
+that lookup member. The applicable version depends on the business time
+of the sale or observation. The pack cannot choose it for a row.
+
+Bind both `dim:dimension-identity` and `dim:type-2-history` to Product.
+The latter requires the following members on that same dimension.
+
+| History role      | Retail member      | Meaning                                                                              |
+| ----------------- | ------------------ | ------------------------------------------------------------------------------------ |
+| `dim:tracked`     | `product-category` | One or more distinct `dim:tracked-attribute` members whose changes trigger a version |
+| `dim:valid-from`  | `product-from`     | One inclusive start                                                                  |
+| `dim:valid-until` | `product-until`    | One exclusive end                                                                    |
+| `dim:current`     | `product-current`  | One `dim:current-flag` indicating the current version                                |
+
+For example, if a product changes category on 1 July, the old version
+ends and the new one starts on 1 July. A June sale retains its earlier
+category. A July snapshot uses the new one. The end member is required
+even when the consumer represents an open end without a date value.
+
+To track another detail, create a tracked attribute and add its reference
+to `dim:tracked` in the same edit. A Type 1 attribute can also coexist on
+a versioned dimension. Changing its type in place is refused. Review any
+conversion and its effect on existing history separately.
+
+Validation checks member types, ownership and counts within each binding.
+Use one history binding per dimension. The runtime permits repeated
+bindings, so review competing policies and unused members. The
+declaration neither loads history nor verifies business keys in data,
+interval continuity, unique version keys or exactly one current row.
+
 ## Project the retail views
 
 The optional `workbench.json` (npm `./workbench`) selects only
-`examples/retail.json` and its exact `retail-constellation@1` profile.
+`examples/retail.json` and its exact `retail-constellation@2` profile.
 Follow the [Workbench overview procedure](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#optional-workbench-overview)
 with Workbench 0.0.1. Use the plain snapshot without the companion.
 Apply the companion only to a new example session. Preserve saved views.
@@ -118,7 +157,7 @@ import { validateModel } from '@anarchitects/modeling-metamodel';
 
 const pin = {
   id: 'foundation-dimensional',
-  version: '1.1.0',
+  version: '1.2.0',
   contractVersion: '1',
 };
 const register = (id, operator) => ({
@@ -135,6 +174,7 @@ const result = validateModel({
   rules: [
     register('dim:fact-structure-shape', 'foundation:member-group'),
     register('dim:dimension-identity-shape', 'foundation:member-group'),
+    register('dim:type-2-history-shape', 'foundation:member-group'),
     register('dim:key-pair-shape', 'foundation:endpoint-member-groups'),
     register(
       'dim:reference-membership-shape',
@@ -153,6 +193,10 @@ Repeat with `./examples/retail.json`. In a disposable copy replace
 `stocked` in the inventory grain with `sold`. Both point at Product,
 but `sold` belongs to Sales. Expect `validation.member-owner`.
 
+In a fresh retail copy, replace `product-until` in the history binding
+with `product-from`. Expect `validation.member-type`. Removing the entire
+history binding from Product yields `validation.missing-constraint`.
+
 In the smaller order-line example, change the `dim:via` value on the
 `shipped` member from `ref-shipped` to `ref-ordered` in a disposable copy
 of the example. Run the same script again. Both links connect Sale to Date,
@@ -162,33 +206,34 @@ and `validation.member-reference-role` on `shipped`.
 For native Rust use `anarchitects-modeling-metamodel` 0.1.2 with core
 0.0.2. Pass the original manifest and definition bytes to
 [`load_method_packs`](https://docs.rs/anarchitects-modeling-metamodel/0.1.2/anarchitects_modeling_metamodel/fn.load_method_packs.html)
-with the reviewed artifact coordinate and semantic pin. Register the four
+with the reviewed artifact coordinate and semantic pin. Register the five
 rules above when assessing the model. The npm bindings use core 0.1.1.
 For WASM initialize the public `/wasm` entries before synchronous calls.
 
 ## Coverage by semantic version
 
-| Technique               | 1.0.0                                                                            | 1.1.0 and remaining limits                                                                                                                                                                       |
-| ----------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Fact grain              | Required statement and one or more grain fields                                  | Required string and zero or more ordered, distinct fields or roles. Owner, type and existence are checked. Meaning, completeness and nonblank wording require review.                            |
-| Identity and references | Business identifier, one surrogate lookup member, typed role and endpoint checks | Same checks. Confirm the chosen lookup key if several surrogates exist. Both examples verify the exact choice.                                                                                   |
-| Multiple facts          | Independent facts could share elements                                           | Retail demonstrates shared dimensions. Business conformance across independent definitions still needs review.                                                                                   |
-| Measures                | Sum or non-additive, count or EUR                                                | Adds semi-additive intent, typed role references, ratio units and calculation notes. Review axis ownership, completeness and unit compatibility. No aggregation engine.                          |
-| Presentation            | Plain snapshot                                                                   | Optional retail views, labels and notation. Host owns layout, interaction and accessibility.                                                                                                     |
-| Dimension history       | No history policy                                                                | Planned separately. Type 1 would declare replacement by business identity. Type 2 would distinguish version surrogates, validity bounds and current-row intent. Neither policy is enforced here. |
+| Technique               | 1.0.0                                                                            | 1.1.0                                                                               | 1.2.0 and remaining limits                                                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Fact grain              | Required statement and one or more grain fields                                  | Required string and zero or more ordered, distinct fields or roles                  | Same owner, type and existence checks. Review meaning, completeness and nonblank wording.                                               |
+| Identity and references | Business identifier, one surrogate lookup member, typed role and endpoint checks | Same checks                                                                         | Includes versioned targets. Confirm the chosen lookup key if several surrogates exist.                                                  |
+| Multiple facts          | Independent facts could share elements                                           | Shared retail dimensions                                                            | Both facts use the same Product version key. Review conformance across independent definitions.                                         |
+| Measures                | Sum or non-additive, count or EUR                                                | Adds semi-additive intent, typed role references, ratio units and calculation notes | Review axis ownership, completeness and unit compatibility. No aggregation engine.                                                      |
+| Presentation            | Plain snapshot                                                                   | Optional retail views, labels and notation                                          | Includes history roles and versioned dimension notation. Host owns layout, interaction and accessibility.                               |
+| Dimension history       | No policy                                                                        | No policy                                                                           | Type 1 overwrite attributes and Type 2 tracked changes, validity bounds and current flag. Loading and row-level checks remain external. |
 
-Both versions require measures and dimension roles on every fact.
+All versions require measures and dimension roles on every fact.
 `dim:reference-membership` checks that each role is the source member of
-its own `dim:via` relationship. Data-row uniqueness, historical interval
-checks, loading, transformations, DDL and vendor-specific mapping remain
-outside the pack.
+its own `dim:via` relationship. Data-row uniqueness, transformations,
+DDL and vendor-specific mapping remain outside the pack.
 
 Keep the exact definition and rule policy with saved documents. The
-released 0.0.2 artifact selects `foundation-dimensional@1.0.0` and its
-order-line example uses `sales-star@1`. This example now uses `sales-star@2`.
-A new pack cannot satisfy an old selection. Review any migration separately,
-including the document profile, constraint references and saved bindings.
-Retain the original for rollback and reject partial coverage.
+released 0.0.2 artifact selects `foundation-dimensional@1.0.0` and
+`sales-star@1`. The 1.1.0 source example uses `sales-star@2` and
+`retail-constellation@1`. This definition selects `sales-star@3` and
+`retail-constellation@2`. A new definition cannot satisfy an old selection.
+Review the document profile, constraint references, history policy and
+saved views before migrating. Retain the original for rollback and reject
+partial coverage.
 
 ## Scope and provenance
 
