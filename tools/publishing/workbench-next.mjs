@@ -117,8 +117,11 @@ export async function inspectWorkbenchNext(
   assert.equal(metadata.name, js.name);
   assert.ok(metadata.maintainers.some((m) => m.name === config.owner));
   const present = Object.hasOwn(metadata.versions, pkg.version);
+  // npm may retain its initial staging entry. As for Method Packs, keep it
+  // in the pre-upload registry check but exclude it from Git tag history.
+  const versions = Object.keys(metadata.versions);
   assert.deepEqual(
-    Object.keys(metadata.versions).sort(compare),
+    versions.filter((v) => v !== '0.0.0-stage').sort(compare),
     present ? [...pkg.history, pkg.version] : pkg.history,
   );
   assert.equal(
@@ -138,7 +141,9 @@ export async function inspectWorkbenchNext(
     await verifyNpmProvenance(pkg, sourceSha, request);
   }
   return {
-    histories: { [js.project]: [...pkg.history].sort() },
+    histories: {
+      [js.project]: versions.filter((v) => v !== pkg.version).sort(),
+    },
     artifacts: { [js.project]: artifact },
     present: [!!current, present],
   };
