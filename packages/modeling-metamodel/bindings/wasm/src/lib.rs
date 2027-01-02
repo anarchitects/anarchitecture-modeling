@@ -101,6 +101,7 @@ projection!(
     (v: Value),
     helpers::validate_model(v)?
 );
+projection!(notationRegistry, (v: Value), helpers::notation_registry(v)?);
 projection!(
     occurrenceNotation,
     (v: Value, resolve: bool),
