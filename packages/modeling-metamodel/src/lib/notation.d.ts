@@ -45,6 +45,27 @@ export type NotationResult = {
         readonly accessibilityAssessment: 'pending-host-verification';
     };
 };
+export interface NotationRegistryInput {
+    readonly composition: ComposedModelingProfile;
+    readonly registry?: readonly NotationDefinition[];
+    readonly theme?: HostTheme;
+}
+export interface NotationRegistryDiagnostic {
+    readonly code: Exclude<NotationDiagnosticCode, 'notation.forbidden-override' | 'notation.missing-accessibility'>;
+    readonly severity: 'error';
+    readonly message: string;
+    readonly notation: NotationReference;
+    /** Path from the input, including zero-based registry and override indices. */
+    readonly path: readonly (string | number)[];
+}
+export type NotationRegistryResult = {
+    readonly ok: true;
+} | {
+    readonly ok: false;
+    readonly diagnostics: readonly NotationRegistryDiagnostic[];
+};
+/** Check all supplied definitions and optional theme tokens before opening a document. */
+export declare function validateNotationRegistry(input: NotationRegistryInput): NotationRegistryResult;
 export interface OccurrenceNotationInput {
     readonly model: ModelDocument;
     readonly view: DiagramView;

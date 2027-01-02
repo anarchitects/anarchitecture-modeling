@@ -1,6 +1,7 @@
 # Public API reference
 
-The package-root exports below cover Core 0.1.1 and Metamodel 0.2.2.
+The package-root exports below cover Core 0.1.1 and Metamodel 0.2.2 plus the
+unreleased registry check described below.
 The Node root and `/native` are synchronous after import. The browser root
 and `/wasm` also export `init(): Promise<void>`. Await initialization for
 each package before making synchronous calls. See the [host examples](README.md#installation-and-compatibility).
@@ -29,6 +30,45 @@ Supply every selected definition, including dependencies, to
 The pack builder emits `pack.json` for JSON and YAML sources. The byte loader
 `load_method_packs` belongs to the Rust crate. The npm packages expose no ZIP
 reader, YAML parser or new JavaScript loader.
+
+## Validate a notation registry before opening a document
+
+This addition requires a build newer than npm Metamodel 0.2.2 or Rust 0.1.2.
+Use the exact composition returned by the selected packs. The check is optional
+and needs no model, view, binding, command or session.
+
+```js
+import {
+  composeModelingProfile,
+  validateNotationRegistry,
+} from '@anarchitects/modeling-metamodel';
+
+const composed = composeModelingProfile(profile, packs);
+if (composed.ok) {
+  const result = validateNotationRegistry({
+    composition: composed.value,
+    registry: companion.notations,
+    theme,
+  });
+  if (!result.ok) {
+    for (const { notation, path, code, message } of result.diagnostics) {
+      console.warn(notation.id, path, code, message);
+    }
+  }
+}
+```
+
+Omit `registry` for an empty registry. Each supplied definition is checked,
+including unused definitions. Exact references must be unique and point to
+an element or relationship in the owning pack. Defaults must include the
+required tokens and a non-color cue. Supplying `theme` also checks token
+values for defaults and **every permitted override**. A diagnostic path such
+as `["registry", 1, "defaults", "fillToken"]` locates a field on the second
+definition. The host decides whether to proceed.
+
+Keep using `validateOccurrenceNotation` for actual labels and overrides and
+`resolveOccurrenceNotation` for the effective appearance. The renderer still
+verifies contrast. This check does not change document or command admission.
 
 ## Bind properties and constraints to existing types
 
@@ -382,6 +422,7 @@ resolveOccurrenceNotation
 resolveTypeDefinition
 reviewDeletion
 validateModel
+validateNotationRegistry
 validateOccurrenceNotation
 ```
 
@@ -471,6 +512,9 @@ NotationDefinition
 NotationDiagnostic
 NotationDiagnosticCode
 NotationReference
+NotationRegistryDiagnostic
+NotationRegistryInput
+NotationRegistryResult
 NotationResult
 NotationValidationResult
 OccurrenceNotationBinding

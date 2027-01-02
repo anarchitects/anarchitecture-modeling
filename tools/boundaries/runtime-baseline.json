@@ -152,7 +152,7 @@
         "lib/extensions.d.ts": "e449ebf41c8bb66f402b3f1ed9bb4dcb1217f35fd13572b78c61c842076b5bec",
         "lib/external-references.d.ts": "81aeb5fd3db44d08d9b079e9e98cb68559be923c3392767627b76025f07763fd",
         "lib/modeling-metamodel.d.ts": "b823add7ef41e1ab8631306f9b5ffed9255b3d77bda199ad0ba7d9a6c221603f",
-        "lib/notation.d.ts": "d283e5dc0897ce9ccd7841b33971fd44263c5d639100f7a7f1be09076171d64d",
+        "lib/notation.d.ts": "88f2884ed063e3c15b2b4f4994b72c7c2d762e211a10f9b755bfc54b2644e560",
         "lib/plan-preparation.d.ts": "03531f8ba79c01570a28579ebfc15fbb7dfac81e84829b38787db24338d01bae",
         "lib/semantic-commands.d.ts": "627145ee730bf69653186eb5ba78e04da5b4528c8cbf4365c1c7cfbc92e945fc",
         "lib/semantic-comparison-contracts.d.ts": "69b2a83bf099501cf484e6ed7a495f2c04ac9dd82c90eebe1da309ae9aaf1177",

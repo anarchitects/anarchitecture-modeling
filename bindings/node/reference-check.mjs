@@ -28,7 +28,9 @@ for (const [actual, reference] of [
   [core, refCore],
   [meta, refMeta],
 ]) {
-  assert.deepEqual(Object.keys(actual), Object.keys(reference));
+  const expected = new Set(Object.keys(reference));
+  if (actual === meta) expected.add('validateNotationRegistry');
+  assert.deepEqual(Object.keys(actual), [...expected].sort());
   for (const [name, value] of Object.entries(reference))
     if (typeof value !== 'function')
       assert.deepEqual(actual[name], value, name);

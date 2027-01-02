@@ -8,6 +8,15 @@ modeling tools. You supply the model definitions; the package supplies compositi
 validation, comparison and editing mechanisms. It does not include a particular
 modeling standard, editor UI or database adapter.
 
+## Check notation before opening a model
+
+In builds after 0.2.2, pass a successful profile composition to
+`validateNotationRegistry({ composition, registry, theme })`. Both the registry
+and theme are optional. Inspect `result.diagnostics` when `result.ok` is false
+to locate invalid definitions, including unused connectors. See the
+[registry example](../../docs/consumer/api.md#validate-a-notation-registry-before-opening-a-document).
+The host still verifies rendered contrast and validates individual occurrences.
+
 ## Install
 
 Use **Node.js 24** and ES modules for the quick start. TypeScript declarations

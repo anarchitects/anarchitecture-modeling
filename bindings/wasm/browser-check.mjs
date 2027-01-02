@@ -103,7 +103,70 @@ for (const name of ['modeling-core', 'modeling-metamodel']) {
 const [core, meta] = selected
   ? [selected.core, selected.meta]
   : referenceModules;
+// Exercise the ER companion in both runtimes without opening the example model.
+async function notationCases() {
+  const entry = installed
+    ? resolve(
+        installed,
+        'node_modules/@anarchitects/modeling-metamodel/native/index.mjs',
+      )
+    : resolve('packages/modeling-metamodel/dist/index.js');
+  const native = await import(pathToFileURL(entry));
+  // Historical installed pairs predate this additive API.
+  if (installed && !Object.hasOwn(native, 'validateNotationRegistry'))
+    return {};
+  const pack = JSON.parse(readFileSync('packages/method-pack/er/pack.json'));
+  const {
+    presentation: { profile },
+    notations,
+  } = JSON.parse(readFileSync('packages/method-pack/er/workbench.json'));
+  const composed = native.composeModelingProfile(profile, [pack]);
+  assert.equal(composed.ok, true);
+  const theme = { id: 'paper', tokens: { paper: '#ffffff', ink: '#18273c' } };
+  const broken = structuredClone(notations);
+  const connector = broken.find((d) => d.type.kind === 'relationship');
+  connector.defaults = {
+    shape: 'line',
+    fillToken: 'paper',
+    strokeToken: 'ink',
+    textToken: 'ink',
+  };
+  const unused = {
+    ...connector,
+    reference: { ...connector.reference, id: 'er:unused' },
+  };
+  const cases = [
+    [{}, []],
+    [{ registry: notations, theme }, []],
+    [{ registry: broken, theme }, Array(3).fill('notation.invalid-definition')],
+    [
+      { registry: [...notations, unused] },
+      Array(3).fill('notation.invalid-definition'),
+    ],
+    [
+      {
+        registry: notations,
+        theme: { id: 'paper', tokens: { ink: '#18273c' } },
+      },
+      ['notation.missing-theme-token'],
+    ],
+  ].map(([options, codes]) => {
+    const expected = native.validateNotationRegistry({
+      composition: composed.value,
+      ...options,
+    });
+    assert.equal(expected.ok, codes.length === 0);
+    if (!expected.ok)
+      assert.deepEqual(
+        expected.diagnostics.map((d) => d.code),
+        codes,
+      );
+    return { options, expected };
+  });
+  return { profile, pack, cases };
+}
 const fixtures = JSON.stringify({
+  notation: await notationCases(),
   calls: fixtureCalls(core, meta),
   data: fixtureInputs(),
   captures: captures.length,
