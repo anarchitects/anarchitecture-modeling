@@ -35,7 +35,7 @@ const context = {
     contract: 1,
     workbench: '0.0.1',
     core: '0.0.2',
-    metamodel: process.argv.includes('--workspace') ? '0.1.3' : '0.1.1',
+    metamodel: process.argv.includes('--workspace') ? '0.1.4' : '0.1.1',
   },
   modelId: 'sales',
   profile: sales.profile,

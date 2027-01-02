@@ -97,15 +97,18 @@ try {
   assert.equal(api, native);
   const { context, session } = fixture('logical');
   const pins = context.runtime;
-  assert.deepEqual(api.runtime(), pins);
-  // Reject both the published host and the previous workspace tuple.
-  for (const metamodel of ['0.1.1', '0.1.2']) {
-    const stale = { ...context, runtime: { ...pins, metamodel } };
-    assert.deepEqual(api.execute(stale, session, { kind: 'project' }), {
-      ok: false,
-      error: { code: 'runtime-mismatch' },
-    });
+  function checkRuntime(binding) {
+    assert.deepEqual(binding.runtime(), pins);
+    // Published and previous workspace hosts must opt in to the new tuple.
+    for (const metamodel of ['0.1.1', '0.1.2', '0.1.3']) {
+      const stale = { ...context, runtime: { ...pins, metamodel } };
+      assert.deepEqual(binding.execute(stale, session, { kind: 'project' }), {
+        ok: false,
+        error: { code: 'runtime-mismatch' },
+      });
+    }
   }
+  checkRuntime(api);
   const metadata = JSON.parse(
     execFileSync('cargo', [
       'metadata',
@@ -186,7 +189,7 @@ try {
   } finally {
     globalThis.fetch = fetch;
   }
-  assert.deepEqual(web.runtime(), pins);
+  checkRuntime(web);
   assert.deepEqual(await scenarios(web, api.execute), reference);
   console.log(reference.length, 'installed WASM results matched in Node');
   if (process.argv.includes('--safari')) {

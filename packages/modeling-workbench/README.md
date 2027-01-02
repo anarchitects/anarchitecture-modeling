@@ -113,8 +113,8 @@ over HTTP at the same path. Check both deployments.
 
 ## Build from source
 
-The current workspace embeds Rust Metamodel **0.1.3** and uses npm Metamodel
-**0.2.3** for public types. The published pins above still apply to Workbench
+The current workspace embeds Rust Metamodel **0.1.4** and uses npm Metamodel
+**0.2.4** for public types. The published pins above still apply to Workbench
 0.0.1 from the registry. Keep the host and client on the same trusted tuple.
 A mismatched context is refused with `runtime-mismatch`. Reopen a saved
 session under the host's verified context without rewriting its document.
