@@ -1,7 +1,6 @@
 # Public API reference
 
-The package-root exports below cover Core 0.1.1 and Metamodel 0.2.2 plus the
-unreleased registry check described below.
+The package-root exports below cover Core 0.1.1 and Metamodel 0.2.3.
 The Node root and `/native` are synchronous after import. The browser root
 and `/wasm` also export `init(): Promise<void>`. Await initialization for
 each package before making synchronous calls. See the [host examples](README.md#installation-and-compatibility).
@@ -33,7 +32,7 @@ reader, YAML parser or new JavaScript loader.
 
 ## Validate a notation registry before opening a document
 
-This addition requires a build newer than npm Metamodel 0.2.2 or Rust 0.1.2.
+This check is available from npm Metamodel 0.2.3 and Rust Metamodel 0.1.3.
 Use the exact composition returned by the selected packs. The check is optional
 and needs no model, view, binding, command or session.
 

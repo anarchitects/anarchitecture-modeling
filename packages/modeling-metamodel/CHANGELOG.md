@@ -1,3 +1,21 @@
+## 0.2.3 (2027-01-02)
+
+### 🚀 Features
+
+- **modeling-metamodel:** expose and verify notation registry validation ([#379](https://github.com/anarchitects/anarchitecture-modeling/issues/379))
+
+### 🏡 Chore
+
+- **modeling-metamodel-rust:** prepare Metamodel 0.1.3 for crates.io ([5e085e3](https://github.com/anarchitects/anarchitecture-modeling/commit/5e085e3))
+
+### init
+
+- **modeling-metamodel-node:** expose registry validation to Node-API ([3767246](https://github.com/anarchitects/anarchitecture-modeling/commit/3767246))
+
+### ❤️ Thank You
+
+- Johan Vrolix
+
 ## 0.2.2 (2027-01-01)
 
 ### 🚀 Features

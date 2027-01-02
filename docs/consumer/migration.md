@@ -65,6 +65,16 @@ references. Check host-specific packaging and lifecycle behavior separately; the
 portable example cannot prove that a native extension, server or browser host
 works. Avoid shipping two competing Foundation implementations during transition.
 
+## Upgrading to metamodel 0.2.3
+
+Keep Core 0.1.1 and install Metamodel 0.2.3. Rust consumers can use
+Metamodel 0.1.3 with Core 0.0.2. After composition, optionally
+[check notation definitions](api.md#validate-a-notation-registry-before-opening-a-document)
+before offering a diagram. Keep the existing occurrence checks and renderer
+contrast checks. Saved profiles, document formats and Workbench runtime
+pins need no changes. To roll back, remove calls to the new check and
+restore the previous lockfile.
+
 ## Upgrading to metamodel 0.2.2
 
 Keep core at 0.1.1 and save your current lockfile before
