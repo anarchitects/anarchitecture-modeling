@@ -63,7 +63,7 @@ export function checkNextLedger(ledger, permission) {
 }
 
 export async function inspectWorkbenchNext(
-  { tags, entries, manifests, files, sourceSha },
+  { tags, entries, manifests, files, sourceSha, controllerSha = sourceSha },
   request,
 ) {
   const [crate, pkg] = entries;
@@ -138,7 +138,7 @@ export async function inspectWorkbenchNext(
   if (present) {
     assert.ok(current, 'Workbench crate must precede npm');
     await verifyPublishedArtifact(js.project, artifact, request);
-    await verifyNpmProvenance(pkg, sourceSha, request);
+    await verifyNpmProvenance(pkg, controllerSha, request);
   }
   return {
     histories: {

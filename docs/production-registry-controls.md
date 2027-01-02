@@ -32,6 +32,22 @@ both projects. If only one changes, stop before creating tags.
    Reconcile uncertain outcomes against registry bytes and provenance.
    Never resubmit matching bytes. The bootstrap path is retired.
 
+### Recover Workbench npm 0.1.0
+
+[Run 53338270869](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/53338270869)
+stopped before upload. The registry configuration supplied a token placeholder.
+Workbench now uses the registry in the checked manifest and an OIDC-only job.
+
+Keep both tags at `7392a5f51c70643167cff9503d71de1be6b707c9`. Verify
+the published crate and reconcile npm against the retained ledger from
+producer `53333267343`, artifact `18479129306`. Only the direct correction
+with the exact files in `productionSource` is eligible. Keep the original
+source and current readiness record on #312. Record fresh owner authorization
+for npm alone with `recoveryOfRun` set to `53338270869` and `controllerSha`
+set to the reviewed correction on main. Bind a new dispatch as above.
+Verify provenance against the controller and tarball bytes against the original
+ledger. Once main advances this recovery is unavailable.
+
 ## Workbench first release
 
 The first Workbench releases used the protected publishers. The following

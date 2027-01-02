@@ -272,7 +272,7 @@ export async function inspectDestinations(
 ) {
   if (operation === workbenchNext)
     return inspectWorkbenchNext(
-      { tags, entries, manifests, files, sourceSha },
+      { tags, entries, manifests, files, sourceSha, controllerSha },
       request,
     );
   if (operation === workbenchFirst)

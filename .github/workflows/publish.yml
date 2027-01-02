@@ -384,7 +384,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: ${{ (inputs.operation == 'production' || inputs.operation == 'workbench-next') && '24.24.0' || '24' }}
-          registry-url: https://registry.npmjs.org
+          # Avoid setup-node's token placeholder on the OIDC-only Workbench route.
+          registry-url: ${{ inputs.operation != 'workbench-next' && 'https://registry.npmjs.org' || '' }}
       - uses: actions/download-artifact@v8
         with:
           name: foundation-publisher-toolchain
