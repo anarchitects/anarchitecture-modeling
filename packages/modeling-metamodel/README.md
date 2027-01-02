@@ -23,7 +23,7 @@ Use **Node.js 24** and ES modules for the quick start. TypeScript declarations
 are included. The package ships prebuilt Rust bindings. You need neither a
 Rust toolchain nor a JavaScript compiler to run the example.
 
-The example imports both packages. Metamodel 0.2.3 requires exactly
+The example imports both packages. Metamodel 0.2.4 requires exactly
 `@anarchitects/modeling-core` 0.1.1. The packages are versioned independently.
 Keep your application lockfile.
 On Linux ARM64 with glibc or Intel macOS, check that the current npm
@@ -227,7 +227,7 @@ coverage.
 
 ### Declaring one compatible pair of types
 
-The workspace adds `foundation:fixed-target-member-group` version `1`
+Version 0.2.4 adds `foundation:fixed-target-member-group` version `1`
 for a source and target whose declared types may differ. Give the
 constraint its own rule and exact pack pin. Use the same two parameters
 and target selection above. Each ordered role must declare **exactly one**

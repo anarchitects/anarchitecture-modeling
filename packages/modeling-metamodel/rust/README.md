@@ -7,7 +7,7 @@ The crate includes no particular standard, editor or storage service.
 
 ## Install
 
-Add [anarchitects-modeling-metamodel](https://crates.io/crates/anarchitects-modeling-metamodel/0.1.3)
+Add [anarchitects-modeling-metamodel](https://crates.io/crates/anarchitects-modeling-metamodel/0.1.4)
 and [anarchitects-modeling-core](https://crates.io/crates/anarchitects-modeling-core/0.0.2)
 to your application. Metamodel requires exactly the core version pinned
 below. The example imports both crates directly.
@@ -33,7 +33,7 @@ Create a binary with `cargo new --edition 2024 profiles`. In
 ```toml
 [dependencies]
 anarchitects-modeling-core = "=0.0.2"
-anarchitects-modeling-metamodel = "=0.1.3"
+anarchitects-modeling-metamodel = "=0.1.4"
 ```
 
 Save this as `profiles/src/main.rs`.
@@ -122,7 +122,7 @@ definition and role IDs. Register both rules. Use a new semantic pin and
 retain the previous definition for older readers. Rust 0.1.0 cannot load
 this operator.
 
-The workspace also supports `FIXED_TARGET_MEMBER_GROUP_OPERATOR`
+Rust 0.1.4 adds `FIXED_TARGET_MEMBER_GROUP_OPERATOR`
 (`foundation:fixed-target-member-group` version `1`). Use the same parameters,
 target selection and registration procedure as above. Declare exactly
 one member type for each ordered endpoint role. The pair may differ.
@@ -169,8 +169,8 @@ references. Reinspect against the current checkpoint before a reversal.
 
 ## Compatibility and support
 
-See the [versioned API reference](https://docs.rs/anarchitects-modeling-metamodel/0.1.3/anarchitects_modeling_metamodel/)
-and [release notes](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-metamodel-rust@0.1.3/packages/modeling-metamodel/rust/CHANGELOG.anarchitects.md).
+See the [versioned API reference](https://docs.rs/anarchitects-modeling-metamodel/0.1.4/anarchitects_modeling_metamodel/)
+and [release notes](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-metamodel-rust@0.1.4/packages/modeling-metamodel/rust/CHANGELOG.anarchitects.md).
 
 The original `modeling-metamodel` and `modeling-core` crates were removed
 from crates.io. Follow the [Rust migration guide](https://github.com/anarchitects/anarchitecture-modeling/blob/65e549ab1fb7b09be8fccec04bbf03cbdc1b535c/docs/proofs/published-242/README.md#migrate-a-rust-application)

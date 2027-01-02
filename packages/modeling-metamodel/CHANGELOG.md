@@ -1,3 +1,17 @@
+## 0.2.4 (2027-01-02)
+
+### 🚀 Features
+
+- **modeling-metamodel-rust:** validate fixed type pairs against ordered target groups ([#394](https://github.com/anarchitects/anarchitecture-modeling/pull/394))
+
+### 🏡 Chore
+
+- **modeling-metamodel-rust:** prepare Metamodel 0.1.4 for crates.io ([0fac6b7](https://github.com/anarchitects/anarchitecture-modeling/commit/0fac6b7))
+
+### ❤️ Thank You
+
+- Johan Vrolix @vrxj81
+
 ## 0.2.3 (2027-01-02)
 
 ### 🚀 Features

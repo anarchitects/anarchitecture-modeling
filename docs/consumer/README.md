@@ -18,10 +18,11 @@ Keep your application lockfile. A core-only application can omit metamodel.
 **Linux ARM64 with glibc and Intel macOS require 0.1.1 or later.**
 Use metamodel 0.2.2 for [batch deletion inspection](api.md#match-proposed-edits-to-deletion-dependencies).
 Use 0.2.3 for [notation registry validation](api.md#validate-a-notation-registry-before-opening-a-document).
-See the [upgrade and rollback steps](migration.md#upgrading-to-metamodel-023).
+Use 0.2.4 for [fixed type pairs in ordered groups](api.md#validate-a-fixed-pair-of-member-types).
+See the [upgrade and rollback steps](migration.md#upgrading-to-metamodel-024).
 
 ```sh
-npm install --save-exact @anarchitects/modeling-core@0.1.1 @anarchitects/modeling-metamodel@0.2.3
+npm install --save-exact @anarchitects/modeling-core@0.1.1 @anarchitects/modeling-metamodel@0.2.4
 ```
 
 The pair includes prebuilt Node-API addons, browser WASM assets and TypeScript
@@ -320,7 +321,7 @@ Synthetic examples and proofs do **not** certify ArchiMate, 3NF, Kimball, Data V
 or Medallion conformance. No licensed standard taxonomy, universal transformation
 engine, renderer/editor framework, database adapter or governance enforcement
 engine is shipped. Method packs and host applications own those concerns.
-Metamodel 0.2.3 supports bounded additive profiles, external reference
+Metamodel 0.2.4 supports bounded additive profiles, external reference
 properties, member references to relationship roles and ordered target groups. Consumers on 0.0.3 can use the existing local
 reference and provenance contracts. See the [API reference](api.md) for the actual supported export surface
 and [migration guide](migration.md) for consumer checks and rollback.

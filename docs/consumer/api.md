@@ -1,6 +1,6 @@
 # Public API reference
 
-The package-root exports below cover Core 0.1.1 and Metamodel 0.2.3.
+The package-root exports below cover Core 0.1.1 and Metamodel 0.2.4.
 The Node root and `/native` are synchronous after import. The browser root
 and `/wasm` also export `init(): Promise<void>`. Await initialization for
 each package before making synchronous calls. See the [host examples](README.md#installation-and-compatibility).
@@ -29,6 +29,15 @@ Supply every selected definition, including dependencies, to
 The pack builder emits `pack.json` for JSON and YAML sources. The byte loader
 `load_method_packs` belongs to the Rust crate. The npm packages expose no ZIP
 reader, YAML parser or new JavaScript loader.
+
+## Validate a fixed pair of member types
+
+From npm Metamodel 0.2.4 and Rust Metamodel 0.1.4, a pack can register
+`foundation:fixed-target-member-group` version `1`. Each ordered role
+declares one member type. For example, a nullable source can reference
+a required target. Validation checks each position against its declared
+type and preserves the exact target order. The existing
+`foundation:target-member-group` still requires pairwise type equality.
 
 ## Validate a notation registry before opening a document
 
