@@ -3,15 +3,26 @@ import { basename } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { renderOverview } from './render-overview.mjs';
 
-// Exercise the published Workbench against the same verified bytes as the
+// Exercise the selected Workbench against the same verified bytes as the
 // semantic checks. The host chooses the runtime, rule policy and theme.
-export function checkProjection(execute, original, meta, checkView) {
+export function checkProjection(
+  execute,
+  original,
+  meta,
+  checkView,
+  runtime = {
+    contract: 1,
+    workbench: '0.0.1',
+    core: '0.0.2',
+    metamodel: '0.1.1',
+  },
+) {
   const { workbench, examples } = original;
   const files =
     workbench.formatVersion === 1 ? [workbench.example] : workbench.examples;
   for (const file of files) {
     const name = basename(file, '.json');
-    checkExample(execute, original, examples[name], meta, checkView);
+    checkExample(execute, original, examples[name], meta, checkView, runtime);
   }
 }
 
@@ -21,14 +32,10 @@ function checkExample(
   snapshot,
   meta,
   checkView,
+  runtime,
 ) {
   const context = {
-    runtime: {
-      contract: 1,
-      workbench: '0.0.1',
-      core: '0.0.2',
-      metamodel: '0.1.1',
-    },
+    runtime,
     modelId: snapshot.model.id,
     profile: snapshot.profile,
     capabilities: { semantic: true, views: true },
@@ -138,6 +145,20 @@ function checkExample(
     delete legacy.displayHints;
     assert.deepEqual(project(legacy), result);
     checkView({
+      guarded: {
+        execute,
+        meta,
+        context: { ...context, theme, notations: workbench.notations },
+        presentation: workbench.presentation,
+        session: meta.openDocumentSession({
+          snapshot: {
+            ...snapshot,
+            views: workbench.views,
+            notationBindings: workbench.notationBindings,
+          },
+          commands: [],
+        }),
+      },
       authored: renderOverview(scene, pack, workbench),
       legacy: renderOverview(scene, pack, legacy),
       snapshot: structuredClone(snapshot),
