@@ -2,11 +2,13 @@
 
 [Modeling #302](https://github.com/anarchitects/anarchitecture-modeling/issues/302)
 defines a portable relational schema for the TA2 operational data store (ODS)
-handoff. The [definition](../../packages/method-pack/relational/pack.json)
+handoff. The [original definition](https://github.com/anarchitects/anarchitecture-modeling/blob/method-pack-relational%400.0.2/packages/method-pack/relational/pack.json)
 selects `foundation-relational@1.0.0`, M3 contract `1`, dimension `method`.
 For `method-pack-relational@0.0.1`, follow the
 [ZIP or npm installation instructions](../../packages/method-pack/relational/README.md#install-relational-001).
 Neither distribution requires another Method Pack.
+For the workspace definition and its reader requirements, see
+[Sales profile 2](#optional-pickup-and-date-columns).
 
 ## What crosses the consumer boundary
 
@@ -90,3 +92,41 @@ definition and example. Node-API and Node-hosted WASM each passed 59 cases.
 With npm Workbench 0.0.1, Metamodel 0.2.1 and Core 0.1.1, the ZIP and npm
 installations produced identical projections of the Sales snapshot with
 22 entities and eight palette entries.
+
+## Optional pickup and date columns
+
+[Issue #390](https://github.com/anarchitects/anarchitecture-modeling/issues/390)
+adds [Sales profile 2](../../packages/method-pack/relational/README.md#sales-profile-2).
+The original target-group rule compares type IDs at every position.
+Allowing nulls on the existing integer type would weaken the primary key.
+The additional fixed-pair operator lets the pack declare one nullable
+integer source type and one required integer target type. The original
+rule still checks required references, including mixed integer and code
+pairs. The model describes column nullability and leaves partially null
+row handling unspecified.
+
+Run from the root with the Relational 0.0.2 release tag available.
+
+```sh
+yarn nx run-many -p method-pack-relational -t test npm-stage lint
+yarn nx run-many -t node-build wasm-build -p 'modeling-*-node' 'modeling-*-wasm'
+node tools/proofs/relational-readback.mjs
+```
+
+The [workspace check](../../tools/proofs/relational-readback.mjs) uses
+the staged data with local Node-API and Node-hosted WASM builds. It checks
+the optional single and composite references, required keys, date metadata,
+guarded rejection without mutation and stable identities after reopening.
+It also projects the original profile using the exact definition from
+the release tag and rejects silently substituting the newer pack.
+
+The [published Metamodel releases](https://github.com/anarchitects/anarchitecture-modeling/issues/390#issuecomment-8309784325)
+provide the new operator in Rust 0.1.4 and npm 0.2.4. The Method Pack
+consumer locks select those versions. Workbench 0.0.1 still embeds
+Rust Metamodel 0.1.1. It rejects the `order-store` checkpoint with
+`validation.unsupported-rule` even with the new npm reader installed.
+
+Before distributing profile 2, pin a published Workbench carrying the
+new operator and its exact runtime tuple, then pass
+`yarn nx run method-pack-relational:binding-check` against those public
+packages. The workspace proof is independent of this release check.

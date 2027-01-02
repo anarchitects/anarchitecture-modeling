@@ -5,7 +5,7 @@ model:
   name: Sales schema
   profile:
     id: relational-sales
-    version: '1'
+    version: '2'
   elements:
     - id: shop
       type: rel:schema
@@ -94,6 +94,22 @@ model:
                 kind: element
                 modelId: sales
                 id: line
+    - id: store
+      type: rel:table
+      name: Store
+      container:
+        kind: model
+        id: sales
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: stores
+        rel:schema:
+          kind: reference
+          value:
+            kind: element
+            modelId: sales
+            id: shop
   members:
     - id: c-region
       name: Region
@@ -332,6 +348,48 @@ model:
         rel:scale:
           kind: scalar
           value: 2
+    - id: o-pickup
+      name: Collection store ID
+      type: rel:nullable-integer
+      owner:
+        kind: element
+        modelId: sales
+        id: order
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: pickup_store_id
+        rel:nullable:
+          kind: scalar
+          value: true
+    - id: o-promised
+      name: Promised delivery
+      type: rel:date
+      owner:
+        kind: element
+        modelId: sales
+        id: order
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: promised_delivery_date
+        rel:nullable:
+          kind: scalar
+          value: false
+    - id: s-id
+      name: Store ID
+      type: rel:integer
+      owner:
+        kind: element
+        modelId: sales
+        id: store
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: store_id
+        rel:nullable:
+          kind: scalar
+          value: false
   relationships:
     - id: order-customer
       type: rel:foreign-key
@@ -361,14 +419,28 @@ model:
         rel:physical-name:
           kind: scalar
           value: line_order
+    - id: order-store
+      type: rel:optional-foreign-key
+      source:
+        kind: element
+        modelId: sales
+        id: order
+      target:
+        kind: element
+        modelId: sales
+        id: store
+      properties:
+        rel:physical-name:
+          kind: scalar
+          value: order_pickup
 profile:
   id: relational-sales
-  version: '1'
+  version: '2'
   selections:
     - dimension: method
       pack:
         id: foundation-relational
-        version: 1.0.0
+        version: 1.1.0
         contractVersion: '1'
 constraints:
   - subject:
@@ -380,7 +452,7 @@ constraints:
         id: rel:keys
         pack:
           id: foundation-relational
-          version: 1.0.0
+          version: 1.1.0
           contractVersion: '1'
       roles:
         - role: rel:primary
@@ -414,7 +486,7 @@ constraints:
         id: rel:keys
         pack:
           id: foundation-relational
-          version: 1.0.0
+          version: 1.1.0
           contractVersion: '1'
       roles:
         - role: rel:primary
@@ -451,7 +523,7 @@ constraints:
         id: rel:keys
         pack:
           id: foundation-relational
-          version: 1.0.0
+          version: 1.1.0
           contractVersion: '1'
       roles:
         - role: rel:primary
@@ -482,7 +554,7 @@ constraints:
         id: rel:projection
         pack:
           id: foundation-relational
-          version: 1.0.0
+          version: 1.1.0
           contractVersion: '1'
       roles:
         - role: rel:outputs
@@ -504,7 +576,7 @@ constraints:
         id: rel:pairs
         pack:
           id: foundation-relational
-          version: 1.0.0
+          version: 1.1.0
           contractVersion: '1'
       roles:
         - role: foundation:source
@@ -541,7 +613,7 @@ constraints:
         id: rel:pairs
         pack:
           id: foundation-relational
-          version: 1.0.0
+          version: 1.1.0
           contractVersion: '1'
       roles:
         - role: foundation:source
@@ -562,6 +634,62 @@ constraints:
               - kind: member
                 modelId: sales
                 id: o-id
+      parameters:
+        foundation:targetConstraint:
+          kind: scalar
+          value: rel:keys
+        foundation:targetRole:
+          kind: scalar
+          value: rel:primary
+  - subject:
+      kind: element
+      modelId: sales
+      id: store
+    instance:
+      definition:
+        id: rel:keys
+        pack:
+          id: foundation-relational
+          version: 1.1.0
+          contractVersion: '1'
+      roles:
+        - role: rel:primary
+          group:
+            members:
+              - kind: member
+                modelId: sales
+                id: s-id
+        - role: rel:business
+          group:
+            members: []
+        - role: rel:alternate
+          group:
+            members: []
+      parameters: {}
+  - subject:
+      kind: relationship
+      modelId: sales
+      id: order-store
+    instance:
+      definition:
+        id: rel:optional-pairs
+        pack:
+          id: foundation-relational
+          version: 1.1.0
+          contractVersion: '1'
+      roles:
+        - role: foundation:source
+          group:
+            members:
+              - kind: member
+                modelId: sales
+                id: o-pickup
+        - role: foundation:target
+          group:
+            members:
+              - kind: member
+                modelId: sales
+                id: s-id
       parameters:
         foundation:targetConstraint:
           kind: scalar

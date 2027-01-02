@@ -45,6 +45,12 @@
         "constraint": "rel:pairs",
         "role": "foundation:source",
         "badge": "FK"
+      },
+      {
+        "type": "rel:optional-foreign-key",
+        "constraint": "rel:optional-pairs",
+        "role": "foundation:source",
+        "badge": "FK"
       }
     ],
     "cardinalities": []
@@ -53,13 +59,13 @@
     "contractVersion": 1,
     "profile": {
       "id": "relational-sales",
-      "version": "1",
+      "version": "2",
       "selections": [
         {
           "dimension": "method",
           "pack": {
             "id": "foundation-relational",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           }
         }
@@ -70,7 +76,7 @@
         "target": {
           "pack": {
             "id": "foundation-relational",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           },
           "kind": "element",
@@ -83,7 +89,7 @@
         "target": {
           "pack": {
             "id": "foundation-relational",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           },
           "kind": "element",
@@ -96,7 +102,7 @@
         "target": {
           "pack": {
             "id": "foundation-relational",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           },
           "kind": "element",
@@ -109,7 +115,7 @@
         "target": {
           "pack": {
             "id": "foundation-relational",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           },
           "kind": "member",
@@ -122,7 +128,7 @@
         "target": {
           "pack": {
             "id": "foundation-relational",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           },
           "kind": "member",
@@ -135,7 +141,7 @@
         "target": {
           "pack": {
             "id": "foundation-relational",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           },
           "kind": "member",
@@ -148,7 +154,7 @@
         "target": {
           "pack": {
             "id": "foundation-relational",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           },
           "kind": "member",
@@ -161,7 +167,7 @@
         "target": {
           "pack": {
             "id": "foundation-relational",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           },
           "kind": "relationship",
@@ -169,6 +175,46 @@
         },
         "label": "Foreign key",
         "meaning": "An ordered pairing of columns with a referenced key.",
+        "labelProperty": "rel:physical-name"
+      },
+      {
+        "target": {
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          },
+          "kind": "member",
+          "id": "rel:nullable-integer"
+        },
+        "label": "Nullable integer column",
+        "meaning": "An optional whole number, eligible only on the source side of an optional reference."
+      },
+      {
+        "target": {
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          },
+          "kind": "member",
+          "id": "rel:date"
+        },
+        "label": "Date column",
+        "meaning": "A calendar date without time or time zone."
+      },
+      {
+        "target": {
+          "pack": {
+            "id": "foundation-relational",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          },
+          "kind": "relationship",
+          "id": "rel:optional-foreign-key"
+        },
+        "label": "Optional foreign key",
+        "meaning": "An ordered pairing of nullable integers with a required integer key.",
         "labelProperty": "rel:physical-name"
       }
     ]
@@ -178,7 +224,7 @@
       "reference": {
         "pack": {
           "id": "foundation-relational",
-          "version": "1.0.0",
+          "version": "1.1.0",
           "contractVersion": "1"
         },
         "id": "rel:card",
@@ -187,7 +233,7 @@
       "type": {
         "pack": {
           "id": "foundation-relational",
-          "version": "1.0.0",
+          "version": "1.1.0",
           "contractVersion": "1"
         },
         "kind": "element",
@@ -211,7 +257,7 @@
       "reference": {
         "pack": {
           "id": "foundation-relational",
-          "version": "1.0.0",
+          "version": "1.1.0",
           "contractVersion": "1"
         },
         "id": "rel:line",
@@ -220,11 +266,44 @@
       "type": {
         "pack": {
           "id": "foundation-relational",
-          "version": "1.0.0",
+          "version": "1.1.0",
           "contractVersion": "1"
         },
         "kind": "relationship",
         "id": "rel:foreign-key"
+      },
+      "defaults": {
+        "lineStyle": "solid",
+        "strokeToken": "ink",
+        "textToken": "ink",
+        "targetMarker": "arrow"
+      },
+      "allowedOverrides": {},
+      "accessibility": {
+        "labelRequired": true,
+        "nonColorCueRequired": true,
+        "minimumTextContrast": 4.5,
+        "minimumGraphicContrast": 3
+      }
+    },
+    {
+      "reference": {
+        "pack": {
+          "id": "foundation-relational",
+          "version": "1.1.0",
+          "contractVersion": "1"
+        },
+        "id": "rel:optional-line",
+        "version": "1"
+      },
+      "type": {
+        "pack": {
+          "id": "foundation-relational",
+          "version": "1.1.0",
+          "contractVersion": "1"
+        },
+        "kind": "relationship",
+        "id": "rel:optional-foreign-key"
       },
       "defaults": {
         "lineStyle": "solid",
@@ -303,6 +382,25 @@
           "accessibility": {
             "label": "OrderLine"
           }
+        },
+        {
+          "kind": "element-occurrence",
+          "id": "store-card",
+          "target": {
+            "kind": "element",
+            "modelId": "sales",
+            "id": "store"
+          },
+          "bounds": {
+            "x": 248,
+            "y": 200,
+            "width": 168,
+            "height": 96
+          },
+          "overrides": {},
+          "accessibility": {
+            "label": "Store"
+          }
         }
       ],
       "connectors": [
@@ -365,6 +463,36 @@
           "accessibility": {
             "label": "OrderLine references Order"
           }
+        },
+        {
+          "kind": "connector-occurrence",
+          "id": "order-store-line",
+          "target": {
+            "kind": "relationship",
+            "modelId": "sales",
+            "id": "order-store"
+          },
+          "source": {
+            "kind": "element-occurrence",
+            "view": {
+              "modelId": "sales",
+              "id": "overview"
+            },
+            "id": "order-card"
+          },
+          "destination": {
+            "kind": "element-occurrence",
+            "view": {
+              "modelId": "sales",
+              "id": "overview"
+            },
+            "id": "store-card"
+          },
+          "waypoints": [],
+          "overrides": {},
+          "accessibility": {
+            "label": "Order optionally references Store"
+          }
         }
       ]
     }
@@ -382,7 +510,7 @@
       "notation": {
         "pack": {
           "id": "foundation-relational",
-          "version": "1.0.0",
+          "version": "1.1.0",
           "contractVersion": "1"
         },
         "id": "rel:card",
@@ -401,7 +529,7 @@
       "notation": {
         "pack": {
           "id": "foundation-relational",
-          "version": "1.0.0",
+          "version": "1.1.0",
           "contractVersion": "1"
         },
         "id": "rel:card",
@@ -420,7 +548,7 @@
       "notation": {
         "pack": {
           "id": "foundation-relational",
-          "version": "1.0.0",
+          "version": "1.1.0",
           "contractVersion": "1"
         },
         "id": "rel:card",
@@ -439,7 +567,7 @@
       "notation": {
         "pack": {
           "id": "foundation-relational",
-          "version": "1.0.0",
+          "version": "1.1.0",
           "contractVersion": "1"
         },
         "id": "rel:line",
@@ -458,10 +586,48 @@
       "notation": {
         "pack": {
           "id": "foundation-relational",
-          "version": "1.0.0",
+          "version": "1.1.0",
           "contractVersion": "1"
         },
         "id": "rel:line",
+        "version": "1"
+      }
+    },
+    {
+      "view": {
+        "modelId": "sales",
+        "id": "overview"
+      },
+      "occurrence": {
+        "kind": "element-occurrence",
+        "id": "store-card"
+      },
+      "notation": {
+        "pack": {
+          "id": "foundation-relational",
+          "version": "1.1.0",
+          "contractVersion": "1"
+        },
+        "id": "rel:card",
+        "version": "1"
+      }
+    },
+    {
+      "view": {
+        "modelId": "sales",
+        "id": "overview"
+      },
+      "occurrence": {
+        "kind": "connector-occurrence",
+        "id": "order-store-line"
+      },
+      "notation": {
+        "pack": {
+          "id": "foundation-relational",
+          "version": "1.1.0",
+          "contractVersion": "1"
+        },
+        "id": "rel:optional-line",
         "version": "1"
       }
     }

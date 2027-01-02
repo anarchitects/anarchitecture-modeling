@@ -20,7 +20,7 @@ export function change(pack, examples) {
   member(examples['customer-orders'], 'c-email').properties[
     'rel:length'
   ].value = 512;
-  return '1.1.0';
+  return '1.2.0';
 }
 
 export function cases({ pack, examples, policy }, previous) {
@@ -103,6 +103,97 @@ export function cases({ pack, examples, policy }, previous) {
     'nullable-key',
     (s) => (member(s, 'o-id').properties['rel:nullable'].value = true),
     'validation.scalar-value',
+  );
+  invalid(
+    'nullable-primary-type',
+    (s) => (primary(s)[1].id = 'o-pickup'),
+    'validation.member-type',
+  );
+  invalid(
+    'nullable-target',
+    (s) => (member(s, 's-id').properties['rel:nullable'].value = true),
+    'validation.scalar-value',
+  );
+  invalid(
+    'required-optional-source',
+    (s) => (member(s, 'o-pickup').properties['rel:nullable'].value = false),
+    'validation.scalar-value',
+  );
+  invalid(
+    'date-source',
+    (s) => (group(s, 'order-store', 'foundation:source')[0].id = 'o-promised'),
+    'validation.member-type',
+  );
+  invalid(
+    'nullable-on-required-reference',
+    (s) => (group(s, 'order-customer', 'foundation:source')[0].id = 'o-pickup'),
+    'validation.member-type',
+  );
+
+  // Extend the single pickup reference into two ordered integer pairs.
+  const pickup = structuredClone(snapshot);
+  const extend = (id, name) => {
+    const column = structuredClone(member(pickup, id));
+    column.id = name;
+    column.name = 'Pickup region';
+    column.properties['rel:physical-name'].value = 'pickup_region_id';
+    pickup.model.members.push(column);
+    return { kind: 'member', modelId: pickup.model.id, id: name };
+  };
+  const region = extend('s-id', 's-region');
+  const pickupRegion = extend('o-pickup', 'o-pickup-region');
+  group(pickup, 'store', 'rel:primary').unshift(region);
+  group(pickup, 'order-store', 'foundation:target').unshift(region);
+  group(pickup, 'order-store', 'foundation:source').unshift(pickupRegion);
+  assess('optional-composite', pickup);
+  for (const [id, mutate, code] of [
+    [
+      'optional-partial',
+      (s) => group(s, 'order-store', 'foundation:source').pop(),
+      'validation.endpoint-group-length',
+    ],
+    [
+      'optional-reversed',
+      (s) => group(s, 'order-store', 'foundation:target').reverse(),
+      'validation.target-group',
+    ],
+    [
+      'optional-mixed',
+      (s) => (group(s, 'order-store', 'foundation:source')[0].id = 'o-region'),
+      'validation.member-type',
+    ],
+    [
+      'optional-missing-key',
+      (s) =>
+        (binding(s, 'order-store').parameters['foundation:targetRole'].value =
+          'rel:alternate'),
+      'validation.target-selection',
+    ],
+  ]) {
+    const changed = structuredClone(pickup);
+    mutate(changed);
+    assess(id, changed, {
+      '/status': 'invalid',
+      '/semantics/diagnostics/0/code': code,
+    });
+  }
+  add(
+    'unregistered-optional-pair',
+    'assessDocument',
+    [
+      checkpoint,
+      {
+        ...context,
+        validationRules: rules.filter(
+          (r) => r.rule.id !== 'rel:optional-pairs-shape',
+        ),
+      },
+    ],
+    {
+      '/status': 'unsupported',
+      '/semantics/semantics': 'partial',
+      '/semantics/diagnostics/0/code': 'validation.unsupported-rule',
+    },
   );
   invalid(
     'missing-nullability',
@@ -403,7 +494,10 @@ export function cases({ pack, examples, policy }, previous) {
   return tests;
 }
 
-export function checkView({ authored, legacy, snapshot, fallback }) {
+export function checkView({ authored, legacy, snapshot, fallback, guarded }) {
+  assert.match(authored, /^sales\.orders — order_pickup → sales\.stores$/m);
+  assert.match(authored, /^ {2}Collection store ID FK1$/m);
+  checkPickup(guarded);
   assert.match(legacy, /^Order$/m);
   assert.doesNotMatch(legacy, /sales\.orders|PK1/);
   assert.match(authored, /^sales\.orders$/m);
@@ -438,4 +532,87 @@ export function checkView({ authored, legacy, snapshot, fallback }) {
   );
   assert.match(text, /^archive\.orders — line_order → sales\.orders$/m);
   assert.doesNotMatch(text, /^Sales$|^Archive$/m);
+}
+
+function checkPickup({ execute, context, session, presentation, meta }) {
+  const initial = structuredClone(session);
+  const run = (request, state = session) => {
+    const result = execute(context, state, request);
+    assert.ok(result.ok, JSON.stringify(result.error));
+    return result.value;
+  };
+  const project = { kind: 'project', presentation };
+  const scene = run(project);
+  const entity = (view, id) => view.entities.find((e) => e.target.id === id);
+  const date = entity(scene, 'o-promised');
+  const column = entity(scene, 'o-pickup');
+  assert.equal(date.type.id, 'rel:date');
+  assert.equal(column.properties['rel:nullable'].value, true);
+  assert.equal(
+    entity(scene, 'o-account').properties['rel:nullable'].value,
+    false,
+  );
+  const optional = entity(scene, 'order-store');
+  assert.deepEqual(
+    optional.ports.map((p) => p.role.group.members[0].id),
+    ['o-pickup', 's-id'],
+  );
+  const property = (target, value) =>
+    run({
+      kind: 'property',
+      target,
+      property: 'rel:nullable',
+      value: { present: true, value: { kind: 'scalar', value } },
+    });
+  const command = (edits) =>
+    run({
+      kind: 'command',
+      id: 'pickup',
+      actor: 'editor',
+      nextRevision: '1',
+      source: { id: 'sales', revision: '1' },
+      intent: { kind: 'edit', edits, deletionReviews: [] },
+    });
+  const expected = session.checkpoint.snapshot.constraints.find(
+    (b) => b.subject.id === 'order-store',
+  );
+  const value = structuredClone(expected);
+  value.instance.roles.find(
+    (r) => r.role === 'foundation:source',
+  ).group.members[0].id = date.target.id;
+  for (const [edit, code] of [
+    [property(entity(scene, 's-id').target, true), 'validation.scalar-value'],
+    [{ kind: 'replace-constraint', expected, value }, 'validation.member-type'],
+  ]) {
+    const refused = run({ kind: 'prepare', command: command([edit]) });
+    assert.equal(refused.status, 'rejected');
+    assert.ok(
+      refused.assessment.semantics.diagnostics.some((d) => d.code === code),
+    );
+    assert.deepEqual(session, initial);
+  }
+  const change = command([
+    run({ kind: 'rename', target: column.target, value: 'Pickup store ID' }),
+    property(date.target, true),
+  ]);
+  const prepared = run({ kind: 'prepare', command: change });
+  assert.equal(prepared.status, 'prepared');
+  assert.deepEqual(session, initial);
+  const saved = meta.encodeDocument(prepared.candidate.checkpoint, context);
+  assert.equal(saved.status, 'encoded');
+  const reopened = meta.decodeDocument(saved.bytes, context);
+  assert.equal(reopened.classification, 'valid');
+  assert.deepEqual(
+    structuredClone(reopened.checkpoint),
+    prepared.candidate.checkpoint,
+  );
+  const restored = run(project, meta.openDocumentSession(reopened.checkpoint));
+  assert.equal(entity(restored, 'o-pickup').label, 'Pickup store ID');
+  assert.equal(
+    entity(restored, 'o-promised').properties['rel:nullable'].value,
+    true,
+  );
+  assert.deepEqual(entity(restored, 'order-store'), optional);
+  assert.deepEqual(restored.views, scene.views);
+  assert.deepEqual(restored.appearances, scene.appearances);
 }
