@@ -14,6 +14,11 @@ minutes, required results and full binding completion separately. Across
 took 549 seconds. Intel macOS finished last among the prerequisites for
 assembly in all five runs. Check that chain before adding Ubuntu capacity.
 
+The [January cache check](proofs/nx-cache-inputs.md#remote-follow-up) traced
+read-only PR hits to trusted main. Compare eligible hashes and cache origin
+before diagnosing misses. Separate fresh tasks and Yarn downloads from Nx
+replay. The required job still exceeded 90 seconds with remote hits.
+
 If a check disappears, force full selection as described below. If output
 integrity is in doubt, stop using the affected output and reproduce in a
 clean checkout with remote caching disabled. Follow the

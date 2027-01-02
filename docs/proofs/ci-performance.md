@@ -66,8 +66,12 @@ snapshot, independent install, consumer upload and all eight downstream
 binding jobs. Neither used macOS or Windows. Yarn restored 55,536,501 bytes
 in 0.59 and 0.98 s. Nx reported no tasks, so there were no task hits or
 misses. The gaps from that message to the summary were 24.6 and 69.9 s.
-Check whether the delay persists after the #259 usage reset before
-attributing it to a service.
+The [third revision](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52959648471)
+also selected zero tasks. It queued for 7 s and ran for 83 s, reaching a
+result in 90 s. [Binding selection](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/52959648519)
+finished in 10 s including queue. Across the three revisions the median
+time to result was 104 s (90–134). Two met 120 s. All three predate the
+usage reset, so the variation alone cannot identify a service delay.
 
 ## Runner cost and delays
 
@@ -87,7 +91,7 @@ On all five recent runs Intel macOS finished last before assembly, 92–206 s
 after the rehearsal. The Intel build took a median 235 s, Apple Silicon
 assembly 232 s and Intel installed checks 87 s. The two Intel checks alone
 leave little room for a four-minute proof. Preserve native coverage.
-After #259, measure compilation and clean installation on Intel before
+Measure compilation and clean installation on Intel before
 considering a separate scheduling or capacity change.
 
 ## Cache and safety checks
@@ -108,9 +112,8 @@ considering a separate scheduling or capacity change.
   fork and Dependabot fixtures, human reruns, missing credentials, PR edits,
   incomplete history and failure propagation. They also exercised publication
   denials and registry error handling. These fixtures do not establish live
-  service permissions. The [earlier remote proof](../ci-verification.md#trusted-main-output-reused-by-a-pr)
-  predates this graph. Keep [#259](https://github.com/anarchitects/anarchitecture-modeling/issues/259)
-  open for a trusted upload and read-only clean restore after the usage reset.
+  service permissions. See the [January remote comparison](nx-cache-inputs.md#remote-follow-up)
+  for live evidence after the usage reset.
 - The [26-task replay](nx-cache-inputs.md#recheck-after-338) recovered all
   130 files. On macOS ARM64, `node tools/proofs/nx-cargo/binding-reuse.mjs`
   took 21.7 s cold, 549 ms warm and 505 ms after removing all six output
@@ -127,6 +130,25 @@ considering a separate scheduling or capacity change.
   five rollback reads. Both required jobs reproduced both snapshot archives
   and passed the independent npm consumer. Publication and live credential
   changes were outside this check.
+
+### After the usage reset
+
+On 1 January 2027 the Nx Cloud runs API returned 28 affected invocations
+for the UTC day. Both task batches were complete. Of 710 tasks, 57 were
+remote hits, 537 eligible misses and 116 deliberately fresh. There were
+no local hits in these invocations. The sample includes repeated Renovate
+runs and a larger graph. Keep it separate from the #334–338 cohort.
+
+The [main and #369 comparison](nx-cache-inputs.md#remote-follow-up) confirms
+remote reuse for all eight matching eligible hashes. Main queued for 4 s
+and ran for 166 s (2.77 Linux minutes). The PR queued for 15 s and ran for
+164 s (2.73 Linux minutes). Yarn restored 55,542,275 bytes in 0.65 s and
+2.88 s respectively. The task timestamps do not isolate Nx network transfer.
+
+Even with replay, #369 exceeded the required-job goal by 74 s. The PR's
+Nx report estimated only 1.6 s recoverable on a 49.8 s critical path.
+The fresh Metamodel Node build took 39.8 s. The two jobs selected different
+work, so their elapsed difference cannot measure the savings from replay.
 
 ## Recovery
 
@@ -153,7 +175,8 @@ for a larger workload. No paid capacity was tested.
 
 On 31 December 2026 Johan reviewed the missed goals and the Linux/macOS
 trade-off. He chose to retain the changes and all three engineering targets
-and defer further optimization until #259. Modeling maintainers should repeat
-the [remote comparison](nx-cache-inputs.md#remote-follow-up) when usage resets,
-then reassess the remaining time against these targets. Recheck credential-free
-events before expanding access.
+and defer further optimization until #259. The January check resolves the
+remote reuse question. Keep the current inputs and trust boundaries. If
+required checks remain over 90 s, Modeling maintainers should profile fresh
+Node builds and standalone checks before changing cache policy or capacity.
+Recheck credential-free events before expanding access.

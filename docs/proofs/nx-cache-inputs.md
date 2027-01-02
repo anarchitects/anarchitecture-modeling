@@ -195,12 +195,45 @@ every hit to a file transfer.
 
 ## Remote follow-up
 
-The [historical #41 observation](../ci-verification.md#trusted-main-output-reused-by-a-pr)
-links a real remote hit to its main producer. It predates the current targets.
-Once the organization owner restores access, use a trusted main write
-followed by a clean same-repository PR runner. Compare the same task,
-configuration, command, toolchain and non-null hash. Record run and batch
-IDs, task eligibility, run cache state, origin and restored file hashes.
-If hashes match without replay, check upload and retrieval evidence before
-attributing a cause. Keep shared writes on main, PR access read-only and
-fork and Dependabot validation credential-free.
+On 1 January 2027, a clean GitHub-hosted PR runner reused work from
+trusted main. Both ran `nx affected -t lint test build typecheck` on Linux
+x64 with Node 24.24.0, Yarn 4.19.0, Nx 24.2.1 and Rust 1.100.1. The Git
+ranges differed. Both Nx runs recorded caching enabled and distribution off.
+
+| GitHub run                                                                                  | Tested SHA | Nx run       | Access       | Remote hits | Eligible misses | Fresh | Nx API elapsed |
+| ------------------------------------------------------------------------------------------- | ---------- | ------------ | ------------ | ----------: | --------------: | ----: | -------------: |
+| [Main](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/53160678501)    | `492d918`  | `oiG8edqwwc` | shared-write |           0 |              30 |     6 |         60.1 s |
+| [PR #369](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/53160811850) | `13c9572`  | `Onog9M0RHW` | shared-read  |           8 |              15 |     6 |         52.3 s |
+
+Elapsed uses the recorded run start and completion. Neither affected run
+had local hits. All eight eligible tasks with matching hashes replayed
+remotely. All 15 eligible PR misses had different hashes from main. The
+two Node builds, three Metamodel checks and Workbench Rust test ran fresh.
+The [Dependabot run](https://github.com/anarchitects/anarchitecture-modeling/actions/runs/53165146160)
+reported access off. Fork coverage remains fixture-based.
+
+### Verify the producer and outputs
+
+For each sampled build, Nx Cloud's task detail with `include=cacheOrigin`
+linked the PR hit to the main miss above. Both tasks had default configuration,
+empty parameters and no batch ID. Downloading each task's artifact from
+both runs gave identical compressed bytes and matching SHA-256 digests for
+every relative output path.
+
+| Task                   | Nx hash                | Files | Bytes compressed | SHA-256 of both cache archives                                     |
+| ---------------------- | ---------------------- | ----: | ---------------: | ------------------------------------------------------------------ |
+| `modeling-core:build`  | `18395713685143204653` |    11 |           449190 | `507d572ea547fdfe7ea8056f9d06b4b2d7926ff8a5f6983443a8bf652ed3b31c` |
+| `method-pack-er:build` | `7899571791133750800`  |     1 |             9795 | `c48796b090bbc359e9b30ccde2b7a756a617de613415485b96b8f0755cea8866` |
+
+The Core workspace package includes the Linux x64 GNU addon from the
+fresh Node producer. The ER output was the 0.0.1 ZIP with SHA-256
+`c73b473b703a91b643fbef5027a0a6d5be781938f0567423079e67a9cab0a0ce`.
+These comparisons cover the stored artifacts. The hosted jobs also passed
+fresh deterministic archive and independent consumer checks. They did
+not capture a separate digest inventory of the runner filesystem.
+
+To repeat, use the [historical #41 procedure](../ci-verification.md#trusted-main-output-reused-by-a-pr)
+and compare the task ID, parameters, toolchain, hash and origin. Investigate
+upload and retrieval only when equivalent eligible work fails to replay.
+Keep shared writes on main, PR access read-only and fork and Dependabot
+validation credential-free.
