@@ -53,6 +53,8 @@ export interface Context extends DocumentContext {
   readonly profile: ModelingProfileDefinition;
   readonly capabilities: Capabilities;
   readonly history?: DocumentHistoryPolicy;
+  /** Trusted exact-pack policy, independent of presentation and saved content. */
+  readonly multiplicityRules?: readonly MultiplicityRule[];
 }
 export interface Presentation {
   readonly contractVersion: 1;
@@ -67,7 +69,37 @@ export interface Presentation {
 type Shape<T> = T extends TypeDefinition
   ? Omit<T, 'id' | 'properties' | 'constraints'>
   : never;
+export type MultiplicityRule = {
+  readonly version: 1;
+  readonly relationship: TypeReference<'relationship'>;
+} & (
+  | {
+      readonly kind: 'declared';
+      readonly sourceProperty: string;
+      readonly targetProperty: string;
+    }
+  | {
+      readonly kind: 'reference';
+      readonly pairs: string;
+      readonly nullableProperty: string;
+      readonly keys: string;
+      readonly uniqueRoles: readonly string[];
+    }
+);
+export type MultiplicityBound<T> =
+  | { readonly provenance: 'declared' | 'derived'; readonly value: T }
+  | { readonly provenance: 'unspecified' };
+export interface EndpointBounds {
+  readonly min: MultiplicityBound<0 | 1>;
+  readonly max: MultiplicityBound<1 | 'unbounded'>;
+}
 export interface Projection {
+  /** Each end counts instances at that end per one instance at the other end. */
+  readonly multiplicities: readonly {
+    readonly relationship: RelationshipReference;
+    readonly source: EndpointBounds;
+    readonly target: EndpointBounds;
+  }[];
   readonly contractVersion: 1;
   readonly profile: ModelingProfileDefinition;
   readonly modelId: ModelId;

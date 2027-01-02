@@ -209,6 +209,52 @@ own acceptance tests. No offline synchronization or automatic rebase is
 provided. Publication, Blueprint adoption and installed extension acceptance
 remain separate decisions.
 
+## Relationship multiplicities
+
+The workspace projection adds `multiplicities`. Published Workbench 0.0.1
+predates this output. Use a matching runtime and public entry point.
+With a trusted context and session, pass the rules from the verified
+Method Pack companion separately from any presentation.
+
+```js
+function endpoints(execute, context, session, companion) {
+  const result = execute(
+    { ...context, multiplicityRules: companion?.multiplicityRules ?? [] },
+    session,
+    { kind: 'project' },
+  );
+  if (!result.ok) throw new Error(result.error.code);
+  return result.value.multiplicities;
+}
+```
+
+Join each result by its full `relationship` reference. There is one result
+per semantic relationship, independent of the number of column pairs,
+ports, diagrams or occurrences. **Source** counts source instances per one
+target instance. **Target** counts target instances per one source instance.
+
+Each end has `min` and `max`. Read each bound's `provenance` independently.
+
+| Provenance    | Meaning                                                      | Example                                               |
+| ------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
+| `declared`    | Explicit relationship property                               | Customer per Order has minimum 1 and maximum 1        |
+| `derived`     | Follows from an assessed reference and the pack's key policy | An optional pickup order references zero or one store |
+| `unspecified` | No supported evidence for this bound                         | A Date role in a sales star                           |
+
+A known minimum is 0 or 1. A known maximum is 1 or the string
+`"unbounded"`. An unspecified bound has no `value`. For example, an ER
+Customer can have any number of orders, so the target maximum is
+`{ provenance: 'declared', value: 'unbounded' }`. In contrast, the Sales
+star's Promised delivery date has `{ provenance: 'unspecified' }` at both
+bounds of both ends. One bound key member cannot establish participation.
+
+Only supply rules approved for the exact selected pack. A mismatched
+pin, duplicate selector or unsupported rule fails projection with
+`invalid-input`. When a companion has no rules, leave the bounds
+unspecified. Never transplant rules from a newer pin. Projection changes
+no saved selections, commands or semantic data. A host may choose its own
+labels, symbols and fallback styling. Those choices supply no evidence.
+
 ## Create an element with required members
 
 A palette action starts a draft. An ER entity needs an identifier, and a
