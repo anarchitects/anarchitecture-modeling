@@ -120,6 +120,23 @@ export function cases({ pack, examples, policy }, previous) {
   const assess = (id, s, expect = valid) =>
     add(id, 'assessDocument', [{ snapshot: s, commands: [] }, context], expect);
   assess('dispatch', snapshot);
+  const retail = examples['sales-analytics'];
+  assert.deepEqual(retail.profile, snapshot.profile);
+  assess('sales-analytics', retail);
+  const analytics = { snapshot: retail, commands: [] };
+  add('encode-retail', 'encodeDocument', [analytics, context], {
+    '/status': 'encoded',
+  });
+  add(
+    'reopen-retail',
+    'decodeDocument',
+    [result('encode-retail/bytes'), context],
+    {
+      '/status': 'decoded',
+      '/classification': 'valid',
+      '/checkpoint': analytics,
+    },
+  );
   const reject = (id, mutate, code = 'validation.scalar-value') => {
     const s = structuredClone(snapshot);
     mutate(s);
@@ -325,4 +342,61 @@ export function cases({ pack, examples, policy }, previous) {
     '/checkpoint': checkpoint,
   });
   return tests;
+}
+
+// Only components appear on the topology. A source reference points
+// upstream, so its target is the provider, not the consuming input.
+export function checkView({ kind, sections, links, connections, resolve }) {
+  assert.equal(kind, 'topology');
+  const rows = (role) =>
+    sections.filter((s) => s.role === role).flatMap((s) => s.rows);
+  const components = rows('component');
+  const retail = components[0].target.modelId === 'retail-network';
+  assert.deepEqual(
+    components.map((c) => c.label),
+    ['Order capture', retail ? 'Sales Analytics' : 'Dispatch planning'],
+  );
+  assert.equal(connections.length, 1);
+  const [{ output, input }] = connections;
+  assert.deepEqual(rows('input'), [input]);
+  assert.equal(output.target.id, 'orders-out');
+  assert.equal(input.target.id, 'orders-in');
+  assert.equal(resolve(output.links.owner), components[0]);
+  assert.equal(resolve(input.links.owner), components[1]);
+  const [dependency] = links.filter((l) => l.field.link === 'dependencies');
+  assert.equal(dependency.to, input);
+  assert.equal(resolve(dependency.from.links.owner), components[1]);
+  assert.deepEqual(rows('output'), [output, dependency.from]);
+  const badges = links.filter((l) => l.field.link === 'local-version');
+  assert.deepEqual(
+    badges.map(({ from, to, field }) => [
+      from.target.id,
+      to.target.id,
+      to.properties[field.versionProperty].value,
+    ]),
+    [
+      ['orders-out', 'orders-vendor-feed', '1.0.0'],
+      retail
+        ? ['summary-out', 'sales-summary', '1.0.1']
+        : ['batches-out', 'dispatch-batches', '2.1.0'],
+    ],
+  );
+  assert.equal(value(components[1], 'status'), 'active');
+  assert.equal(value(components[1], 'version'), retail ? '1.2.0' : '1.0.0');
+  assert.ok(
+    rows('detail').some(
+      (row) =>
+        row.type.id === 'odps:owner' &&
+        resolve(row.links.owner) === components[1],
+    ),
+  );
+  return [
+    { kind: 'rename', target: output.target, value: 'Accepted lines' },
+    {
+      kind: 'property',
+      target: badges[0].to.target,
+      property: badges[0].field.versionProperty,
+      value: { present: true, value: { kind: 'scalar', value: '9.0.0' } },
+    },
+  ];
 }

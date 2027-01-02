@@ -1,0 +1,171 @@
+{
+  "formatVersion": 2,
+  "examples": ["examples/dispatch.json", "examples/sales-analytics.json"],
+  "presentation": {
+    "contractVersion": 1,
+    "profile": {
+      "id": "dispatch-products",
+      "version": "1",
+      "selections": [
+        {
+          "dimension": "method",
+          "pack": {
+            "id": "foundation-odps",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ]
+    },
+    "types": [
+      {
+        "target": {
+          "kind": "element",
+          "id": "odps:product",
+          "pack": {
+            "id": "foundation-odps",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        },
+        "label": "Products",
+        "meaning": "Each component owns its ports. The status and version describe the product."
+      },
+      {
+        "target": {
+          "kind": "member",
+          "id": "odps:input",
+          "pack": {
+            "id": "foundation-odps",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        },
+        "label": "Inputs",
+        "meaning": "The referenced output supplies this input. Follow the source to inspect its local contract."
+      },
+      {
+        "target": {
+          "kind": "member",
+          "id": "odps:output",
+          "pack": {
+            "id": "foundation-odps",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        },
+        "label": "Outputs",
+        "meaning": "An output declares its local contract and the inputs it depends on."
+      },
+      {
+        "target": {
+          "kind": "element",
+          "id": "odps:contract",
+          "pack": {
+            "id": "foundation-odps",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        },
+        "label": "Contract references",
+        "meaning": "Local contract ID and declared version only. External availability and compatibility are unverified."
+      },
+      {
+        "target": {
+          "kind": "member",
+          "id": "odps:owner",
+          "pack": {
+            "id": "foundation-odps",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        },
+        "label": "Owners",
+        "meaning": "The owning product identifies the responsible team."
+      }
+    ]
+  },
+  "defaultView": {
+    "kind": "topology",
+    "sections": [
+      {
+        "type": "odps:product",
+        "role": "component",
+        "fields": [
+          {
+            "property": "odps:version",
+            "label": "Product version"
+          },
+          {
+            "property": "odps:status",
+            "label": "Status"
+          },
+          {
+            "property": "odps:team",
+            "label": "Team"
+          },
+          {
+            "property": "odps:api-version",
+            "label": "ODPS specification"
+          }
+        ]
+      },
+      {
+        "type": "odps:input",
+        "role": "input",
+        "fields": [
+          {
+            "property": "odps:source",
+            "label": "Provider output",
+            "link": "source"
+          }
+        ]
+      },
+      {
+        "type": "odps:output",
+        "role": "output",
+        "fields": [
+          {
+            "property": "odps:contract",
+            "label": "Local contract",
+            "link": "local-version",
+            "versionProperty": "odps:version"
+          },
+          {
+            "property": "odps:inputs",
+            "label": "Declared inputs",
+            "link": "dependencies"
+          }
+        ]
+      },
+      {
+        "type": "odps:contract",
+        "role": "detail",
+        "fields": [
+          {
+            "property": "odps:version",
+            "label": "Contract version"
+          },
+          {
+            "property": "odps:api-version",
+            "label": "ODCS specification"
+          }
+        ]
+      },
+      {
+        "type": "odps:owner",
+        "role": "detail",
+        "fields": [
+          {
+            "property": "odps:username",
+            "label": "Username"
+          },
+          {
+            "property": "odps:role",
+            "label": "Role"
+          }
+        ]
+      }
+    ]
+  }
+}

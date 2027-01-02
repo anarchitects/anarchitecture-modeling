@@ -1,7 +1,7 @@
 {
   "impact": "feature",
   "license": "Apache-2.0",
-  "origin": "Original Modeling Foundation definitions, guide and synthetic dispatch example for a subset of ODPS v1.1.0. Reference work by Bitol (2025), Open Data Product Standard (ODPS), LF AI & Data Foundation (Apache-2.0, bitol-io/open-data-product-standard at 04995037fc003ead1da27f65a40a09eb0664b591). No upstream schemas or examples included.",
-  "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/357",
-  "notes": "Adds optional catalogue scope and limitations. The foundation-odps@1.0.0 definition and semantic example are unchanged."
+  "origin": "Original Modeling Foundation definitions, guide and synthetic dispatch and retail examples for a subset of ODPS v1.1.0. Reference work by Bitol (2025), Open Data Product Standard (ODPS), LF AI & Data Foundation (Apache-2.0, bitol-io/open-data-product-standard at 04995037fc003ead1da27f65a40a09eb0664b591). No upstream schemas or examples included.",
+  "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/373",
+  "notes": "Adds a product and port topology for Dispatch and Sales Analytics. The foundation-odps@1.0.0 definition and original dispatch snapshot are unchanged."
 }

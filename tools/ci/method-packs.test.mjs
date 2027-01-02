@@ -449,7 +449,7 @@ test('the optional Workbench file is pinned to a declared example and its releas
   const manifest = staged('manifest.json');
   assert.equal(staged('package.json').exports['./workbench'], undefined);
   for (const [mutate, message] of [
-    [(d) => (d.formatVersion = 2), /unsupported workbench.json format/],
+    [(d) => (d.formatVersion = 3), /unsupported workbench.json format/],
     [(d) => (d.example = '../pack.json'), /unknown Workbench example/],
     [
       (d) => (d.presentation.contractVersion = 2),
@@ -492,4 +492,59 @@ test('the optional Workbench file is pinned to a declared example and its releas
   build('npm');
   assert.equal(staged('package.json').exports['./workbench'], undefined);
   assert.equal(existsSync(join(root, 'dist/npm/workbench.json')), false);
+});
+
+test('default views cover the projected profile and only use compatible reference fields', (t) => {
+  const temp = mkdtempSync(join(tmpdir(), 'pack-default-view-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const root = join(temp, 'odps');
+  const source = 'packages/method-pack/odps';
+  const descriptor = JSON.parse(readFileSync(join(source, 'workbench.json')));
+  mkdirSync(join(root, 'examples'), { recursive: true });
+  for (const name of [
+    'package.json',
+    'README.md',
+    'pack.json',
+    ...descriptor.examples,
+  ]) {
+    writeFileSync(join(root, name), readFileSync(join(source, name)));
+  }
+  const build = (d) => {
+    writeFileSync(join(root, 'workbench.json'), JSON.stringify(d));
+    return execFileSync(
+      'python3',
+      ['tools/method-packs/archive.py', 'build', root],
+      { encoding: 'utf8', stdio: 'pipe' },
+    ).trim();
+  };
+  const path = build(descriptor);
+  const bytes = readFileSync(path);
+  const section = (d, role) =>
+    d.defaultView.sections.find((s) => s.role === role);
+  for (const mutate of [
+    (d) => d.examples.push('examples/missing.json'),
+    (d) => d.examples.push(d.examples[0]),
+    (d) => d.presentation.types.pop(),
+    (d) => (d.presentation.types[0].target.pack.version = 'other'),
+    (d) => d.defaultView.sections.pop(),
+    (d) => d.defaultView.sections.push(d.defaultView.sections[0]),
+    (d) => (section(d, 'input').fields[0].property = 'unknown'),
+    (d) => (section(d, 'output').fields[0].versionProperty = 'odps:unknown'),
+    (d) => (section(d, 'output').fields[1].link = 'source'),
+    (d) => (section(d, 'input').fields[0].link = 'dependencies'),
+    (d) => (section(d, 'input').fields[0].link = 'navigate'),
+    (d) => (section(d, 'component').fields[0].link = 'navigate'),
+    (d) => (section(d, 'input').fields[0].target = 'copied-port'),
+    (d) => (d.views = []),
+  ]) {
+    const changed = structuredClone(descriptor);
+    mutate(changed);
+    assert.throws(() => build(changed), /Workbench|workbench.json/);
+  }
+  assert.deepEqual(readFileSync(build(descriptor)), bytes);
+  const second = join(root, descriptor.examples[1]);
+  const other = JSON.parse(readFileSync(second));
+  other.profile.version = 'other';
+  writeFileSync(second, JSON.stringify(other));
+  assert.throws(() => build(descriptor), /mismatched example profile/);
 });

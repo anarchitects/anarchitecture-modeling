@@ -34,6 +34,33 @@ to `foundation-odps@1.0.0`, M3 contract `1`, dimension `method`. The npm
 wrapper exposes the definition at its root and the snapshot at
 `./examples/dispatch` and `./example`. Neither form requires the ODCS pack.
 
+## Open the product topology
+
+The optional `workbench.json` (npm `./workbench`) selects
+`dispatch-products@1` with `foundation-odps@1.0.0`. Follow the
+[format 2 procedure](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#document-and-topology-defaults)
+using Workbench 0.0.1. Dispatch remains the default example. The 0.0.2
+distribution has no companion.
+
+Open `examples/sales-analytics.json` (npm `./examples/sales-analytics`)
+for the retail case. Place only Order capture and Sales Analytics as
+components. Attach inputs on the left and outputs on the right using
+their owner references. The `orders-in` source points to `orders-out`,
+so the arrow runs from Order capture's output to Sales Analytics' input.
+Use the full member references for selection, even after a port rename.
+
+Select `orders-out` to see the local contract `orders-vendor-feed@1.0.0`.
+The input reaches that declaration through its source. Select `summary-out`
+to inspect its dependency on `orders-in` and local contract
+`sales-summary@1.0.1`. The product itself is version `1.2.0`. Keep its
+status, team and owner in the details. This is a declared dependency.
+It supplies no operational lineage or proof of external availability.
+
+If a host independently resolves a contract, show that evidence separately.
+Changing the local version to `9.0.0` leaves an unverified declaration.
+Keep broken references and diagnostics visible without drawing a connection
+to a substitute port.
+
 ## Check the model
 
 Verify the ZIP identity, version and digest before unpacking it in an empty
