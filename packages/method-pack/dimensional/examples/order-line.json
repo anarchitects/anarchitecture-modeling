@@ -6,7 +6,7 @@
     "name": "Order line sales",
     "profile": {
       "id": "sales-star",
-      "version": "1"
+      "version": "2"
     },
     "elements": [
       {
@@ -363,13 +363,13 @@
   },
   "profile": {
     "id": "sales-star",
-    "version": "1",
+    "version": "2",
     "selections": [
       {
         "dimension": "method",
         "pack": {
           "id": "foundation-dimensional",
-          "version": "1.0.0",
+          "version": "1.1.0",
           "contractVersion": "1"
         }
       }
@@ -387,7 +387,7 @@
           "id": "dim:fact-structure",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           }
         },
@@ -468,7 +468,7 @@
           "id": "dim:dimension-identity",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           }
         },
@@ -512,7 +512,7 @@
           "id": "dim:dimension-identity",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           }
         },
@@ -556,7 +556,7 @@
           "id": "dim:dimension-identity",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           }
         },
@@ -600,7 +600,7 @@
           "id": "dim:key-pair",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           }
         },
@@ -644,7 +644,7 @@
           "id": "dim:key-pair",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           }
         },
@@ -688,7 +688,7 @@
           "id": "dim:key-pair",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           }
         },
@@ -732,7 +732,7 @@
           "id": "dim:key-pair",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           }
         },
@@ -776,7 +776,7 @@
           "id": "dim:reference-membership",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           }
         },
@@ -795,7 +795,7 @@
           "id": "dim:reference-membership",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           }
         },
@@ -814,7 +814,7 @@
           "id": "dim:reference-membership",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           }
         },
@@ -833,7 +833,7 @@
           "id": "dim:reference-membership",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "contractVersion": "1"
           }
         },

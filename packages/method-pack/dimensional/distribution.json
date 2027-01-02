@@ -1,7 +1,7 @@
 {
   "impact": "feature",
   "license": "Apache-2.0",
-  "origin": "Original Modeling Foundation dimensional definitions, guide and synthetic order-line model. No third-party examples, diagrams or training materials.",
-  "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/357",
-  "notes": "Adds optional catalogue scope and limitations. The foundation-dimensional@1.0.0 definition and semantic example are unchanged."
+  "origin": "Original Modeling Foundation dimensional definitions, guide, presentation and synthetic order-line and retail examples. No third-party examples, diagrams or training materials.",
+  "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/372",
+  "notes": "Adds foundation-dimensional@1.1.0 with optional role-based grain components and measure metadata. Retain the exact 1.0.0 pack for existing documents. No automatic migration."
 }

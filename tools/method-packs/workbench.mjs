@@ -22,9 +22,11 @@ export function checkProjection(
     packs: [pack],
     validationRules: policy.rules.map((rule) => ({ pack: policy.pack, rule })),
     defaultRules: [],
-    theme: { id: 'sample', tokens: { paper: 'white', ink: 'black' } },
   };
-  function project(descriptor) {
+  const [theme, ...alternatives] = policy.themes ?? [
+    { id: 'sample', tokens: { paper: 'white', ink: 'black' } },
+  ];
+  function project(descriptor, hostTheme = theme) {
     const input = descriptor
       ? {
           ...snapshot,
@@ -33,7 +35,7 @@ export function checkProjection(
         }
       : snapshot;
     return execute(
-      { ...context, notations: descriptor?.notations ?? [] },
+      { ...context, theme: hostTheme, notations: descriptor?.notations ?? [] },
       {
         checkpoint: { snapshot: input, commands: [] },
         history: { undo: [], redo: [] },
@@ -55,6 +57,10 @@ export function checkProjection(
 
   const result = project(workbench);
   assert.ok(result.ok, JSON.stringify(result.error));
+  // Host colors can vary without changing the model, views or projected tokens.
+  for (const alternate of alternatives) {
+    assert.deepEqual(project(workbench, alternate), result);
+  }
   const scene = result.value;
   assert.deepEqual(scene.views, workbench.views);
   assert.deepEqual(scene.indicators, []);

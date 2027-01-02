@@ -6,7 +6,7 @@ model:
   name: Order line sales
   profile:
     id: sales-star
-    version: '1'
+    version: '2'
   elements:
     - id: sale
       type: dim:fact
@@ -154,17 +154,17 @@ model:
       properties: {}
 profile:
   id: sales-star
-  version: '1'
+  version: '2'
   selections:
     - dimension: method
-      pack: { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+      pack: { id: foundation-dimensional, version: 1.1.0, contractVersion: '1' }
 constraints:
   - subject: { kind: element, modelId: sales, id: sale }
     instance:
       definition:
         id: dim:fact-structure
         pack:
-          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+          { id: foundation-dimensional, version: 1.1.0, contractVersion: '1' }
       roles:
         - role: dim:grain-members
           group:
@@ -189,7 +189,7 @@ constraints:
       definition:
         id: dim:dimension-identity
         pack:
-          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+          { id: foundation-dimensional, version: 1.1.0, contractVersion: '1' }
       roles:
         - role: dim:business-id
           group:
@@ -205,7 +205,7 @@ constraints:
       definition:
         id: dim:dimension-identity
         pack:
-          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+          { id: foundation-dimensional, version: 1.1.0, contractVersion: '1' }
       roles:
         - role: dim:business-id
           group:
@@ -221,7 +221,7 @@ constraints:
       definition:
         id: dim:dimension-identity
         pack:
-          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+          { id: foundation-dimensional, version: 1.1.0, contractVersion: '1' }
       roles:
         - role: dim:business-id
           group:
@@ -237,7 +237,7 @@ constraints:
       definition:
         id: dim:key-pair
         pack:
-          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+          { id: foundation-dimensional, version: 1.1.0, contractVersion: '1' }
       roles:
         - role: foundation:source
           group:
@@ -253,7 +253,7 @@ constraints:
       definition:
         id: dim:key-pair
         pack:
-          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+          { id: foundation-dimensional, version: 1.1.0, contractVersion: '1' }
       roles:
         - role: foundation:source
           group:
@@ -269,7 +269,7 @@ constraints:
       definition:
         id: dim:key-pair
         pack:
-          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+          { id: foundation-dimensional, version: 1.1.0, contractVersion: '1' }
       roles:
         - role: foundation:source
           group:
@@ -285,7 +285,7 @@ constraints:
       definition:
         id: dim:key-pair
         pack:
-          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+          { id: foundation-dimensional, version: 1.1.0, contractVersion: '1' }
       roles:
         - role: foundation:source
           group:
@@ -301,7 +301,7 @@ constraints:
       definition:
         id: dim:reference-membership
         pack:
-          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+          { id: foundation-dimensional, version: 1.1.0, contractVersion: '1' }
       roles: []
       parameters: {}
   - subject: { kind: member, modelId: sales, id: item }
@@ -309,7 +309,7 @@ constraints:
       definition:
         id: dim:reference-membership
         pack:
-          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+          { id: foundation-dimensional, version: 1.1.0, contractVersion: '1' }
       roles: []
       parameters: {}
   - subject: { kind: member, modelId: sales, id: ordered }
@@ -317,7 +317,7 @@ constraints:
       definition:
         id: dim:reference-membership
         pack:
-          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+          { id: foundation-dimensional, version: 1.1.0, contractVersion: '1' }
       roles: []
       parameters: {}
   - subject: { kind: member, modelId: sales, id: shipped }
@@ -325,7 +325,7 @@ constraints:
       definition:
         id: dim:reference-membership
         pack:
-          { id: foundation-dimensional, version: 1.0.0, contractVersion: '1' }
+          { id: foundation-dimensional, version: 1.1.0, contractVersion: '1' }
       roles: []
       parameters: {}
 extensions: []
