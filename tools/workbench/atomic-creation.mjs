@@ -36,7 +36,7 @@ const runtime = {
   contract: 1,
   workbench: '0.0.1',
   core: '0.0.2',
-  metamodel: '0.1.1',
+  metamodel: process.argv.includes('--workspace') ? '0.1.2' : '0.1.1',
 };
 assert.deepEqual(web.runtime(), runtime);
 assert.deepEqual(native.runtime(), runtime);

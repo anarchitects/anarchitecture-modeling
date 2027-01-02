@@ -7,7 +7,7 @@ effects. The host decides whether to persist it.
 
 ## Compatibility
 
-Workbench 0.0.1 implements contract **1**. The trusted runtime tuple is
+Published Workbench 0.0.1 implements contract **1**. The trusted runtime tuple is
 `{ contract: 1, workbench: '0.0.1', core: '0.0.2', metamodel: '0.1.1' }`.
 These runtime versions refer to the embedded Rust crates.
 
@@ -112,6 +112,14 @@ over HTTP at the same path. Check both deployments.
    anywhere in the built browser directory.
 
 ## Build from source
+
+The current workspace embeds Rust Metamodel **0.1.2** and uses npm Metamodel
+**0.2.2** for public types. The published pins above still apply to Workbench
+0.0.1 from the registry. Keep the host and client on the same trusted tuple.
+A mismatched context is refused with `runtime-mismatch`. Reopen a saved
+session under the host's verified context without rewriting its document.
+When running the creation or deletion example against a **locally built**
+Workbench, pass `--workspace` to select the local tuple explicitly.
 
 Use the repository's Yarn 4.19.0 install, pinned Rust toolchain, Python 3.13,
 the `wasm32-unknown-unknown` target and wasm-bindgen CLI 0.2.130. Set

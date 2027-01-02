@@ -2,7 +2,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "modeling-workbench",
   "projectType": "library",
-  "tags": ["scope:foundation", "type:workbench", "lifecycle:unreleased"],
+  "tags": ["scope:foundation", "type:workbench", "lifecycle:released"],
   "implicitDependencies": [
     "modeling-workbench-node",
     "modeling-workbench-wasm"
