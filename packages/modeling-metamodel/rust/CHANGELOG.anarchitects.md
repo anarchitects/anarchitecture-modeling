@@ -1,3 +1,13 @@
+## 0.1.3
+
+### 🚀 Features
+
+- **modeling-metamodel-rust:** validate notation registries before opening a document
+
+### ❤️ Thank You
+
+- Johan Vrolix
+
 ## 0.1.2
 
 ### 🚀 Features
