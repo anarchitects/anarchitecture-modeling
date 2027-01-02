@@ -25,8 +25,6 @@ def inspect(path, entry, core):
     branded = cargo and name in BRANDED
     names = BRANDED if branded else NAMES
     workbench = name == ("anarchitects-modeling-workbench" if cargo else "modeling-workbench")
-    if workbench:
-        require(version == "0.0.1", "unexpected Workbench version")
     require((name in names or workbench) and entry["name"] == (name if cargo else "@anarchitects/" + name),
             "unexpected capability")
     prefix = f"{name}-{version}/" if cargo else "package/"
@@ -72,8 +70,14 @@ def inspect(path, entry, core):
             if workbench:
                 expected = {
                     alias: {"package": "anarchitects-" + alias, "version": "=" + pin}
-                    for alias, pin in zip(NAMES, ("0.0.2", "0.1.1"))
+                    for alias, pin in zip(NAMES, ("0.0.2", "0.1.1") if version == "0.0.1" else [
+                        tomllib.loads((ROOT / "packages" / dep / "rust/Cargo.toml").read_text())["package"]["version"]
+                        for dep in NAMES
+                    ])
                 }
+                if version != "0.0.1":
+                    require(entry["dependencies"] == {s["package"]: s["version"][1:] for s in expected.values()},
+                            "unexpected Workbench dependency pins")
                 require(read("README.md") == (root / "README.md").read_bytes(), "Workbench guide differs")
                 sources = {str(f.relative_to(root)) for f in (root / "src").rglob("*.rs")}
                 require(sources == set(files) - allowed and
@@ -143,7 +147,10 @@ def inspect(path, entry, core):
         if name == NAMES[1]:
             deps["@anarchitects/modeling-core"] = core["version"]
         if workbench:
-            deps = {"@anarchitects/modeling-core": "0.1.1", "@anarchitects/modeling-metamodel": "0.2.1"}
+            deps = {
+                "@anarchitects/" + dep: json.loads((ROOT / "packages" / dep / "package.json").read_bytes())["version"]
+                for dep in NAMES
+            }
             root = ROOT / "packages" / name
             require(read("README.md") == (root / "README.md").read_bytes()
                     and read("dist/index.d.ts") == (root / "src/index.d.ts").read_bytes(),

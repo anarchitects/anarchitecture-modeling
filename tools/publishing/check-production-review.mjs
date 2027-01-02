@@ -4,6 +4,7 @@ import {
   checkWorkbenchLedger,
   workbenchUnits,
 } from './workbench-first.mjs';
+import { workbenchNext, checkNextLedger } from './workbench-next.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -31,8 +32,8 @@ const destinations = [
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 export function productionRecords(operation, readiness, approval) {
-  if (operation === workbenchFirst)
-    return workbenchRecords(readiness, approval);
+  if ([workbenchFirst, workbenchNext].includes(operation))
+    return workbenchRecords(readiness, approval, operation);
   const next = operation === cargoNext;
   const branded = operation === cargoFirst || next;
   // Future releases use two fresh decisions on the same Modeling release issue.
@@ -56,7 +57,9 @@ export function productionRecords(operation, readiness, approval) {
     assert.equal(permission.operation, operation, 'Wrong authorization route');
   else
     assert.ok(
-      ![cargoFirst, cargoNext, workbenchFirst].includes(permission.operation),
+      ![cargoFirst, cargoNext, workbenchFirst, workbenchNext].includes(
+        permission.operation,
+      ),
       'Wrong authorization route',
     );
   if (branded) {
@@ -108,6 +111,7 @@ export function productionSource(main, commit, permission, approval) {
   assert.match(main, /^[0-9a-f]{40}$/);
   if (
     permission.operation === workbenchFirst ||
+    permission.operation === workbenchNext ||
     permission.operation === 'publish-four-archives' ||
     permission.operation === cargoFirst ||
     permission.operation === cargoNext
@@ -230,6 +234,8 @@ export function checkProductionReview({
         digest,
         'Retained evidence differs: ' + file,
       );
+  } else if (operation === workbenchNext) {
+    checkNextLedger(ledger, permission);
   } else if (operation === workbenchFirst) {
     checkWorkbenchLedger(ledger, permission);
   } else {
@@ -241,7 +247,7 @@ export function checkProductionReview({
       name,
       channel,
     ]),
-    operation === workbenchFirst
+    [workbenchFirst, workbenchNext].includes(operation)
       ? workbenchUnits.map((u) => [u.registry, u.name, u.channel])
       : branded
         ? cargoNames.map((name) => [cargo, name, null])

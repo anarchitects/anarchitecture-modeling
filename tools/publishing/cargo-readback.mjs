@@ -64,12 +64,16 @@ export async function verifyPublishedCrate(artifact, request = fetch) {
   assert.equal(row.yanked, false);
   assert.equal(row.cksum, sha256, 'Index checksum differs');
   if (workbench) {
-    assert.equal(version, '0.0.1');
+    const pins =
+      version === '0.0.1'
+        ? {
+            'anarchitects-modeling-core': '0.0.2',
+            'anarchitects-modeling-metamodel': '0.1.1',
+          }
+        : artifact.dependencies;
     assert.equal(row.deps.length, 2);
-    for (const [alias, pin] of [
-      ['modeling-core', '=0.0.2'],
-      ['modeling-metamodel', '=0.1.1'],
-    ]) {
+    for (const alias of ['modeling-core', 'modeling-metamodel']) {
+      const pin = '=' + pins['anarchitects-' + alias];
       const dep = row.deps.find((d) => d.name === alias);
       assert.equal(dep.package, 'anarchitects-' + alias);
       assert.equal(dep.req, pin);

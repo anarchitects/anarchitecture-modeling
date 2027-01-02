@@ -6,12 +6,13 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { digest } from '../boundaries/policy.mjs';
 import { createPublishWorkspace } from '../publishing/nx-publish.mjs';
-import {
-  workbenchFirst,
-  workbenchUnits,
-  checkWorkbenchLedger,
-} from '../publishing/workbench-first.mjs';
+import { workbenchUnits } from '../publishing/workbench-first.mjs';
 
+import {
+  workbenchNext,
+  checkNextLedger,
+  nextUnit,
+} from '../publishing/workbench-next.mjs';
 const directory = 'dist/workbench';
 const read = (file) => readFileSync(join(directory, file));
 const proof = JSON.parse(read('proof.json'));
@@ -22,33 +23,60 @@ assert.equal(sourceSha, process.env.MODELING_SOURCE_REVISION);
 const producerRun = Number(process.env.GITHUB_RUN_ID);
 assert.ok(Number.isSafeInteger(producerRun) && producerRun > 0);
 const projectsVersionData = {};
+const units = [];
 for (const unit of workbenchUnits) {
   const output = execFileSync(
     process.execPath,
-    ['tools/release/workbench-first.mjs', 'prepared', unit.project],
+    ['tools/release/workbench-next.mjs', 'prepared', unit.project],
     { encoding: 'utf8' },
   );
   const data = JSON.parse(output.trim().split('\n').at(-1));
-  assert.equal(unit.tag, data.tag);
+  const next = nextUnit(
+    unit,
+    data.projectsVersionData[unit.project],
+    data.history,
+  );
+  assert.equal(next.tag, data.tag);
+  units.push(next);
   Object.assign(projectsVersionData, data.projectsVersionData);
 }
+const locked = JSON.parse(
+  execFileSync('python3', [
+    '-I',
+    '-c',
+    `
+import json,tarfile,tomllib,sys
+with tarfile.open(sys.argv[1]) as archive:
+    locks = [m for m in archive if m.name.endswith('/Cargo.lock')]
+    assert len(locks) == 1
+    print(json.dumps(tomllib.loads(archive.extractfile(locks[0]).read().decode())['package']))
+`,
+    join(directory, proof.rust.file),
+  ]),
+).filter((p) => p.source);
+const pins = (key) => Object.fromEntries(locked.map((p) => [p.name, p[key]]));
 const archives = [
-  { ...workbenchUnits[0], sha256: proof.rust.sha256 },
   {
-    ...workbenchUnits[1],
+    ...units[0],
+    dependencies: pins('version'),
+    checksums: pins('checksum'),
+    sha256: proof.rust.sha256,
+  },
+  {
+    ...units[1],
     sha256: proof.sha256,
     integrity: proof.integrity,
     payloads: JSON.parse(read('payloads.json')),
   },
 ];
 const ledger = {
-  operation: workbenchFirst,
+  operation: workbenchNext,
   sourceSha,
   producerRun,
   projectsVersionData,
   archives,
 };
-checkWorkbenchLedger(ledger, { producerRun });
+checkNextLedger(ledger, { producerRun });
 for (const [i, file] of [proof.rust.file, proof.file].entries()) {
   const entry = archives[i];
   assert.equal(digest(read(file)), entry.sha256);
@@ -71,7 +99,7 @@ try {
     directory,
     join(scratch, 'check'),
     { artifacts: { 'modeling-workbench': proof } },
-    { 'modeling-workbench': [] },
+    { 'modeling-workbench': units[1].history },
     ['modeling-workbench'],
   );
 } finally {

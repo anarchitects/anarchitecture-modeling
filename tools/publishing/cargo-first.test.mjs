@@ -306,7 +306,7 @@ test('cargo-first excludes both npm jobs, OIDC and the npm publication toolchain
     ))
       assert.equal(
         step.if,
-        "inputs.operation == 'production' || (inputs.operation == 'workbench-first' && inputs.coordinate == '@anarchitects/modeling-workbench')",
+        "inputs.operation == 'production' || (inputs.operation == 'workbench-next' && inputs.coordinate == '@anarchitects/modeling-workbench')",
       );
   }
   const producer = parse(

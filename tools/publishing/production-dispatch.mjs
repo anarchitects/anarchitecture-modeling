@@ -3,6 +3,7 @@ import {
   workbenchArtifact,
   inspectWorkbench,
 } from './workbench-first.mjs';
+import { workbenchNext, inspectWorkbenchNext } from './workbench-next.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -90,7 +91,7 @@ export function verifyProducer(run, artifact, source, permission) {
   assert.equal(artifact.id, permission.artifactId);
   assert.equal(
     artifact.name,
-    permission.operation === workbenchFirst
+    [workbenchFirst, workbenchNext].includes(permission.operation)
       ? workbenchArtifact
       : [cargoFirst, cargoNext].includes(permission.operation)
         ? cargoArtifact
@@ -143,7 +144,7 @@ function dispatch(protectedStep = false) {
   const policies = gh(base + '/deployment-branch-policies');
   assert.equal(policies.total_count, policies.branch_policies.length);
   verifyReleaseEnvironment(gh(base), policies.branch_policies, config.ownerId);
-  if ([cargoProbe, cargoNext].includes(env.OPERATION)) {
+  if ([cargoProbe, cargoNext, workbenchNext].includes(env.OPERATION)) {
     assert.equal(env.AUTHENTICATION, 'oidc');
     if (protectedStep) checkOidcEnvironment(env);
     if (env.OPERATION === cargoProbe) {
@@ -269,6 +270,11 @@ export async function inspectDestinations(
   },
   request,
 ) {
+  if (operation === workbenchNext)
+    return inspectWorkbenchNext(
+      { tags, entries, manifests, files, sourceSha },
+      request,
+    );
   if (operation === workbenchFirst)
     return inspectWorkbench(
       { tags, entries, manifests, files, sourceSha },
@@ -481,7 +487,10 @@ async function execute(context, mode) {
   const { main, authorization, readiness, permission, review } = context;
   const next = env.OPERATION === cargoNext;
   const branded = env.OPERATION === cargoFirst || next;
-  const workbench = env.OPERATION === workbenchFirst;
+  const workbench = [workbenchFirst, workbenchNext].includes(env.OPERATION);
+  const cargoOidc =
+    next ||
+    (env.OPERATION === workbenchNext && !env.COORDINATE.startsWith('@'));
   if (mode === 'transfer' || mode === 'authorize')
     assert.equal(
       permission.runId,
@@ -552,6 +561,12 @@ async function execute(context, mode) {
     channel: entry.channel,
     sha256: entry.sha256,
     payloads: entry.payloads,
+    ...(workbench && {
+      operation: env.OPERATION,
+      authentication: env.AUTHENTICATION,
+      tag: entry.tag,
+      project: entry.project,
+    }),
     ...(branded && {
       operation: env.OPERATION,
       ...(next && { authentication: 'oidc', selected: permission.selected }),
@@ -606,7 +621,7 @@ async function execute(context, mode) {
     'Credential-free intake checked a different ledger',
   );
   if (mode === 'authorize') {
-    assert.ok(next);
+    assert.ok(cargoOidc);
     if (!publish) record('all-coordinates-verified');
     return publish;
   }
@@ -615,7 +630,7 @@ async function execute(context, mode) {
     return;
   }
   if (isCargo) {
-    if (!next) {
+    if (!cargoOidc) {
       assert.ok(
         !env.ACTIONS_ID_TOKEN_REQUEST_URL && !env.NODE_AUTH_TOKEN,
         'Unexpected npm credentials',
@@ -634,9 +649,9 @@ async function execute(context, mode) {
         manifest: manifests[selected],
         bytes,
         coreVersion: selected === 1 ? entries[0].version : undefined,
-        token: next ? env.CARGO_OIDC_TOKEN : env.CARGO_REGISTRY_TOKEN,
+        token: cargoOidc ? env.CARGO_OIDC_TOKEN : env.CARGO_REGISTRY_TOKEN,
         record,
-        trustedRun: next ? receipt : undefined,
+        trustedRun: cargoOidc ? receipt : undefined,
       },
       request,
     );
@@ -644,7 +659,9 @@ async function execute(context, mode) {
     assert.ok(!branded, 'Cargo-only dispatch');
     assert.ok(
       env.ACTIONS_ID_TOKEN_REQUEST_URL &&
-        (workbench ? !!env.NODE_AUTH_TOKEN : !env.NODE_AUTH_TOKEN) &&
+        (env.OPERATION === workbenchFirst
+          ? !!env.NODE_AUTH_TOKEN
+          : !env.NODE_AUTH_TOKEN) &&
         !env.CARGO_REGISTRY_TOKEN,
       'Expected the authorized npm authentication mode',
     );

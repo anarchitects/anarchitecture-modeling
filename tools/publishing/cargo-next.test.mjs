@@ -141,9 +141,9 @@ test('OIDC action is pinned, gated and isolated from intake, npm, bootstrap, cac
     job.steps[auth].uses,
     /^rust-lang\/crates-io-auth-action@[0-9a-f]{40}$/,
   );
-  assert.match(
+  assert.equal(
     job.steps[transfer].if,
-    /operation == 'cargo-next' && steps.gate.outputs.publish == 'true'/,
+    "(inputs.operation == 'cargo-next' || inputs.operation == 'workbench-next') && steps.gate.outputs.publish == 'true'",
   );
   assert.equal(
     job.steps[transfer].env.CARGO_OIDC_TOKEN,
@@ -155,7 +155,7 @@ test('OIDC action is pinned, gated and isolated from intake, npm, bootstrap, cac
   );
   assert.equal(
     job.steps.find((s) => s.uses?.includes('download-artifact')).if,
-    "inputs.operation == 'cargo-next'",
+    "inputs.operation == 'cargo-next' || inputs.operation == 'workbench-next'",
   );
 });
 

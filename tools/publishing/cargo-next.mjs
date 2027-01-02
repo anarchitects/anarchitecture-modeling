@@ -46,7 +46,9 @@ export function checkOidcEnvironment(env) {
 
 // Compare independent registry surfaces before deciding a version is missing.
 export async function cargoHistoryRows(name, request) {
-  assert.ok(cargoNames.includes(name));
+  assert.ok(
+    cargoNames.includes(name) || name === 'anarchitects-modeling-workbench',
+  );
   const read = async (url) => {
     const response = await request(url, {
       redirect: 'error',

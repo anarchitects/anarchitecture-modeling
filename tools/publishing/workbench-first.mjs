@@ -37,7 +37,11 @@ export const workbenchUnits = [
   },
 ];
 
-export function workbenchRecords(readiness, approval) {
+export function workbenchRecords(
+  readiness,
+  approval,
+  operation = workbenchFirst,
+) {
   const review = ownerRecord(readiness, 312, 'foundation-production-readiness');
   const permission = ownerRecord(
     approval,
@@ -46,9 +50,28 @@ export function workbenchRecords(readiness, approval) {
   );
   assert.notEqual(readiness.id, approval.id);
   assert.equal(review.decision, 'ready');
-  assert.equal(review.operation, workbenchFirst);
-  assert.equal(permission.operation, workbenchFirst);
-  assert.equal(permission.authentication, 'bootstrap');
+  assert.equal(review.operation, operation);
+  assert.equal(permission.operation, operation);
+  assert.equal(
+    permission.authentication,
+    operation === workbenchFirst ? 'bootstrap' : 'oidc',
+  );
+  if (operation !== workbenchFirst) {
+    assert.deepEqual(
+      review.bindings,
+      Object.fromEntries(
+        workbenchUnits.map(({ name }, i) => [
+          name,
+          {
+            provider: 'github',
+            repository: config.repository,
+            workflow: config.workflow,
+            environment: i ? 'npm-release' : 'cargo-release',
+          },
+        ]),
+      ),
+    );
+  }
   assert.ok([cargo, npm].includes(permission.coordinate));
   assert.ok(Array.isArray(permission.remaining));
   if (permission.remaining.length)
@@ -67,14 +90,23 @@ export function workbenchRecords(readiness, approval) {
   return { review, permission };
 }
 
-export function checkWorkbenchLedger(ledger, permission) {
-  assert.equal(ledger.operation, workbenchFirst);
+export function checkWorkbenchPair(ledger, permission, operation) {
+  assert.equal(ledger.operation, operation);
   assert.equal(ledger.producerRun, permission.producerRun);
   assert.equal(ledger.archives.length, 2);
   assert.deepEqual(Object.keys(ledger.projectsVersionData).sort(), [
     project,
     project + '-rust',
   ]);
+  const js = ledger.archives[1];
+  assert.match(js.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
+  assert.equal(Object.keys(js.payloads).length, 6);
+  for (const digest of Object.values(js.payloads))
+    assert.match(digest, /^[0-9a-f]{64}$/);
+}
+
+export function checkWorkbenchLedger(ledger, permission) {
+  checkWorkbenchPair(ledger, permission, workbenchFirst);
   for (const [i, unit] of workbenchUnits.entries()) {
     const entry = ledger.archives[i];
     const data = ledger.projectsVersionData[unit.project];
@@ -89,11 +121,6 @@ export function checkWorkbenchLedger(ledger, permission) {
       ...(i === 1 && { integrity: entry.integrity, payloads: entry.payloads }),
     });
   }
-  const js = ledger.archives[1];
-  assert.match(js.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
-  assert.equal(Object.keys(js.payloads).length, 6);
-  for (const digest of Object.values(js.payloads))
-    assert.match(digest, /^[0-9a-f]{64}$/);
 }
 
 // Both registries must agree with the authorized prefix, including on recovery.
