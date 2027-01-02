@@ -6,6 +6,6 @@
     "scope:foundation",
     "type:workbench",
     "language:rust",
-    "lifecycle:unreleased"
+    "lifecycle:released"
   ]
 }
