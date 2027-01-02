@@ -10,7 +10,7 @@ or the npm `./coverage` export. Check both pins as described in the
 
 ## Sales profile 2
 
-The workspace definition selects `foundation-relational@1.1.0` on M3
+Relational 0.0.3 selects `foundation-relational@1.1.0` on M3
 contract `1`, profile `relational-sales@2`. This is a semantic pin. Nx
 selects the distribution version separately. The JSON and YAML Sales
 examples describe the same snapshot. The ZIP and npm wrapper carry JSON.
@@ -38,6 +38,25 @@ Mixed required and nullable source groups, optional code references and
 row-level checks are outside this increment. Required primary, business
 and alternate keys continue to exclude nullable columns.
 
+### Install Sales profile 2
+
+Download the [0.0.3 release](https://github.com/anarchitects/anarchitecture-modeling/releases/tag/method-pack-relational%400.0.3).
+Compare the checksum file with the release record. From the directory
+containing the release assets, run
+
+```sh
+shasum -a 256 -c SHA256SUMS &&
+  unzip -q method-pack-relational-0.0.3.zip -d relational
+```
+
+For the same data in a Node 24 project, install the exact wrapper and
+runtime. Add Workbench for projection and guarded edits.
+
+```sh
+npm install --ignore-scripts --save-exact @anarchitects/method-pack-relational@0.0.3 @anarchitects/modeling-metamodel@0.2.4
+npm install --ignore-scripts --save-exact @anarchitects/modeling-workbench@0.1.0
+```
+
 ### Select a compatible reader
 
 Use Rust Metamodel 0.1.4 with Core 0.0.2 or npm Metamodel 0.2.4 with
@@ -47,8 +66,8 @@ select pin `1.1.0` and register all four rules.
 Use the reviewed definition and snapshot from the same verified artifact.
 Require complete semantic coverage before editing. Rust Metamodel 0.1.3
 rejects this definition. npm Metamodel 0.2.3 reports partial coverage for
-the example. For projection and guarded edits use the workspace Workbench
-with embedded Rust Metamodel 0.1.4. Published Workbench 0.0.1 embeds 0.1.1
+the example. For projection and guarded edits use Workbench npm 0.1.0
+with embedded Rust Workbench 0.0.2 and Metamodel 0.1.4. Published Workbench 0.0.1 embeds 0.1.1
 and rejects the new checkpoint even when the host installs npm Metamodel
 0.2.4 separately.
 
@@ -142,8 +161,8 @@ result shape. Its join, expressions and execution belong to a consumer.
 
 ## Validate the example
 
-For the published Sales profile 1, use the default three rules. For the
-workspace Sales profile 2, use the staged example and pass `--sales-2`.
+For Sales profile 1, use the default three rules. For Sales profile 2,
+use the 0.0.3 example and pass `--sales-2`.
 Choose the profile independently of the input document.
 
 For the ZIP, run these commands inside the extracted `relational` directory
