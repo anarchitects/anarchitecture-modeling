@@ -39,6 +39,26 @@ diff contains just the version on `orders-vendor-feed` and the value on
 consumer. Contract revisions leave the semantic pack pin, standard version
 and independently versioned distribution unchanged.
 
+## Open the contract document
+
+The optional `workbench.json` (npm `./workbench`) selects
+`order-lines-profile@1` with `foundation-odcs@1.1.0`. Use the
+[format 2 procedure](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#document-and-topology-defaults)
+with Workbench 0.0.1. The released 0.0.3 example also works without the file.
+
+Start at `orders-vendor-feed`, version `1.0.0`. Keep the ODCS specification
+version `v3.2.0` separate. Follow the table's contract reference and group
+field rows by their owner. The field grid exposes logical type, physical
+type and requiredness. The current pack has no field description property.
+Leave descriptions unavailable. No foreign keys are declared.
+
+Select the zero-null rule and navigate to `sku`. Rename the field to
+`item_code` and change the delivery target to one hour. Reopen the edited
+document. The rule still points to the same field. Show the two changes
+beside the field name and the objective value. The Dispatch team and its
+owner remain available in their own sections. An unresolved target belongs
+beside the quality rule, with the original ID and diagnostic.
+
 ## Select the definition
 
 Keep the [0.0.1 distribution](https://github.com/anarchitects/anarchitecture-modeling/releases/tag/method-pack-odcs%400.0.1)

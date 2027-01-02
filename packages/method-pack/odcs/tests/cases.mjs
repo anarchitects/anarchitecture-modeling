@@ -348,3 +348,50 @@ export function cases({ pack, examples, policy }, previous) {
   });
   return tests;
 }
+
+// Verify the installed document sections against the original retail feed.
+export function checkView({ kind, sections, links, resolve }) {
+  assert.equal(kind, 'document');
+  const rows = (type, role) => {
+    const section = sections.find((s) => s.type === 'odcs:' + type);
+    assert.equal(section.role, role);
+    return section.rows;
+  };
+  const [header] = rows('contract', 'summary');
+  assert.equal(header.target.id, contract.id);
+  assert.equal(value(header, 'version'), contract.version);
+  assert.equal(value(header, 'api-version'), contract.apiVersion);
+  const [table] = rows('schema', 'detail');
+  assert.equal(resolve(value(table, 'contract')), header);
+  const fields = rows('property', 'grid');
+  assert.deepEqual(
+    fields.map((f) => f.target.id),
+    ['line-key', 'sku', 'weight'],
+  );
+  for (const field of fields) assert.equal(resolve(field.links.owner), table);
+  const [quality] = rows('quality', 'grid');
+  const check = links.find((l) => l.from === quality);
+  assert.equal(check.field.link, 'navigate');
+  assert.equal(check.to.target.id, 'sku');
+  assert.equal(value(quality, 'must-be'), 0);
+  const [objective] = rows('sla', 'grid');
+  assert.equal(resolve(objective.links.owner), header);
+  assert.deepEqual(
+    ['property', 'value', 'unit'].map((k) => value(objective, k)),
+    ['latency', 2, 'h'],
+  );
+  const [team] = rows('team', 'detail');
+  assert.equal(resolve(value(team, 'contract')), header);
+  const [owner] = rows('owner', 'grid');
+  assert.equal(resolve(owner.links.owner), team);
+  assert.equal(value(owner, 'username'), 'dispatch-lead');
+  return [
+    { kind: 'rename', target: check.to.target, value: 'item_code' },
+    {
+      kind: 'property',
+      target: objective.target,
+      property: 'odcs:value',
+      value: { present: true, value: { kind: 'scalar', value: 1 } },
+    },
+  ];
+}

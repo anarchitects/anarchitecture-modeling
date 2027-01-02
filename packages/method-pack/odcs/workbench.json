@@ -1,0 +1,232 @@
+{
+  "formatVersion": 2,
+  "examples": ["examples/order-lines.json"],
+  "presentation": {
+    "contractVersion": 1,
+    "profile": {
+      "id": "order-lines-profile",
+      "version": "1",
+      "selections": [
+        {
+          "dimension": "method",
+          "pack": {
+            "id": "foundation-odcs",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        }
+      ]
+    },
+    "types": [
+      {
+        "target": {
+          "kind": "element",
+          "id": "odcs:contract",
+          "pack": {
+            "id": "foundation-odcs",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "label": "Contract",
+        "meaning": "The contract ID and version identify the declaration. The specification and Method Pack have independent versions."
+      },
+      {
+        "target": {
+          "kind": "element",
+          "id": "odcs:schema",
+          "pack": {
+            "id": "foundation-odcs",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "label": "Schemas",
+        "meaning": "A table declared by the referenced contract."
+      },
+      {
+        "target": {
+          "kind": "member",
+          "id": "odcs:property",
+          "pack": {
+            "id": "foundation-odcs",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "label": "Fields",
+        "meaning": "Fields belong to their schema. A required field must have a value."
+      },
+      {
+        "target": {
+          "kind": "element",
+          "id": "odcs:quality",
+          "pack": {
+            "id": "foundation-odcs",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "label": "Quality rules",
+        "meaning": "Each rule names its exact field. A declared check provides no observed result."
+      },
+      {
+        "target": {
+          "kind": "member",
+          "id": "odcs:sla",
+          "pack": {
+            "id": "foundation-odcs",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "label": "Service objectives",
+        "meaning": "The contract owns the target and its unit. Measurements are external."
+      },
+      {
+        "target": {
+          "kind": "element",
+          "id": "odcs:team",
+          "pack": {
+            "id": "foundation-odcs",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "label": "Teams",
+        "meaning": "Teams are linked to a contract by identity."
+      },
+      {
+        "target": {
+          "kind": "member",
+          "id": "odcs:owner",
+          "pack": {
+            "id": "foundation-odcs",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "label": "Owners",
+        "meaning": "Each owner belongs to a team."
+      }
+    ]
+  },
+  "defaultView": {
+    "kind": "document",
+    "sections": [
+      {
+        "type": "odcs:contract",
+        "role": "summary",
+        "fields": [
+          {
+            "property": "odcs:version",
+            "label": "Contract version"
+          },
+          {
+            "property": "odcs:api-version",
+            "label": "ODCS specification"
+          }
+        ]
+      },
+      {
+        "type": "odcs:schema",
+        "role": "detail",
+        "fields": [
+          {
+            "property": "odcs:contract",
+            "label": "Contract",
+            "link": "navigate"
+          },
+          {
+            "property": "odcs:physical-type",
+            "label": "Physical type"
+          }
+        ]
+      },
+      {
+        "type": "odcs:property",
+        "role": "grid",
+        "fields": [
+          {
+            "property": "odcs:logical-type",
+            "label": "Logical type"
+          },
+          {
+            "property": "odcs:physical-type",
+            "label": "Physical type"
+          },
+          {
+            "property": "odcs:required",
+            "label": "Required"
+          }
+        ]
+      },
+      {
+        "type": "odcs:quality",
+        "role": "grid",
+        "fields": [
+          {
+            "property": "odcs:property",
+            "label": "Target field",
+            "link": "navigate"
+          },
+          {
+            "property": "odcs:type",
+            "label": "Rule type"
+          },
+          {
+            "property": "odcs:metric",
+            "label": "Metric"
+          },
+          {
+            "property": "odcs:must-be",
+            "label": "Expected value"
+          }
+        ]
+      },
+      {
+        "type": "odcs:sla",
+        "role": "grid",
+        "fields": [
+          {
+            "property": "odcs:property",
+            "label": "Objective"
+          },
+          {
+            "property": "odcs:value",
+            "label": "Target"
+          },
+          {
+            "property": "odcs:unit",
+            "label": "Unit"
+          }
+        ]
+      },
+      {
+        "type": "odcs:team",
+        "role": "detail",
+        "fields": [
+          {
+            "property": "odcs:contract",
+            "label": "Contract",
+            "link": "navigate"
+          }
+        ]
+      },
+      {
+        "type": "odcs:owner",
+        "role": "grid",
+        "fields": [
+          {
+            "property": "odcs:username",
+            "label": "Username"
+          },
+          {
+            "property": "odcs:role",
+            "label": "Role"
+          }
+        ]
+      }
+    ]
+  }
+}

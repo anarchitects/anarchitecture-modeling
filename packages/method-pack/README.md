@@ -170,12 +170,13 @@ Dimensional 0.0.2 wrapper predates this companion.
 
 ### Document and topology defaults
 
-[ODPS](odps/README.md#open-the-product-topology) uses companion format
+[ODCS](odcs/README.md#open-the-contract-document) and
+[ODPS](odps/README.md#open-the-product-topology) use companion format
 `2` with Workbench contract `1` and ZIP manifest format `1`. The current
 Workbench already projects owners, properties, typed references, labels
 and diagnostics. Companion format `1` requires a diagram occurrence.
-The product examples contain no semantic relationships. Format `2`
-describes how to present the existing entities without creating
+Both methods have zero semantic relationships in their examples. Format
+`2` describes how to present the existing entities without creating
 occurrences, synthetic relationships or a second set of contract values.
 
 The source file has four keys. The builder adds `artifact`.
