@@ -1,6 +1,54 @@
 {
   "formatVersion": 1,
   "example": "examples/customer-orders.json",
+  "displayHints": {
+    "version": 1,
+    "namespaces": [
+      {
+        "type": "rel:schema",
+        "nameProperty": "rel:physical-name",
+        "members": [
+          {
+            "type": "rel:table",
+            "referenceProperty": "rel:schema",
+            "nameProperty": "rel:physical-name"
+          },
+          {
+            "type": "rel:view",
+            "referenceProperty": "rel:schema",
+            "nameProperty": "rel:physical-name"
+          }
+        ]
+      }
+    ],
+    "memberBadges": [
+      {
+        "type": "rel:table",
+        "constraint": "rel:keys",
+        "role": "rel:primary",
+        "badge": "PK"
+      },
+      {
+        "type": "rel:table",
+        "constraint": "rel:keys",
+        "role": "rel:business",
+        "badge": "BK"
+      },
+      {
+        "type": "rel:table",
+        "constraint": "rel:keys",
+        "role": "rel:alternate",
+        "badge": "AK"
+      },
+      {
+        "type": "rel:foreign-key",
+        "constraint": "rel:pairs",
+        "role": "foundation:source",
+        "badge": "FK"
+      }
+    ],
+    "cardinalities": []
+  },
   "presentation": {
     "contractVersion": 1,
     "profile": {

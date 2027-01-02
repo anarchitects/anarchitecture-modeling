@@ -402,3 +402,40 @@ export function cases({ pack, examples, policy }, previous) {
   });
   return tests;
 }
+
+export function checkView({ authored, legacy, snapshot, fallback }) {
+  assert.match(legacy, /^Order$/m);
+  assert.doesNotMatch(legacy, /sales\.orders|PK1/);
+  assert.match(authored, /^sales\.orders$/m);
+  assert.doesNotMatch(authored, /sales\.line_amounts|^Sales$/m);
+  assert.match(authored, /^  External number AK1$/m);
+  assert.match(authored, /^  Region PK1 BK1 FK1$/m);
+
+  // Column storage order is independent of the order in each key role.
+  snapshot.model.members.reverse();
+  const reversed = fallback(snapshot);
+  assert.match(reversed, /^  Order ID PK2 FK2$/m);
+  assert.match(reversed, /^  Region PK1 FK1$/m);
+  snapshot.model.members.reverse();
+
+  // The same logical and physical table names on opposite sides of the
+  // existing two-column reference. No new relationship or occurrence.
+  const archive = structuredClone(element(snapshot, 'shop'));
+  archive.id = 'archive';
+  archive.name = 'Archive';
+  archive.properties['rel:physical-name'].value = 'archive';
+  snapshot.model.elements.push(archive);
+  const line = element(snapshot, 'line');
+  line.name = 'Order';
+  line.properties['rel:physical-name'].value = 'orders';
+  line.properties['rel:schema'].value.id = archive.id;
+  const text = fallback(snapshot);
+  assert.match(text, /^\[Sales\]$/m);
+  assert.match(text, /^sales\.line_amounts$/m);
+  assert.match(
+    text,
+    /^\[Archive\]\narchive\.orders\n  Region PK1 FK1\n  Order ID PK2 FK2$/m,
+  );
+  assert.match(text, /^archive\.orders — line_order → sales\.orders$/m);
+  assert.doesNotMatch(text, /^Sales$|^Archive$/m);
+}

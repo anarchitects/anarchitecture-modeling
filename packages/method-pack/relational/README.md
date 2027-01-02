@@ -170,6 +170,11 @@ against the full selected profile before projecting the named example.
 The `relational-sales` profile describes three table cards and two
 foreign-key connectors. Their occurrences bind `rel:card` and `rel:line`
 version `1`. Connector labels come from `rel:physical-name`.
+When present, version 1 `displayHints` groups tables and views by
+their schema references and qualifies their physical names. The authored
+overview still contains only the three tables. Ordered primary, business,
+alternate and referencing roles supply PK, BK, AK and FK badges respectively.
+Older companions still supply the original labels without these hints.
 Without the file, the example remains usable without a diagram. See the
 [shared projection example](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#optional-workbench-overview).
 
