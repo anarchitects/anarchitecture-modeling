@@ -8,9 +8,17 @@ version = "0.0.2"
 
 [[package]]
 name = "anarchitects-modeling-metamodel"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anarchitects-modeling-core",
+]
+
+[[package]]
+name = "anarchitects-modeling-workbench"
+version = "0.0.1"
+dependencies = [
+ "anarchitects-modeling-core",
+ "anarchitects-modeling-metamodel",
 ]
 
 [[package]]
@@ -237,6 +245,30 @@ version = "0.0.0"
 dependencies = [
  "anarchitects-modeling-core",
  "anarchitects-modeling-metamodel",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "modeling-workbench-node"
+version = "0.0.0"
+dependencies = [
+ "anarchitects-modeling-core",
+ "anarchitects-modeling-metamodel",
+ "anarchitects-modeling-workbench",
+ "napi",
+ "napi-build",
+ "napi-derive",
+ "serde_json",
+]
+
+[[package]]
+name = "modeling-workbench-wasm"
+version = "0.0.0"
+dependencies = [
+ "anarchitects-modeling-core",
+ "anarchitects-modeling-metamodel",
+ "anarchitects-modeling-workbench",
  "serde_json",
  "wasm-bindgen",
 ]

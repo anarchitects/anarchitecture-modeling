@@ -1,0 +1,11 @@
+{
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "name": "modeling-workbench-rust",
+  "projectType": "library",
+  "tags": [
+    "scope:foundation",
+    "type:workbench",
+    "language:rust",
+    "lifecycle:unreleased"
+  ]
+}

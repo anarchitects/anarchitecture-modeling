@@ -53,7 +53,9 @@ export async function waitForNpmProvenance(
 
 async function verifyStatement(entry, source, document, verify) {
   const repository = 'https://github.com/' + config.repository;
-  const workflow = '.github/workflows/publish.yml';
+  const workflow = entry.name.startsWith('@anarchitects/method-pack-')
+    ? '.github/workflows/method-pack-publish.yml'
+    : '.github/workflows/publish.yml';
   const ref = 'refs/heads/main';
   const type = 'https://slsa.dev/provenance/v1';
   const bundles = document.attestations.filter((a) => a.predicateType === type);

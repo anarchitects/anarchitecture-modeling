@@ -5,6 +5,54 @@ included the two unprefixed crates and the npm 0.1.0 pair. The [verification rec
 links the reviewed archive identities, installation results and recovery limits.
 The [first four-archive release](#first-release-record) remains historical evidence.
 
+## Workbench first release
+
+The first Workbench releases use the existing protected publishers. The private
+workspace and binding crates cannot be published directly. Keep the two
+projects separate from the established Core and Metamodel release groups.
+
+1. With full tag history, use `node tools/release/workbench-first.mjs preview PROJECT`
+   for `modeling-workbench-rust` and `modeling-workbench` separately. Use
+   `apply` on clean branches in that order. Review the Nx-generated 0.0.1
+   manifests, changelogs, lockfile, examples, runtime tuple and dependency pins.
+   Merge the two scoped PRs before building the production candidate.
+2. On `main` dispatch [production-candidate.yml](../.github/workflows/production-candidate.yml)
+   with `workbench` enabled. Require a successful run, including all installed
+   hosts. Download its immutable `workbench-proof` artifact. Record the run ID,
+   artifact ID, expiry, source SHA and SHA-256 of `ledger.json`. Check the
+   Rust and npm archive digests against the ledger. Test the same files from
+   `dist/workbench` with `node tools/workbench/check.mjs --safari` on macOS ARM64.
+   Local single-host bundles and PR runs are ineligible.
+3. On [#312](https://github.com/anarchitects/anarchitecture-modeling/issues/312)
+   use separate owner-authored records within 24 hours, as for the
+   [branded crates](#record-and-dispatch). Both specify `operation` as
+   `workbench-first`, `sourceSha`, `ledgerSha256`, numeric `producerRun` and
+   numeric `artifactId`. In `foundation-production-readiness` record
+   `decision` as `ready` and `otherChannelsReviewed` with `modeling-workbench-rust`
+   and `modeling-workbench` both true after checking first-distribution history,
+   rights, disclosure, host results and compatibility.
+4. Obtain exact owner authorization before the [protected tag window](first-release-tags.md)
+   for only `anarchitects-modeling-workbench-rust@0.0.1` and
+   `modeling-workbench@0.0.1`. Restore the freeze immediately and check both
+   references against the approved commit. For each dispatch, use a fresh
+   `foundation-production-authorization` record with `readinessCommentId`,
+   `authentication` set to `bootstrap`, and the ordered `remaining` names.
+   Initially these are `anarchitects-modeling-workbench` and
+   `@anarchitects/modeling-workbench`. Set `coordinate` to the first missing
+   name. Only a verified published crate allows the npm upload.
+5. On `main` dispatch [publish.yml](../.github/workflows/publish.yml) with
+   `workbench-first`, `bootstrap`, that coordinate, both IDs for the retained
+   artifact and both comment IDs. Bind numeric `runId` to this authorization
+   before the owner reviews the protected deployment. Use one short-lived
+   credential at a time, scoped as narrowly as supported. Use
+   `CARGO_BOOTSTRAP_TOKEN` in `cargo-release`, then follow the
+   [npm bootstrap controls](release-authentication.md#first-publication-credential)
+   for `NPM_BOOTSTRAP_TOKEN` in `npm-release`. Remove and revoke each after
+   the attempt. Save the receipt, check public bytes, pins, owners, npm
+   provenance and documentation, then configure trusted publishers for
+   subsequent releases. On ambiguous writes reconcile first. Never rerun
+   an upload. A complete matching set requires zero writes.
+
 ## First branded Cargo release
 
 Both branded 0.0.1 crates were published on 18 December 2026.

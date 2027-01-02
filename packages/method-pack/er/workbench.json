@@ -1,0 +1,269 @@
+{
+  "formatVersion": 1,
+  "example": "examples/customer-order.json",
+  "presentation": {
+    "contractVersion": 1,
+    "profile": {
+      "id": "logical-sales",
+      "version": "1",
+      "selections": [
+        {
+          "dimension": "method",
+          "pack": {
+            "id": "foundation-er",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          }
+        }
+      ]
+    },
+    "types": [
+      {
+        "target": {
+          "pack": {
+            "id": "foundation-er",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          },
+          "kind": "element",
+          "id": "er:entity"
+        },
+        "label": "Entity",
+        "meaning": "A kind of thing identified by one or more attributes."
+      },
+      {
+        "target": {
+          "pack": {
+            "id": "foundation-er",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          },
+          "kind": "member",
+          "id": "er:attribute"
+        },
+        "label": "Attribute",
+        "meaning": "A text or integer value belonging to an entity."
+      },
+      {
+        "target": {
+          "pack": {
+            "id": "foundation-er",
+            "version": "1.0.0",
+            "contractVersion": "1"
+          },
+          "kind": "relationship",
+          "id": "er:association"
+        },
+        "label": "Association",
+        "meaning": "A directed pair of roles and cardinalities between entities.",
+        "labelProperty": "er:targetRole"
+      }
+    ]
+  },
+  "notations": [
+    {
+      "reference": {
+        "pack": {
+          "id": "foundation-er",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        },
+        "id": "er:card",
+        "version": "1"
+      },
+      "type": {
+        "pack": {
+          "id": "foundation-er",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        },
+        "kind": "element",
+        "id": "er:entity"
+      },
+      "defaults": {
+        "shape": "box",
+        "fillToken": "paper",
+        "strokeToken": "ink",
+        "textToken": "ink"
+      },
+      "allowedOverrides": {},
+      "accessibility": {
+        "labelRequired": true,
+        "nonColorCueRequired": true,
+        "minimumTextContrast": 4.5,
+        "minimumGraphicContrast": 3
+      }
+    },
+    {
+      "reference": {
+        "pack": {
+          "id": "foundation-er",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        },
+        "id": "er:line",
+        "version": "1"
+      },
+      "type": {
+        "pack": {
+          "id": "foundation-er",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        },
+        "kind": "relationship",
+        "id": "er:association"
+      },
+      "defaults": {
+        "lineStyle": "solid",
+        "strokeToken": "ink",
+        "textToken": "ink",
+        "targetMarker": "arrow"
+      },
+      "allowedOverrides": {},
+      "accessibility": {
+        "labelRequired": true,
+        "nonColorCueRequired": true,
+        "minimumTextContrast": 4.5,
+        "minimumGraphicContrast": 3
+      }
+    }
+  ],
+  "views": [
+    {
+      "modelId": "sales",
+      "id": "overview",
+      "name": "Sales overview",
+      "elements": [
+        {
+          "kind": "element-occurrence",
+          "id": "e1-card",
+          "target": {
+            "kind": "element",
+            "modelId": "sales",
+            "id": "e1"
+          },
+          "bounds": {
+            "x": 24,
+            "y": 32,
+            "width": 168,
+            "height": 96
+          },
+          "overrides": {},
+          "accessibility": {
+            "label": "Customer"
+          }
+        },
+        {
+          "kind": "element-occurrence",
+          "id": "e2-card",
+          "target": {
+            "kind": "element",
+            "modelId": "sales",
+            "id": "e2"
+          },
+          "bounds": {
+            "x": 248,
+            "y": 32,
+            "width": 168,
+            "height": 96
+          },
+          "overrides": {},
+          "accessibility": {
+            "label": "Order"
+          }
+        }
+      ],
+      "connectors": [
+        {
+          "kind": "connector-occurrence",
+          "id": "r1-line",
+          "target": {
+            "kind": "relationship",
+            "modelId": "sales",
+            "id": "r1"
+          },
+          "source": {
+            "kind": "element-occurrence",
+            "view": {
+              "modelId": "sales",
+              "id": "overview"
+            },
+            "id": "e1-card"
+          },
+          "destination": {
+            "kind": "element-occurrence",
+            "view": {
+              "modelId": "sales",
+              "id": "overview"
+            },
+            "id": "e2-card"
+          },
+          "waypoints": [],
+          "overrides": {},
+          "accessibility": {
+            "label": "Customer places orders"
+          }
+        }
+      ]
+    }
+  ],
+  "notationBindings": [
+    {
+      "view": {
+        "modelId": "sales",
+        "id": "overview"
+      },
+      "occurrence": {
+        "kind": "element-occurrence",
+        "id": "e1-card"
+      },
+      "notation": {
+        "pack": {
+          "id": "foundation-er",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        },
+        "id": "er:card",
+        "version": "1"
+      }
+    },
+    {
+      "view": {
+        "modelId": "sales",
+        "id": "overview"
+      },
+      "occurrence": {
+        "kind": "element-occurrence",
+        "id": "e2-card"
+      },
+      "notation": {
+        "pack": {
+          "id": "foundation-er",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        },
+        "id": "er:card",
+        "version": "1"
+      }
+    },
+    {
+      "view": {
+        "modelId": "sales",
+        "id": "overview"
+      },
+      "occurrence": {
+        "kind": "connector-occurrence",
+        "id": "r1-line"
+      },
+      "notation": {
+        "pack": {
+          "id": "foundation-er",
+          "version": "1.0.0",
+          "contractVersion": "1"
+        },
+        "id": "er:line",
+        "version": "1"
+      }
+    }
+  ]
+}

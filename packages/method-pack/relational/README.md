@@ -4,12 +4,70 @@ Use this Method Pack to describe tables, columns, keys and the shape of a
 view. The same definition can describe a schema destined for PostgreSQL or
 SQL Server. No database or other Method Pack is required.
 
-The ZIP contains a format 1 manifest, one `pack.json` definition and one
-`examples/customer-orders.json` snapshot. The exact semantic selection is
-`foundation-relational@1.0.0`, contract `1`, dimension `method`. The artifact
-version in the manifest is independent of that selection. Use Rust metamodel
-0.1.1 with core 0.0.2 or npm metamodel 0.2.1 with core 0.1.1. Both support
+For catalogue display, look for the optional `coverage.json` in the ZIP
+or the npm `./coverage` export. Check both pins as described in the
+[coverage guide](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#catalogue-coverage).
+
+## Install Relational 0.0.2
+
+For catalogue coverage and the Sales overview, use the
+[0.0.2 release](https://github.com/anarchitects/anarchitecture-modeling/releases/tag/method-pack-relational%400.0.2).
+Verify the release checksums against the owner record. From the directory
+containing the downloaded release assets, run
+
+```sh
+shasum -a 256 -c SHA256SUMS &&
+  unzip -q method-pack-relational-0.0.2.zip -d relational
+```
+
+For npm, install the same data in a Node 24 project.
+
+```sh
+npm install --ignore-scripts --save-exact @anarchitects/method-pack-relational@0.0.2 @anarchitects/modeling-metamodel@0.2.1
+```
+
+Check the manifest for `method-pack-relational@0.0.2`, format version `1`
+and `foundation-relational@1.0.0` on contract `1`. The definition, example
+and runtime requirements are unchanged. [Validate the example](#validate-the-example)
+with either distribution.
+
+## Install Relational 0.0.1
+
+Relational 0.0.1 is available as a [portable ZIP](#portable-zip-for-rust-or-javascript)
+and an [npm wrapper](#npm-wrapper-for-javascript). Choose one. Both contain
+the same manifest, definition and example. Select `foundation-relational@1.0.0`,
+contract `1`, in the `method` dimension of your profile.
+
+Use Rust metamodel 0.1.1 with core 0.0.2 or npm metamodel 0.2.1 with
+core 0.1.1. Both support
 `foundation:member-group` and `foundation:target-member-group` version `1`.
+
+### Portable ZIP for Rust or JavaScript
+
+Download [method-pack-relational-0.0.1.zip](https://github.com/anarchitects/anarchitecture-modeling/releases/download/method-pack-relational%400.0.1/method-pack-relational-0.0.1.zip)
+and compare its SHA-256 with the [release checksums](https://github.com/anarchitects/anarchitecture-modeling/releases/download/method-pack-relational%400.0.1/SHA256SUMS).
+From the download directory, verify the expected digest before extracting.
+
+```sh
+printf '%s  %s\n' a19c27ce446348730158278568ec05b3795a5b7c322fefd8401bed1129b9ff81 method-pack-relational-0.0.1.zip | shasum -a 256 -c - &&
+  unzip -q method-pack-relational-0.0.1.zip -d relational
+```
+
+In `relational/manifest.json`, check format version `1`, artifact
+`method-pack-relational@0.0.1` and the pack ID, version and contract above.
+The definition is `pack.json` and the snapshot is `examples/customer-orders.json`.
+
+### npm wrapper for JavaScript
+
+Install the [0.0.1 wrapper](https://www.npmjs.com/package/@anarchitects/method-pack-relational/v/0.0.1)
+and runtime in a Node 24 project.
+
+```sh
+npm install --ignore-scripts --save-exact @anarchitects/method-pack-relational@0.0.1 @anarchitects/modeling-metamodel@0.2.1
+```
+
+The package root exports the definition. Use `/manifest` for the manifest
+and `/example` or `/examples/customer-orders` for the snapshot.
 
 ## Follow an order line
 
@@ -34,16 +92,17 @@ result shape. Its join, expressions and execution belong to a consumer.
 
 ## Validate the example
 
-Verify the ZIP against the expected artifact ID, version and digest.
-Unpack it in an empty directory and install the public runtime with Node 24.
+For the ZIP, run these commands inside the extracted `relational` directory
+with Node 24.
 
 ```sh
 npm init -y
 npm install --ignore-scripts --save-exact @anarchitects/modeling-metamodel@0.2.1
 ```
 
-Save this as `validate.mjs` next to `pack.json` and run `node validate.mjs`.
-The host selects the exact pin and trusted rules independently of the ZIP.
+Save the following as `validate.mjs` in your project directory. The first
+two imports use the ZIP files. For npm, substitute the imports below the
+example. The host selects the exact pin and trusted rules independently.
 
 ```js
 import pack from './pack.json' with { type: 'json' };
@@ -79,7 +138,15 @@ if (result.status !== 'valid' || result.semantics !== 'complete') {
 }
 ```
 
-Expect `valid complete`. Treat incomplete coverage as insufficient. For a
+For the npm wrapper, replace just the first two imports with these.
+
+```js
+import pack from '@anarchitects/method-pack-relational' with { type: 'json' };
+import snapshot from '@anarchitects/method-pack-relational/example' with { type: 'json' };
+```
+
+Run `node validate.mjs` and expect `valid complete`.
+Treat incomplete coverage as insufficient. For a
 negative test, reverse the `foundation:target` members on `line-order` in a
 copy of the snapshot. Expect `invalid complete` and `validation.target-group`.
 
@@ -92,6 +159,19 @@ public `/wasm` entry before validation.
 Rust 0.1.0 rejects the operator at load time. The npm 0.2.0 reader reports
 partial coverage. For rollback, retain the previous reader, compatible
 pack pins and matching documents together. Never drop a rule to admit a model.
+
+## Optional Workbench overview
+
+Look for `workbench.json` in the verified ZIP or the `./workbench` export in
+the npm package. The original 0.0.1 release has neither. With the file,
+check the artifact against the manifest and the contract 1 presentation
+against the full selected profile before projecting the named example.
+
+The `relational-sales` profile describes three table cards and two
+foreign-key connectors. Their occurrences bind `rel:card` and `rel:line`
+version `1`. Connector labels come from `rel:physical-name`.
+Without the file, the example remains usable without a diagram. See the
+[shared projection example](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#optional-workbench-overview).
 
 ## Coverage and limits
 

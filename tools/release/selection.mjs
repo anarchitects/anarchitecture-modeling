@@ -85,7 +85,7 @@ function isCleanMerge(sha) {
   return before === first && second === result;
 }
 
-// Core does not depend on metamodel. A scoped breaking change still needs
+// Core does not depend on metamodel. A scoped change still needs
 // evidence in the owning project and must account for every changed path.
 function metamodelOnly(sha, scope, files) {
   if (!['modeling-metamodel', 'modeling-metamodel-rust'].includes(scope))
@@ -160,14 +160,12 @@ function hasReleaseInput(project, tag, types) {
     )
       .split('\0')
       .filter(Boolean);
-    if (breaking) {
-      if (
-        ['modeling-core', 'modeling-core-rust'].includes(project) &&
-        metamodelOnly(sha, header[2], files)
-      )
-        continue;
-      return true;
-    }
+    if (
+      ['modeling-core', 'modeling-core-rust'].includes(project) &&
+      metamodelOnly(sha, header[2], files)
+    )
+      continue;
+    if (breaking) return true;
     if (!files.length || files.some((file) => couldShip(project, file, sha)))
       return true;
   }

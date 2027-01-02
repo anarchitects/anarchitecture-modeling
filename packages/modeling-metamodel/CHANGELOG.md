@@ -1,3 +1,21 @@
+## 0.2.2 (2027-01-01)
+
+### 🚀 Features
+
+- **modeling-metamodel:** expose batch deletion inspection to Node and WASM ([4d3da06](https://github.com/anarchitects/anarchitecture-modeling/commit/4d3da06))
+
+### 🏡 Chore
+
+- **modeling-metamodel-rust:** prepare 0.1.2 for batch deletion inspection ([7535f1a](https://github.com/anarchitects/anarchitecture-modeling/commit/7535f1a))
+
+### 🤖 CI
+
+- separate binding runtime artifacts from fresh build receipts ([#336](https://github.com/anarchitects/anarchitecture-modeling/pull/336))
+
+### ❤️ Thank You
+
+- Johan Vrolix @vrxj81
+
 ## 0.2.1 (2026-12-30)
 
 ### 🚀 Features

@@ -117,6 +117,7 @@ try {
     );
   }
   for (const [file, expected] of [
+    ['packages/modeling-workbench/rust/src/lib.rs', []],
     ['packages/modeling-core/README.md', [core]],
     ['packages/modeling-metamodel/README.md', [meta]],
     ['packages/modeling-core/rust/src/lib.rs', [core, meta]],
@@ -160,6 +161,8 @@ try {
       });
       for (const [from, to] of [
         [core, meta],
+        [meta + '-rust', 'modeling-workbench-rust'],
+        ['modeling-workbench-rust', metaNode],
         [core + '-rust', core],
         [core + '-rust', coreNode],
         [core + '-rust', core + '-wasm'],

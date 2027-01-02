@@ -9,11 +9,11 @@ COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY .cargo/config.toml .cargo/config.toml
 ARG MODELING_SOURCE_REVISION
 COPY bindings bindings
-RUN node bindings/node/build.mjs
+ARG WORKBENCH_PROOF=false
+RUN node bindings/node/build.mjs && if [ "$WORKBENCH_PROOF" = true ]; then node bindings/node/build.mjs workbench; fi
 FROM runtime
 WORKDIR /work
-COPY --from=builder /work/dist/node-bindings/modeling-core dist/node-bindings/modeling-core
-COPY --from=builder /work/dist/node-bindings/modeling-metamodel dist/node-bindings/modeling-metamodel
+COPY --from=builder /work/dist/node-bindings dist/node-bindings
 COPY fixtures/conformance/v1 fixtures/conformance/v1
 COPY tools/conformance/typescript.mjs tools/conformance/typescript.mjs
 COPY bindings/node/loader.mjs bindings/node/check.mjs bindings/node/

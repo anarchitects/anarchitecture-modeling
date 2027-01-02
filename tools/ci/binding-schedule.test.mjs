@@ -134,8 +134,14 @@ test('a failed rehearsal blocks assembly, installed checks and both reusable cal
     prepare.if,
     /\(inputs.operation != 'preview' \|\| needs.binding-preview.result == 'success'\)/,
   );
-  for (const job of [assemble, installed, retain])
-    assert.equal(job.if, undefined);
+  assert.equal(retain.if, 'inputs.workbench == false');
+  assert.equal(bindings.with.workbench, '${{ inputs.workbench }}');
+  const candidate = assemble.steps.find((s) =>
+    s.run?.includes('tools/workbench/candidate.mjs'),
+  );
+  assert.equal(candidate.if, 'inputs.workbench');
+  assert.equal(candidate['continue-on-error'], undefined);
+  for (const job of [assemble, installed]) assert.equal(job.if, undefined);
   for (const job of [
     rehearsal,
     assemble,

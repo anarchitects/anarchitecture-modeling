@@ -29,6 +29,11 @@ with one order-line model in [JSON](packages/method-pack/dimensional/examples/or
 and [YAML](packages/method-pack/dimensional/examples/order-line.yaml).
 The [relational pack](packages/method-pack/relational/README.md) models
 the tables, composite keys, foreign keys and a view in a sales schema.
+The [ODCS pack](packages/method-pack/odcs/README.md) describes the quality,
+latency and ownership of an order-line feed. Its [validation example](docs/proofs/odcs-pack-readiness.md)
+compares model checks with the official interchange schema.
+The [Bitol ODPS pack](packages/method-pack/odps/README.md) traces a dispatch
+batch through an input port to the product that supplies the order lines.
 See the [ER runtime proof](docs/proofs/method-pack-runtime.md),
 [dimensional validation results](docs/proofs/dimensional-pack-readiness.md)
 and [relational handoff](docs/proofs/relational-pack-readiness.md).
@@ -86,6 +91,11 @@ behavior from future contracts. Generic runtime code stays independent of host
 applications, frameworks, persistence and method-specific semantics.
 
 ## Development
+
+The [headless Modeling Workbench](packages/modeling-workbench/README.md)
+provides headless Rust authoring with Node-API and browser WASM
+bindings. Its independent consumer proof compares local and connected editing
+on two synthetic profiles against the same authoritative revision rules.
 
 Use Node 24, Yarn 4.19.0 and Rust/Cargo 1.100.1. Nx 24.2.1 uses
 `@anarchitects/nx-rust` to discover the [Cargo workspace](docs/proofs/explicit-cargo-workspace.md).

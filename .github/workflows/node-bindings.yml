@@ -2,6 +2,9 @@ name: Node binding proof
 on:
   workflow_call:
     inputs:
+      workbench:
+        type: boolean
+        default: false
       production:
         type: boolean
         default: false
@@ -15,6 +18,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       skip: ${{ steps.compare.outputs.skip }}
+      workbench: ${{ inputs.workbench && 'true' || steps.compare.outputs.workbench }}
     steps:
       # Preview and production always run the full producer and consumer chain.
       - uses: actions/checkout@v7
@@ -59,7 +63,11 @@ jobs:
       - run: cargo fetch --locked
       - run: node tools/proofs/nx-cargo/workspace.mjs --native ${{ matrix.host }}
   ubuntu:
+    outputs:
+      workbench: ${{ needs.impact.outputs.workbench }}
     needs: impact
+    env:
+      WORKBENCH_PROOF: ${{ needs.impact.outputs.workbench }}
     if: needs.impact.outputs.skip != 'true'
     runs-on: ubuntu-24.04
     steps:
@@ -83,6 +91,7 @@ jobs:
           test -f dist/node-bindings/modeling-core/build-linux-x64-gnu.json
           test ! -e dist/node-bindings/modeling-metamodel
           node bindings/node/build.mjs metamodel
+          if [[ "$WORKBENCH_PROOF" == true ]]; then node bindings/node/build.mjs workbench; fi
           readelf --version-info dist/node-bindings/modeling-*/*.node
           node bindings/node/check.mjs linux-x64-gnu
       - uses: actions/upload-artifact@v7
@@ -92,6 +101,8 @@ jobs:
           if-no-files-found: error
   alpine:
     needs: impact
+    env:
+      WORKBENCH_PROOF: ${{ needs.impact.outputs.workbench }}
     if: needs.impact.outputs.skip != 'true'
     runs-on: ubuntu-24.04
     steps:
@@ -102,7 +113,7 @@ jobs:
       - name: Build and execute Alpine x64 addons
         run: |
           test "$(uname -m)" = x86_64
-          docker build --build-arg MODELING_SOURCE_REVISION --file bindings/node/linux.Dockerfile --tag modeling-node-proof .
+          docker build --build-arg WORKBENCH_PROOF --build-arg MODELING_SOURCE_REVISION --file bindings/node/linux.Dockerfile --tag modeling-node-proof .
           docker run --env CI=true --name alpine-proof modeling-node-proof sh -ec '
             test "$(cat /etc/alpine-release)" = 3.24.4
             apk list --installed musl | grep -E "^musl-1\.2\.6-r[0-9]+ "
@@ -120,6 +131,8 @@ jobs:
           if-no-files-found: error
   debian:
     needs: impact
+    env:
+      WORKBENCH_PROOF: ${{ needs.impact.outputs.workbench }}
     if: needs.impact.outputs.skip != 'true'
     runs-on: ubuntu-24.04-arm
     steps:
@@ -130,7 +143,7 @@ jobs:
       - name: Build and execute Debian ARM64 addons
         run: |
           test "$(uname -m)" = aarch64
-          docker build --build-arg MODELING_SOURCE_REVISION \
+          docker build --build-arg WORKBENCH_PROOF --build-arg MODELING_SOURCE_REVISION \
             --build-arg NODE_IMAGE=node:24.24.0-bookworm-slim@sha256:d7c0d0e26a08caae4633b9be54935402065f0fa12746fbeabc4ce59a2e19c365 \
             --build-arg RUST_IMAGE=rust:1.100.1-bookworm@sha256:348bbd81d9ca743b08e1093f830fb4c0460cedbf34e99689bb8f68872a33efd8 \
             --file bindings/node/linux.Dockerfile --tag modeling-node-proof .
@@ -148,6 +161,8 @@ jobs:
           if-no-files-found: error
   intel:
     needs: impact
+    env:
+      WORKBENCH_PROOF: ${{ needs.impact.outputs.workbench }}
     if: needs.impact.outputs.skip != 'true'
     runs-on: macos-26-intel
     steps:
@@ -165,6 +180,7 @@ jobs:
         run: |
           test "$(uname -m)" = x86_64
           node bindings/node/build.mjs
+          if [[ "$WORKBENCH_PROOF" == true ]]; then node bindings/node/build.mjs workbench; fi
           node bindings/node/check.mjs darwin-x64
       - uses: actions/upload-artifact@v7
         with:
@@ -203,6 +219,8 @@ jobs:
           path: tmp/cargo-release-proof/
           if-no-files-found: error
   assemble:
+    outputs:
+      workbench: ${{ needs.ubuntu.outputs.workbench }}
     # The rehearsal gates candidate creation. Only the four native jobs supply binaries.
     needs: [ubuntu, alpine, debian, intel, cargo-rehearsal]
     runs-on: macos-26
@@ -248,6 +266,20 @@ jobs:
           node tools/binding-candidates/graph-check.mjs
           yarn nx run-many -t binding-candidate -p modeling-core modeling-metamodel
           node tools/binding-parity/pin-candidate.mjs "$MODELING_SOURCE_REVISION" dist/binding-candidates dist/binding-candidates/pin.json "dist/crate-candidates/$MODELING_SOURCE_REVISION/evidence.json"
+      - name: Compare installed Workbench, Rust and WASM on Apple Silicon
+        if: needs.ubuntu.outputs.workbench == 'true'
+        env:
+          WORKBENCH_MATRIX: 'true'
+        run: yarn nx run modeling-workbench:workbench-check
+      - name: Verify the two prepared versions and exact publication archives
+        if: inputs.workbench
+        run: node tools/workbench/candidate.mjs
+      - uses: actions/upload-artifact@v7
+        if: needs.ubuntu.outputs.workbench == 'true'
+        with:
+          name: workbench-proof
+          path: dist/workbench
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
           name: npm-binding-candidates
@@ -287,6 +319,11 @@ jobs:
         with:
           name: npm-binding-candidates
           path: dist/binding-candidates
+      - uses: actions/download-artifact@v8
+        if: needs.assemble.outputs.workbench == 'true'
+        with:
+          name: workbench-proof
+          path: dist/workbench
       - name: Fetch pinned consumer support and rollback readers
         run: |
           test "$(uname -m)" = "${{ matrix.machine }}"
@@ -295,6 +332,7 @@ jobs:
           npm pack --ignore-scripts --pack-destination dist/binding-parity/readers @anarchitects/modeling-core@0.0.2 @anarchitects/modeling-metamodel@0.0.2 @anarchitects/modeling-core@0.0.3 @anarchitects/modeling-metamodel@0.0.3 @anarchitects/modeling-core@0.0.4 @anarchitects/modeling-metamodel@0.0.4
       - name: Verify installed parity and rollback
         env:
+          WORKBENCH_PROOF: ${{ needs.assemble.outputs.workbench }}
           LANE: ${{ matrix.lane }}
           IMAGE: ${{ matrix.image }}
           MODELING_PARITY_PIN: dist/binding-candidates/pin.json
@@ -307,6 +345,13 @@ jobs:
             docker run --rm --network none -e MODELING_SOURCE_REVISION -e MODELING_PARITY_PIN \
               -v "$PWD:/proof:ro" -v "$PWD/dist/binding-receipts:/proof/dist/binding-receipts" -w /proof \
               "$IMAGE" "${args[@]}"
+          fi
+          if [[ "$WORKBENCH_PROOF" == true ]]; then
+            if [ -z "$IMAGE" ]; then
+              node tools/workbench/installed.mjs
+            else
+              docker run --rm --network none -e LANE -v "$PWD:/proof:ro" -w /proof "$IMAGE" node tools/workbench/installed.mjs
+            fi
           fi
           node tools/binding-parity/rollback.mjs dist/binding-parity/readers "dist/binding-receipts/$LANE-rollback.json" "$receipt"
       - uses: actions/upload-artifact@v7

@@ -17,6 +17,18 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@anarchitects/method-pack-odcs@workspace:packages/method-pack/odcs":
+  version: 0.0.0-use.local
+  resolution: "@anarchitects/method-pack-odcs@workspace:packages/method-pack/odcs"
+  languageName: unknown
+  linkType: soft
+
+"@anarchitects/method-pack-odps@workspace:packages/method-pack/odps":
+  version: 0.0.0-use.local
+  resolution: "@anarchitects/method-pack-odps@workspace:packages/method-pack/odps"
+  languageName: unknown
+  linkType: soft
+
 "@anarchitects/method-pack-relational@workspace:packages/method-pack/relational":
   version: 0.0.0-use.local
   resolution: "@anarchitects/method-pack-relational@workspace:packages/method-pack/relational"
@@ -31,12 +43,21 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@anarchitects/modeling-metamodel@workspace:packages/modeling-metamodel":
+"@anarchitects/modeling-metamodel@workspace:*, @anarchitects/modeling-metamodel@workspace:packages/modeling-metamodel":
   version: 0.0.0-use.local
   resolution: "@anarchitects/modeling-metamodel@workspace:packages/modeling-metamodel"
   dependencies:
     "@anarchitects/modeling-core": "workspace:*"
     tslib: "npm:^2.3.0"
+  languageName: unknown
+  linkType: soft
+
+"@anarchitects/modeling-workbench@workspace:packages/modeling-workbench":
+  version: 0.0.0-use.local
+  resolution: "@anarchitects/modeling-workbench@workspace:packages/modeling-workbench"
+  dependencies:
+    "@anarchitects/modeling-core": "workspace:*"
+    "@anarchitects/modeling-metamodel": "workspace:*"
   languageName: unknown
   linkType: soft
 

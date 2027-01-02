@@ -147,6 +147,72 @@ describe('built metamodel public contract', () => {
     expect(metamodel.DOCUMENT_ENVELOPE_VERSION).toBe(1);
   });
 
+  it('matches removals to proposed edits without approving or cascading them', () => {
+    const { checkpoint, command, context } = fixture();
+    const { model } = checkpoint.snapshot;
+    const [parent] = model.elements;
+    const child = {
+      ...parent,
+      id: createElementId('child'),
+      container: { kind: 'element' as const, modelId: model.id, id: parent.id },
+    };
+    const snapshot = {
+      ...checkpoint.snapshot,
+      model: { ...model, elements: [parent, child] },
+    };
+    const remove = { kind: 'remove-element' as const, expected: parent };
+    const redirect = {
+      kind: 'replace-element' as const,
+      expected: child,
+      value: { ...child, container: parent.container },
+    };
+    const discard = { kind: 'remove-element' as const, expected: child };
+    const inspect = (edits: readonly metamodel.DocumentEdit[]) =>
+      metamodel.inspectDocumentDeletion(snapshot, edits);
+    const {
+      dependents: [location],
+    } = metamodel.inspectDocumentDeletion(snapshot, remove);
+    expect(inspect([])).toEqual([]);
+    expect(inspect([redirect])).toEqual([]);
+    expect(inspect([remove])[0].dependents).toEqual([
+      { location, candidateIndexes: [] },
+    ]);
+    expect(inspect([redirect, remove, discard])).toEqual([
+      {
+        operationIndex: 1,
+        coverage: 'complete',
+        dependents: [{ location, candidateIndexes: [0, 2] }],
+      },
+      { operationIndex: 2, coverage: 'complete', dependents: [] },
+    ]);
+
+    // The host chooses to keep the child and move it to the model root.
+    const edits = [remove, redirect];
+    const [match] = inspect(edits);
+    expect(match.dependents).toEqual([{ location, candidateIndexes: [1] }]);
+    const deletionReviews = [
+      {
+        operationIndex: match.operationIndex,
+        dependents: [{ location, resolvedBy: [1] }],
+      },
+    ];
+    expect(metamodel.reviewDeletion(snapshot, edits, deletionReviews)).toEqual(
+      [],
+    );
+    const result = metamodel.prepareSemanticCommand(
+      { snapshot, commands: [] },
+      { ...command, kind: 'edit', edits, deletionReviews },
+      context,
+    );
+    expect(result.status).toBe('prepared');
+    if (result.status === 'prepared') {
+      expect(result.candidate.snapshot.model.elements).toEqual([
+        redirect.value,
+      ]);
+    }
+    expect(snapshot.model.elements).toEqual([parent, child]);
+  });
+
   it('resolves exact composition and rejects absent versions without upgrading', () => {
     const { checkpoint, context } = fixture();
     expect(metamodel.assessDocument(checkpoint, context).status).toBe('valid');

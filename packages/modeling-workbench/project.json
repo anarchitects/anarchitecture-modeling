@@ -1,0 +1,43 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "modeling-workbench",
+  "projectType": "library",
+  "tags": ["scope:foundation", "type:workbench", "lifecycle:unreleased"],
+  "implicitDependencies": [
+    "modeling-workbench-node",
+    "modeling-workbench-wasm"
+  ],
+  "targets": {
+    "typecheck": {
+      "command": "tsc --ignoreConfig --strict --noEmit --types node --module nodenext --target es2022 packages/modeling-workbench/src/index.d.ts",
+      "dependsOn": ["^build"],
+      "cache": true,
+      "inputs": ["default", "^default"]
+    },
+    "workbench-pack": {
+      "command": "node tools/workbench/pack.mjs",
+      "dependsOn": [
+        { "projects": ["modeling-workbench-node"], "target": "node-build" },
+        { "projects": ["modeling-workbench-wasm"], "target": "wasm-build" }
+      ],
+      "cache": false,
+      "outputs": ["{workspaceRoot}/dist/workbench"]
+    },
+    "workbench-check": {
+      "command": "node tools/workbench/check.mjs",
+      "dependsOn": [
+        "workbench-pack",
+        { "projects": ["modeling-metamodel"], "target": "build" }
+      ],
+      "cache": false
+    },
+    "browser-check": {
+      "command": "node tools/workbench/check.mjs --safari",
+      "dependsOn": [
+        "workbench-pack",
+        { "projects": ["modeling-metamodel"], "target": "build" }
+      ],
+      "cache": false
+    }
+  }
+}

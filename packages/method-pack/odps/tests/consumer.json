@@ -1,0 +1,17 @@
+{
+  "pack": {
+    "id": "foundation-odps",
+    "version": "1.0.0",
+    "contractVersion": "1"
+  },
+  "rules": [
+    {
+      "id": "odps:owned-members",
+      "version": "1.0.0",
+      "operator": {
+        "id": "foundation:member-group",
+        "version": "1"
+      }
+    }
+  ]
+}

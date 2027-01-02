@@ -1,3 +1,8 @@
+import {
+  workbenchFirst,
+  workbenchArtifact,
+  inspectWorkbench,
+} from './workbench-first.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -85,9 +90,11 @@ export function verifyProducer(run, artifact, source, permission) {
   assert.equal(artifact.id, permission.artifactId);
   assert.equal(
     artifact.name,
-    [cargoFirst, cargoNext].includes(permission.operation)
-      ? cargoArtifact
-      : 'foundation-production-candidate',
+    permission.operation === workbenchFirst
+      ? workbenchArtifact
+      : [cargoFirst, cargoNext].includes(permission.operation)
+        ? cargoArtifact
+        : 'foundation-production-candidate',
   );
   assert.equal(artifact.expired, false);
   assert.ok(
@@ -148,6 +155,8 @@ function dispatch(protectedStep = false) {
       return;
     }
   }
+  if (env.OPERATION === workbenchFirst)
+    assert.equal(env.AUTHENTICATION, 'bootstrap');
   const readiness = gh('issues/comments/' + id(env.READINESS_COMMENT));
   const { permission, review } = productionRecords(
     env.OPERATION,
@@ -260,6 +269,11 @@ export async function inspectDestinations(
   },
   request,
 ) {
+  if (operation === workbenchFirst)
+    return inspectWorkbench(
+      { tags, entries, manifests, files, sourceSha },
+      request,
+    );
   if (operation === cargoNext)
     return inspectNext(
       { entries, projectsVersionData, tags, sourceSha },
@@ -467,6 +481,7 @@ async function execute(context, mode) {
   const { main, authorization, readiness, permission, review } = context;
   const next = env.OPERATION === cargoNext;
   const branded = env.OPERATION === cargoFirst || next;
+  const workbench = env.OPERATION === workbenchFirst;
   if (mode === 'transfer' || mode === 'authorize')
     assert.equal(
       permission.runId,
@@ -519,6 +534,7 @@ async function execute(context, mode) {
     permission,
   );
   const entry = entries[selected];
+  const isCargo = entry.registry === 'https://crates.io';
   const receipt = {
     sourceSha: check.sourceSha,
     controllerSha: main,
@@ -560,7 +576,7 @@ async function execute(context, mode) {
       ) + '\n',
     );
   }
-  if (!branded && (mode === 'inspect' || selected >= 2)) {
+  if (!workbench && !branded && (mode === 'inspect' || selected >= 2)) {
     await validateNpmVersions({
       artifacts,
       histories,
@@ -573,7 +589,7 @@ async function execute(context, mode) {
     });
   }
   if (mode === 'inspect') {
-    if (branded) return;
+    if (branded || (workbench && isCargo)) return;
     const { createPublishWorkspace } = await import('./nx-publish.mjs');
     createPublishWorkspace(
       directory,
@@ -598,7 +614,7 @@ async function execute(context, mode) {
     record('all-coordinates-verified');
     return;
   }
-  if (selected < 2) {
+  if (isCargo) {
     if (!next) {
       assert.ok(
         !env.ACTIONS_ID_TOKEN_REQUEST_URL && !env.NODE_AUTH_TOKEN,
@@ -628,9 +644,9 @@ async function execute(context, mode) {
     assert.ok(!branded, 'Cargo-only dispatch');
     assert.ok(
       env.ACTIONS_ID_TOKEN_REQUEST_URL &&
-        !env.NODE_AUTH_TOKEN &&
+        (workbench ? !!env.NODE_AUTH_TOKEN : !env.NODE_AUTH_TOKEN) &&
         !env.CARGO_REGISTRY_TOKEN,
-      'npm OIDC required',
+      'Expected the authorized npm authentication mode',
     );
     const { createPublishWorkspace, runNxPublication } = await import(
       './nx-publish.mjs'

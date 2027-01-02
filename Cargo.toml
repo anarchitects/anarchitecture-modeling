@@ -3,10 +3,13 @@ resolver = "3"
 members = [
   "packages/modeling-core/rust",
   "packages/modeling-metamodel/rust",
+  "packages/modeling-workbench/rust",
   "packages/modeling-core/bindings/napi",
   "packages/modeling-metamodel/bindings/napi",
+  "packages/modeling-workbench/bindings/napi",
   "packages/modeling-core/bindings/wasm",
   "packages/modeling-metamodel/bindings/wasm",
+  "packages/modeling-workbench/bindings/wasm",
 ]
 default-members = ["packages/modeling-core/rust", "packages/modeling-metamodel/rust"]
 
@@ -17,6 +20,7 @@ publish = false
 license = "Apache-2.0"
 
 [workspace.dependencies]
+modeling-workbench = { package = "anarchitects-modeling-workbench", path = "packages/modeling-workbench/rust" }
 modeling-core = { package = "anarchitects-modeling-core", path = "packages/modeling-core/rust" }
 modeling-metamodel = { package = "anarchitects-modeling-metamodel", path = "packages/modeling-metamodel/rust" }
 napi = { version = "=3.17.0", default-features = false, features = ["napi10"] }

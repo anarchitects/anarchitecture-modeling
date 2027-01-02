@@ -11,6 +11,7 @@
         "tslib": "2.9.1"
       },
       "devDependencies": {
+        "@anarchitects/modeling-workbench": "0.0.1",
         "typescript": "6.0.3"
       }
     },
@@ -37,6 +38,17 @@
       },
       "engines": {
         "node": "^24.0.0"
+      }
+    },
+    "node_modules/@anarchitects/modeling-workbench": {
+      "version": "0.0.1",
+      "resolved": "https://registry.npmjs.org/@anarchitects/modeling-workbench/-/modeling-workbench-0.0.1.tgz",
+      "integrity": "sha512-O+4cB9KCziR7KZyAPir+cJziYoFHpCmAETyCHYWXe+/bJAZglYMzTkyS+sAp+ZxdSVyB4Vk2Kkt8HtF+v1OUvQ==",
+      "dev": true,
+      "license": "Apache-2.0",
+      "dependencies": {
+        "@anarchitects/modeling-core": "0.1.1",
+        "@anarchitects/modeling-metamodel": "0.2.1"
       }
     },
     "node_modules/tslib": {

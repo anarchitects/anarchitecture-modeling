@@ -14,6 +14,18 @@ keys across Customer, Order and OrderLine. Compare the same snapshot in
 `foundation:target-member-group@1` to check the selected key in order
 and match the column types at each position.
 
+The [ODCS example](odcs/README.md) models a typed order-line feed with a
+zero-null rule, a latency objective and a named owner. Compare its
+[JSON](odcs/examples/order-lines.json) and [YAML](odcs/examples/order-lines.yaml)
+snapshots with the [ODCS document](odcs/tests/order-lines.odcs.json).
+The [schema check](../../docs/proofs/odcs-pack-readiness.md) uses the
+separate interchange document.
+
+The [Bitol ODPS example](odps/README.md) follows the input of Dispatch
+planning to the output of Order capture. Compare the [JSON](odps/examples/dispatch.json)
+and [YAML](odps/examples/dispatch.yaml) snapshots. The [reference check](../../docs/proofs/odps-pack-readiness.md)
+uses the published ODCS ZIP separately from model assessment.
+
 ## Implementation and independent review
 
 Implement original definitions and tests within the selected scope while
@@ -38,6 +50,8 @@ timestamps. It contains no package manager metadata, scripts or bindings.
 | `manifest.json`                  | Generated index with format `modeling-method-pack`, formatVersion 1, artifact ID and version, exact semantic pack pin, definition path, required and conflicting pins, example paths and license |
 | `pack.json`                      | The single M3 `ModelingPackDefinition`, including declarative constraints and operator references                                                                                                |
 | `examples/*.json`                | Named `DocumentSnapshot` examples selecting the exact semantic pin                                                                                                                               |
+| `coverage.json` (optional)       | Exact artifact and pack pin, scope, limitations and applicable standard version for catalogue display                                                                                            |
+| `workbench.json` (optional)      | Exact artifact and example, profile-pinned presentation, notation definitions and bound overview                                                                                                 |
 | `README.md`, `LICENSE`, `NOTICE` | Method scope, provenance, usage, limitations and applicable terms                                                                                                                                |
 
 Version the data artifact with Nx Release. A semantic change also needs
@@ -52,6 +66,159 @@ reviewed definitions, exact profile selections and approved rules to the
 complete semantic coverage before accepting a model. The manifest never
 grants trust or authorizes fetching a dependency. The current native example
 consumer checks self-contained packs with no sibling dependencies.
+
+## Catalogue coverage
+
+A catalogue can show what a pack models before opening a document. Read
+`coverage.json` at the root of a verified ZIP or the identical `./coverage`
+export from its verified npm wrapper. For a release ZIP, check the file's
+size and SHA-256 against `provenance.json` under `files`. A listed file that
+is missing or altered fails verification.
+
+The first artifacts with coverage are ER 0.1.0, Dimensional 0.0.2,
+Relational 0.0.2, ODCS 0.0.3 and ODPS 0.0.2.
+
+The format 1 manifest stays unchanged. If the companion is absent, show
+“Scope unavailable” or link to that artifact's guide. The published 0.0.1
+packs and ODCS 0.0.2 predate this file. Never borrow a summary from a newer
+release. For example, ODCS 0.0.1 selected `foundation-odcs@1.0.0`, which
+allowed integer and string properties. The [current summary](odcs/coverage.json)
+also lists number because it targets `foundation-odcs@1.1.0`.
+
+### Read a summary
+
+After checking the installed package against your approved release, run
+this example in Node 24. With a ZIP, apply the same checks to the adjacent
+`manifest.json` and `coverage.json`.
+
+```js
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const load = createRequire(import.meta.url);
+function readCoverage(name) {
+  const { exports } = load(name + '/package.json');
+  if (!Object.hasOwn(exports, './coverage')) return null;
+  const manifest = load(name + '/manifest');
+  const summary = load(name + '/coverage');
+  assert.equal(summary.formatVersion, 1);
+  assert.deepEqual(summary.artifact, manifest.artifact);
+  assert.deepEqual(summary.pack, manifest.pack);
+  return summary;
+}
+
+console.log(readCoverage('@anarchitects/method-pack-odcs'));
+```
+
+Withhold the summary on an unsupported format or mismatched pin. Render
+`scope` and each entry in `limitations` as plain text. An optional `standard`
+identifies the reference by `name` and `version`. Modeling a subset of a
+standard establishes neither interchange support nor certification. These
+descriptions never grant capabilities, select rules or determine validation
+coverage.
+
+### Write a summary
+
+Place `coverage.json` beside the definition. Use file `formatVersion` 1 and
+copy the exact `pack` pin (ID, version and contract version) from the
+consumer policy. Write a short scope and at least one concrete limitation.
+Include `standard` only for a versioned standard. Review these statements
+against the guide and cases when the pack changes. The builder rejects a
+stale pin and supplies `artifact` from Nx Release. Leave it out of source.
+
+See the [ER](er/coverage.json), [Relational](relational/coverage.json),
+[Dimensional](dimensional/coverage.json), [ODCS](odcs/coverage.json) and
+[ODPS](odps/coverage.json) examples.
+
+## Optional Workbench overview
+
+The [ER](er/workbench.json) and [Relational](relational/workbench.json)
+examples use the same [Workbench contract](../modeling-workbench/src/index.d.ts).
+ER 0.1.0 and Relational 0.0.2 include the overviews. The original 0.0.1
+archives predate them. The semantic pins remain
+`foundation-er@1.0.0` and `foundation-relational@1.0.0`, M3 contract `1`.
+
+### Discover and verify
+
+1. Select the artifact ID, version, digest and full profile independently.
+   Verify the ZIP and its release checksums before extraction. Look for
+   `workbench.json` at the ZIP root. For a release, verify its size and
+   SHA-256 against the matching entry in `provenance.json` under `files`.
+   A listed but missing or altered file is an integrity failure.
+2. With a verified npm installation, check the package's `./package.json`
+   export map for `./workbench`. That export resolves to the same JSON.
+   Neither distribution adds a field to the closed format 1 manifest.
+   Without this optional file, use the semantic snapshot directly.
+3. For file format `1`, match the generated `artifact` with the approved
+   manifest coordinate. Require `example` to name a file in
+   `manifest.examples`. Match `presentation.profile` with the approved
+   example profile, including its ID, version, ordered selections, pack
+   versions and contract versions. Require presentation contract `1`.
+   Reject mismatches before applying the example. Never resolve a newer
+   pack or notation automatically.
+
+### Project the sales examples
+
+Use Node 24 with `@anarchitects/modeling-workbench@0.0.1`, npm metamodel
+0.2.1 and core 0.1.1. The host supplies its trusted Workbench context
+including the model ID, profile, definitions, approved rules, capabilities,
+runtime and theme. The examples use host tokens `paper` and `ink`.
+The [executable check](../../tools/method-packs/workbench.mjs) builds this
+context from each pack's reviewed test policy and runs both bindings.
+
+For a new example session, take the selected snapshot and the verified
+file as `overview`. Omit `overview` for the plain projection. Use the same
+call for both packs.
+
+```js
+import { execute } from '@anarchitects/modeling-workbench';
+
+function projectExample(context, snapshot, overview) {
+  const input = overview
+    ? {
+        ...snapshot,
+        views: overview.views,
+        notationBindings: overview.notationBindings,
+      }
+    : snapshot;
+  return execute(
+    { ...context, notations: overview?.notations ?? [] },
+    {
+      checkpoint: { snapshot: input, commands: [] },
+      history: { undo: [], redo: [] },
+    },
+    overview
+      ? { kind: 'project', presentation: overview.presentation }
+      : { kind: 'project' },
+  );
+}
+```
+
+Check `ok` before using the projected `value`. Each type has a label and
+meaning. ER displays two entity cards and one association labeled `orders`.
+Relational displays three table cards and two connectors labeled
+`order_customer` and `line_order`. The unmodified snapshots project type IDs,
+no meanings and no appearances.
+
+Each `notations` entry is a Metamodel `NotationDefinition`. The example's
+`views` and `notationBindings` use the public snapshot fields. The binding
+selects a notation by pack pin, ID and exact notation version. A missing
+version produces a checkpoint refusal with `notation.missing-definition`.
+Report the refusal. A host may separately project the untouched example
+without the file. Never discard bindings from an existing document to
+force a successful projection.
+
+### Author another overview
+
+Add one optional `workbench.json` beside `pack.json`. Follow either example
+and omit `artifact` in source. The builder inserts the Nx artifact identity.
+Start from a declared snapshot with empty views and bindings. Supply a
+`Presentation` for its exact profile, type references with labels and
+meanings, notation definitions and at least one bound occurrence.
+A relationship's optional `labelProperty` names a declared string property.
+Bounds are sample view coordinates. The host owns rendering, layout policy,
+theme values and accessibility verification. Keep executable code out of
+the data archive.
 
 ## Add a method
 
@@ -74,6 +241,7 @@ consumer checks self-contained packs with no sibling dependencies.
    covering the method, rights, limitations and runnable examples. Use
    lowercase hyphenated example names. The optional npm wrapper exposes
    each by name and aliases the first in lexical order as `./example`.
+   Add [catalogue coverage](#catalogue-coverage) for a reviewed summary.
 5. Supply a separate [consumer policy](er/tests/consumer.json) with the
    expected semantic pin and exact approved rule references. Keep these
    tests outside the ZIP. In [tests/cases.mjs](er/tests/cases.mjs), export
@@ -166,6 +334,8 @@ yarn nx run method-pack-er:test
 yarn nx run method-pack-er:binding-check
 yarn nx run-many -t test binding-check --projects=method-pack-dimensional
 yarn nx run-many -t test binding-check --projects=method-pack-relational
+yarn nx run-many -t test binding-check --projects=method-pack-odcs
+yarn nx run-many -t test binding-check --projects=method-pack-odps
 ```
 
 The [builder](../../tools/method-packs/archive.py) uses the Python standard

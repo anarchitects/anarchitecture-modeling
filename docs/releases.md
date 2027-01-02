@@ -154,12 +154,13 @@ use the [npm preview](../tools/release/preview.mjs) and
    updates. Application checks its result against the selected preview.
 
 Breaking changes normally retain every proposed bump. Core can stay at its
-published version for a break scoped to `modeling-metamodel` or
+published version for a change scoped to `modeling-metamodel` or
 `modeling-metamodel-rust` when the commit changes that project and all paths
 belong to metamodel. This includes its private portable adapters. The same
 commit can update the bundled API guide and the metamodel section of the
-runtime baseline. A core baseline change, an edited merge or an unscoped
-break keeps the broad proposal.
+runtime baseline. Apply this check to both compatible and breaking changes.
+A core baseline change, an edited merge or an unscoped break keeps the
+broad proposal.
 
 This checks eligibility. Nx still decides the bump level for each retained
 project. A shared change can still increase that level. Review compatibility

@@ -49,6 +49,12 @@ const projects = {
     dependencies: ['modeling-core-rust'],
     targets: cargoTargets,
   },
+  'modeling-workbench-rust': {
+    root: 'packages/modeling-workbench/rust',
+    type: 'workbench',
+    dependencies: ['modeling-core-rust', 'modeling-metamodel-rust'],
+    targets: ['test'],
+  },
   'modeling-core-node': {
     root: 'packages/modeling-core/bindings/napi',
     type: 'node-binding',
@@ -73,6 +79,42 @@ const projects = {
     dependencies: ['modeling-core-rust', 'modeling-metamodel-rust'],
     targets: ['wasm-build'],
   },
+  'modeling-workbench-node': {
+    root: 'packages/modeling-workbench/bindings/napi',
+    type: 'node-binding',
+    dependencies: [
+      'modeling-core-rust',
+      'modeling-metamodel-rust',
+      'modeling-workbench-rust',
+    ],
+    targets: ['node-build'],
+  },
+  'modeling-workbench-wasm': {
+    root: 'packages/modeling-workbench/bindings/wasm',
+    type: 'wasm-binding',
+    dependencies: [
+      'modeling-core-rust',
+      'modeling-metamodel-rust',
+      'modeling-workbench-rust',
+    ],
+    targets: ['wasm-build'],
+  },
+  'modeling-workbench': {
+    root: 'packages/modeling-workbench',
+    type: 'workbench',
+    dependencies: [
+      'modeling-core',
+      'modeling-metamodel',
+      'modeling-workbench-node',
+      'modeling-workbench-wasm',
+    ],
+    targets: [
+      'typecheck',
+      'workbench-check',
+      'workbench-pack',
+      'browser-check',
+    ],
+  },
   'node-binding-reference': {
     root: 'fixtures/node-binding-reference',
     type: 'binding-fixture',
@@ -85,13 +127,16 @@ const projects = {
 // baseline. Check the installed plugin separately on the current CI graph.
 export function checkRustIntegration(graph) {
   for (const [name, { targets }] of Object.entries(projects)) {
+    if (name.startsWith('modeling-workbench-') && !graph.nodes[name]) continue;
     const binding =
       targets?.includes('node-build') || targets?.includes('wasm-build');
-    if (!binding && !targets?.includes('cargo-build')) continue;
+    // Historical adoption proofs predate the Workbench.
+    const workbench = name === 'modeling-workbench-rust' && graph.nodes[name];
+    if (!binding && !workbench && !targets?.includes('cargo-build')) continue;
     const data = graph.nodes[name]?.data;
     if (data?.metadata?.nxRust?.project !== name)
       throw new Error(`${name}: missing nx-rust discovery`);
-    for (const target of cargoQuality) {
+    for (const target of workbench ? [...cargoQuality, 'test'] : cargoQuality) {
       const task = data.targets?.[target];
       if (
         task?.executor !== '@anarchitects/nx-rust:cargo' ||
@@ -145,7 +190,14 @@ export function checkProjectGraph(graph) {
     ]) {
       const resolved = data.targets?.[target];
       if (!resolved) errors.push(`${name}: missing resolved ${target} target`);
-      else if (target === 'binding-check') {
+      else if (
+        [
+          'binding-check',
+          'workbench-check',
+          'workbench-pack',
+          'browser-check',
+        ].includes(target)
+      ) {
         if (resolved.cache !== false)
           errors.push(`${name}: run the consumer probe fresh`);
       } else if (
@@ -179,6 +231,12 @@ export function checkProjectGraph(graph) {
           errors.push(
             `${name}:${target}: expected fresh checks and staging around host-qualified local compilation`,
           );
+      } else if (name === 'modeling-workbench-rust') {
+        if (
+          resolved.cache !== false ||
+          resolved.executor !== '@anarchitects/nx-rust:cargo'
+        )
+          errors.push(`${name}: run native authoring tests fresh`);
       } else if (target === 'node-build' || target === 'wasm-build') {
         if (resolved.cache !== false || !resolved.inputs?.length)
           errors.push(`${name}: declare inputs and build the binding fresh`);

@@ -5,6 +5,10 @@ This data-only pack describes a small logical ER dialect. Open
 and the synthetic sales snapshot (`examples/customer-order.json`). Hosts supply
 the shared Modeling Foundation runtime and a trusted rule registration.
 
+For catalogue display, look for the optional `coverage.json` in the ZIP
+or the npm `./coverage` export. Check both pins as described in the
+[coverage guide](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#catalogue-coverage).
+
 ## Reading the model
 
 - An `er:entity` owns `er:attribute` members with a required `text` or
@@ -32,7 +36,7 @@ needed. The example loads the selected definition and checks composition.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-unzip -q method-pack-er-0.0.1.zip -d er
+unzip -q method-pack-er-0.1.0.zip -d er
 cargo new --edition 2024 er-demo
 cd er-demo
 cargo add anarchitects-modeling-core@=0.0.2 anarchitects-modeling-metamodel@=0.0.3
@@ -60,7 +64,7 @@ fn main() {
     };
     let source = MethodPackSource {
         artifact_id: "method-pack-er",
-        artifact_version: "0.0.1",
+        artifact_version: "0.1.0",
         pin: &pin,
         manifest: &fs::read("../er/manifest.json").unwrap(),
         definition: &fs::read("../er/pack.json").unwrap(),
@@ -76,15 +80,15 @@ registration. The host chooses the pin and operator policy independently.
 
 ## Optional npm wrapper for Node 24
 
-If the release includes the wrapper, return to the verified files. Its
-root export is the same definition. Use `./manifest` for the index and
+The npm wrapper exports the same definition at its root. Use
+`./manifest` for the index and
 `./examples/customer-order` or `./example` for the snapshot.
 
 ```sh
 mkdir sales-demo
 cd sales-demo
 npm init -y
-npm install --ignore-scripts --save-exact ../anarchitects-method-pack-er-0.0.1.tgz @anarchitects/modeling-metamodel@0.1.2
+npm install --ignore-scripts --save-exact @anarchitects/method-pack-er@0.1.0 @anarchitects/modeling-metamodel@0.1.2
 ```
 
 Save this as `sales.mjs` there and run `node sales.mjs`. Expect `valid complete`.
@@ -117,11 +121,24 @@ if (result.status !== 'valid' || result.semantics !== 'complete') {
 }
 ```
 
+## Optional Workbench overview
+
+Look for `workbench.json` in the verified ZIP or the `./workbench` export in
+the npm package. The original 0.0.1 release has neither. With the file,
+check the artifact against the manifest and the contract 1 presentation
+against the full selected profile before projecting the named example.
+
+The `logical-sales` profile describes Customer and Order. Their two
+card occurrences and the association connector bind `er:card` and `er:line`
+version `1`. The connector label `orders` comes from `er:targetRole`.
+Without the file, the example remains usable without a diagram. See the
+[shared projection example](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#optional-workbench-overview).
+
 ## Compatibility and support
 
 The semantic pin is `foundation-er@1.0.0` on M3 contract `1`, in the
 `method` dimension, with no required or conflicting packs. The ZIP and optional npm wrapper share
-artifact version `0.0.1`. The manifest format version is 1.
+the artifact version recorded in the format 1 manifest.
 
 Minimum tested runtimes for this definition are Rust metamodel 0.0.3
 with core 0.0.2 for byte loading, and npm metamodel and core 0.1.1

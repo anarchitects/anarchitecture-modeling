@@ -28,9 +28,11 @@ if (platform === 'linux-x64-musl') {
 const args = process.argv.slice(2);
 if (
   args.length > 1 ||
-  (args.length && !['core', 'metamodel'].includes(args[0]))
+  (args.length && !['core', 'metamodel', 'workbench'].includes(args[0]))
 ) {
-  throw new Error('Expected zero arguments or one of core, metamodel.');
+  throw new Error(
+    'Expected zero arguments or one of core, metamodel or workbench.',
+  );
 }
 const capabilities = args.length ? args : ['core', 'metamodel'];
 const stage = (name) => resolve('dist/node-bindings', 'modeling-' + name);
@@ -56,6 +58,12 @@ const inputs = [
   'bindings/cargo-workspace.mjs',
   ...Object.values(manifests),
   ...nodeSourceRoots(manifests).flatMap(sourceFiles),
+  ...(capabilities.includes('workbench')
+    ? [
+        'packages/modeling-workbench/rust/src',
+        'packages/modeling-workbench/bindings/napi',
+      ].flatMap(sourceFiles)
+    : []),
 ].sort();
 const sourceHash = createHash('sha256');
 for (const file of new Set(inputs))

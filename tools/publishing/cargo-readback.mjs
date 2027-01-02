@@ -12,7 +12,8 @@ export async function verifyPublishedCrate(artifact, request = fetch) {
   const [core, meta] = cargoNames.includes(name)
     ? cargoNames
     : ['modeling-core', 'modeling-metamodel'];
-  assert.ok(name === core || name === meta, 'Unexpected crate');
+  const workbench = name === 'anarchitects-modeling-workbench';
+  assert.ok(workbench || name === core || name === meta, 'Unexpected crate');
   const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
   assert.match(version, stable);
   assert.match(sha256, /^[a-f0-9]{64}$/);
@@ -62,7 +63,22 @@ export async function verifyPublishedCrate(artifact, request = fetch) {
   assert.equal(row.name, name);
   assert.equal(row.yanked, false);
   assert.equal(row.cksum, sha256, 'Index checksum differs');
-  if (name === core) assert.deepEqual(row.deps, []);
+  if (workbench) {
+    assert.equal(version, '0.0.1');
+    assert.equal(row.deps.length, 2);
+    for (const [alias, pin] of [
+      ['modeling-core', '=0.0.2'],
+      ['modeling-metamodel', '=0.1.1'],
+    ]) {
+      const dep = row.deps.find((d) => d.name === alias);
+      assert.equal(dep.package, 'anarchitects-' + alias);
+      assert.equal(dep.req, pin);
+      assert.equal(dep.kind, 'normal');
+      assert.equal(dep.target, null);
+      assert.equal(dep.optional, false);
+      assert.ok(dep.registry == null);
+    }
+  } else if (name === core) assert.deepEqual(row.deps, []);
   else {
     assert.equal(row.deps.length, 1);
     const [dependency] = row.deps;

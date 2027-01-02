@@ -1,3 +1,13 @@
+## 0.1.2
+
+### 🚀 Features
+
+- **modeling-metamodel-rust:** inspect deletion candidates across an edit batch
+
+### ❤️ Thank You
+
+- Johan Vrolix
+
 ## 0.1.1
 
 ### 🚀 Features

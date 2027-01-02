@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
+  existsSync,
   readdirSync,
   mkdirSync,
   mkdtempSync,
@@ -14,6 +15,7 @@ import { join, resolve, basename, dirname } from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { stringify } from 'yaml';
+import { checkProjection } from './workbench.mjs';
 import { checkCases, fixtureInputs } from '../conformance/typescript.mjs';
 
 const root = resolve(process.argv[2]);
@@ -181,7 +183,11 @@ function consume(executable, standalone, source, label) {
   run('python3', ['-m', 'zipfile', '-e', zip, dir]);
   const manifest = read(join(dir, 'manifest.json'));
   assert.deepEqual(manifest.artifact, { id: project, version });
+  const optional = ['workbench', 'coverage'];
   const files = [
+    ...optional
+      .map((key) => key + '.json')
+      .filter((file) => existsSync(join(source, file))),
     'manifest.json',
     'pack.json',
     'README.md',
@@ -243,7 +249,25 @@ function consume(executable, standalone, source, label) {
       ];
     }),
   );
-  return { pack, examples, policy };
+  const companions = {};
+  for (const key of optional) {
+    const file = key + '.json';
+    const entry = name + '/' + key;
+    if (files.includes(file)) {
+      companions[key] = local ? local(entry) : read(join(dir, file));
+      assert.deepEqual(companions[key], {
+        ...read(join(source, file)),
+        artifact: manifest.artifact,
+      });
+    } else if (local) {
+      assert.throws(() => local.resolve(entry), {
+        code: 'ERR_PACKAGE_PATH_NOT_EXPORTED',
+      });
+    }
+  }
+  if (companions.coverage)
+    assert.deepEqual(companions.coverage.pack, manifest.pack);
+  return { pack, examples, policy, workbench: companions.workbench };
 }
 
 function variant(original) {
@@ -279,20 +303,28 @@ function variant(original) {
   return source;
 }
 
-async function bindings(suites) {
+async function bindings(suites, original) {
   const lock = read('tools/method-packs/consumer/npm-lock.json');
   write(join(temp, 'package.json'), lock.packages['']);
   write(join(temp, 'package-lock.json'), lock);
-  npm(temp, 'ci', '--omit=dev', '--prefer-offline');
+  const graphical = Boolean(original.workbench);
+  npm(
+    temp,
+    'ci',
+    graphical ? '--include=dev' : '--omit=dev',
+    '--prefer-offline',
+  );
   // Resolve import-only exports from the isolated consumer, outside the workspace.
   const entry = join(temp, 'consumer.mjs');
   writeFileSync(
     entry,
-    `export const load = suffix => Promise.all(['core','metamodel'].map(name=>import('@anarchitects/modeling-'+name+suffix)));`,
+    `export const load = (names, suffix) => Promise.all(names.map(name=>import('@anarchitects/modeling-'+name+suffix)));`,
   );
   const { load } = await import(pathToFileURL(entry));
+  const names = ['core', 'metamodel'];
+  if (graphical) names.push('workbench');
   for (const suffix of ['', '/wasm']) {
-    const [core, meta] = await load(suffix);
+    const [core, meta, workbench] = await load(names, suffix);
     if (suffix) {
       // Node has no file: fetch. Supply only the installed WASM resources.
       const saved = globalThis.fetch;
@@ -303,10 +335,14 @@ async function bindings(suites) {
             headers: { 'Content-Type': 'application/wasm' },
           });
         };
-        await Promise.all([core.init(), meta.init()]);
+        await Promise.all([core.init(), meta.init(), workbench?.init()]);
       } finally {
         globalThis.fetch = saved;
       }
+    }
+    if (workbench) {
+      checkProjection(workbench.execute, original);
+      console.log(suffix ? 'WASM' : 'Node-API', 'Workbench projection passed');
     }
     for (const [name, cases] of Object.entries(suites)) {
       checkCases(core, meta, {}, cases, name);
@@ -330,7 +366,7 @@ try {
     suites['changed.json'] = cases(changed, original.pack, fixtureInputs());
   }
   if (executable) native(executable, suites);
-  if (installed || candidate) await bindings(suites);
+  if (installed || candidate) await bindings(suites, original);
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

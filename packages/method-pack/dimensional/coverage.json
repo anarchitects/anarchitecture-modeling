@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "pack": {
+    "id": "foundation-dimensional",
+    "version": "1.0.0",
+    "contractVersion": "1"
+  },
+  "scope": "Star schemas with explicit fact grain, dimension identifiers and role-playing references. Measures declare sum or non-additive behavior in count or EUR units.",
+  "limitations": [
+    "The pack does not check aggregation across queries, row uniqueness or dimension history.",
+    "Loading, transformations and database design remain with the host."
+  ]
+}

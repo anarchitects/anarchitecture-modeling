@@ -1,0 +1,221 @@
+model:
+  formatVersion: 2
+  id: fulfilment-network
+  revision: '0'
+  name: Fulfilment network
+  profile:
+    id: dispatch-products
+    version: '1'
+  elements:
+    - id: sales
+      type: odps:product
+      name: Order capture
+      container:
+        kind: model
+        id: fulfilment-network
+      properties:
+        odps:api-version:
+          kind: scalar
+          value: v1.1.0
+        odps:version:
+          kind: scalar
+          value: 1.0.0
+        odps:status:
+          kind: scalar
+          value: active
+        odps:team:
+          kind: scalar
+          value: Sales operations
+    - id: dispatch
+      type: odps:product
+      name: Dispatch planning
+      container:
+        kind: model
+        id: fulfilment-network
+      properties:
+        odps:api-version:
+          kind: scalar
+          value: v1.1.0
+        odps:version:
+          kind: scalar
+          value: 1.0.0
+        odps:status:
+          kind: scalar
+          value: active
+        odps:team:
+          kind: scalar
+          value: Fulfilment
+    - id: orders-vendor-feed
+      type: odps:contract
+      name: Order lines
+      container:
+        kind: model
+        id: fulfilment-network
+      properties:
+        odps:api-version:
+          kind: scalar
+          value: v3.2.0
+        odps:version:
+          kind: scalar
+          value: 1.0.0
+    - id: dispatch-batches
+      type: odps:contract
+      name: Dispatch batches
+      container:
+        kind: model
+        id: fulfilment-network
+      properties:
+        odps:api-version:
+          kind: scalar
+          value: v3.2.0
+        odps:version:
+          kind: scalar
+          value: 2.1.0
+  members:
+    - id: sales-lead
+      name: Sales lead
+      type: odps:owner
+      owner:
+        kind: element
+        modelId: fulfilment-network
+        id: sales
+      properties:
+        odps:username:
+          kind: scalar
+          value: sales-lead
+        odps:role:
+          kind: scalar
+          value: owner
+    - id: orders-out
+      name: Confirmed lines
+      type: odps:output
+      owner:
+        kind: element
+        modelId: fulfilment-network
+        id: sales
+      properties:
+        odps:contract:
+          kind: reference
+          value:
+            kind: element
+            modelId: fulfilment-network
+            id: orders-vendor-feed
+        odps:inputs:
+          kind: list
+          items: []
+    - id: dispatch-lead
+      name: Dispatch lead
+      type: odps:owner
+      owner:
+        kind: element
+        modelId: fulfilment-network
+        id: dispatch
+      properties:
+        odps:username:
+          kind: scalar
+          value: dispatch-lead
+        odps:role:
+          kind: scalar
+          value: owner
+    - id: orders-in
+      name: Orders to pack
+      type: odps:input
+      owner:
+        kind: element
+        modelId: fulfilment-network
+        id: dispatch
+      properties:
+        odps:source:
+          kind: reference
+          value:
+            kind: member
+            modelId: fulfilment-network
+            id: orders-out
+    - id: batches-out
+      name: Packing batches
+      type: odps:output
+      owner:
+        kind: element
+        modelId: fulfilment-network
+        id: dispatch
+      properties:
+        odps:contract:
+          kind: reference
+          value:
+            kind: element
+            modelId: fulfilment-network
+            id: dispatch-batches
+        odps:inputs:
+          kind: list
+          items:
+            - kind: reference
+              value:
+                kind: member
+                modelId: fulfilment-network
+                id: orders-in
+  relationships: []
+profile:
+  id: dispatch-products
+  version: '1'
+  selections:
+    - dimension: method
+      pack:
+        id: foundation-odps
+        version: 1.0.0
+        contractVersion: '1'
+constraints:
+  - subject:
+      kind: element
+      modelId: fulfilment-network
+      id: sales
+    instance:
+      definition:
+        id: odps:product-structure
+        pack:
+          id: foundation-odps
+          version: 1.0.0
+          contractVersion: '1'
+      roles:
+        - role: odps:outputs
+          group:
+            members:
+              - kind: member
+                modelId: fulfilment-network
+                id: orders-out
+        - role: odps:owners
+          group:
+            members:
+              - kind: member
+                modelId: fulfilment-network
+                id: sales-lead
+      parameters: {}
+  - subject:
+      kind: element
+      modelId: fulfilment-network
+      id: dispatch
+    instance:
+      definition:
+        id: odps:product-structure
+        pack:
+          id: foundation-odps
+          version: 1.0.0
+          contractVersion: '1'
+      roles:
+        - role: odps:outputs
+          group:
+            members:
+              - kind: member
+                modelId: fulfilment-network
+                id: batches-out
+        - role: odps:owners
+          group:
+            members:
+              - kind: member
+                modelId: fulfilment-network
+                id: dispatch-lead
+      parameters: {}
+extensions: []
+views: []
+notationBindings: []
+applied: []
+baselines: []

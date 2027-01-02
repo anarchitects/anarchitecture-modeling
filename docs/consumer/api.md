@@ -1,6 +1,6 @@
 # Public API reference
 
-The package-root exports below describe core 0.1.1 with metamodel 0.2.1.
+The package-root exports below cover Core 0.1.1 and Metamodel 0.2.2.
 The Node root and `/native` are synchronous after import. The browser root
 and `/wasm` also export `init(): Promise<void>`. Await initialization for
 each package before making synchronous calls. See the [host examples](README.md#installation-and-compatibility).
@@ -207,6 +207,31 @@ Since metamodel 0.0.4, a module pinned to contract `1.2` can declare an `externa
 
 Pass a version-1 `externalEvidence` context to validation, document operations or each comparison input. The host chooses the trusted issuer, the evaluation time and the maximum observation age in milliseconds. It owns retrieval, authentication, authorization and reconciliation. The per-property `externalReferences` results identify the location, declaring pack and outcome. Missing or stale evidence leaves coverage partial and strict editing unavailable. A trusted observation that conflicts with the expected target invalidates the model. The serializer persists the reference and the selected module pin. Reopening requires fresh caller-supplied evidence. See the [executable catalog example](examples/external-references.mts).
 
+## Match proposed edits to deletion dependencies
+
+Metamodel 0.2.2 adds batch inspection. The single-edit call `inspectDocumentDeletion(snapshot, edit)`
+still returns `DocumentDeletionImpact`. With a readonly array of edits, the
+same function returns one `DocumentDeletionInspection` per removal in input
+order. Non-removals can be resolver candidates. All indexes are zero-based
+positions in the full batch. No edits are generated or applied.
+
+Each dependent keeps its exact `location` in the input snapshot. Its
+`candidateIndexes` list names operations that address its owner under the
+same rules as `reviewDeletion`. For example, an edit can move a child out of
+a deleted container or remove that child. A property write must target the
+specific property containing the reference. An occurrence removal can resolve
+its own notation binding. Generated baseline references have no authored
+resolver. Opaque extensions make coverage `partial`.
+
+Keep unresolved references visible when the list is empty. Ask the host which
+edits to use when multiple operations match. Even a single candidate can leave
+a dangling reference. Submit selected indexes as `resolvedBy` only after review,
+including an empty dependents list for isolated removals. Reinspect whenever
+the snapshot or edit order changes. For undo and redo use the live
+`inspectDocumentReversal` result. If generated baselines change, its impact
+accounts for that transition and takes precedence over a snapshot-only lookup.
+Only guarded preparation validates the resulting document.
+
 ## Choose an operation
 
 | Need                          | Public entry points / types                                                                                             | Contract boundary                                                                                |
@@ -360,7 +385,7 @@ validateModel
 validateOccurrenceNotation
 ```
 
-### Metamodel types (108)
+### Metamodel types (109)
 
 <!-- exports:modeling-metamodel:types -->
 
@@ -408,6 +433,7 @@ DocumentCommitPort
 DocumentContext
 DocumentDecodeResult
 DocumentDeletionImpact
+DocumentDeletionInspection
 DocumentDiagnostic
 DocumentEdit
 DocumentEncodeResult

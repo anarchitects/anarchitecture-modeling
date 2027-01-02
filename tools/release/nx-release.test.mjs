@@ -488,6 +488,40 @@ test('shared validation inputs keep an unchanged core out of the npm release', (
   assert.deepEqual(dryRun({ ...fixture, apply: true }), projectsVersionData);
 });
 
+test('a metamodel feature with private bindings and its API baseline leaves core pinned', () => {
+  const [core, meta] = names;
+  const feature = {
+    project: meta,
+    shared: 'bindings/portable/metamodel/helpers.rs',
+    baseline: meta,
+    message: 'feat(modeling-metamodel): inspect deletion candidates',
+  };
+  const fixture = {
+    versions: { [core]: '0.1.1', [meta]: '0.2.1' },
+    dependency: true,
+    commits: [feature],
+  };
+  const { projectsVersionData, changelogs } = dryRun({
+    ...fixture,
+    changelogs: true,
+  });
+  assert.equal(projectsVersionData[core].newVersion, null);
+  assert.equal(projectsVersionData[meta].newVersion, '0.2.2');
+  assert.doesNotMatch(changelogs[meta], /Updated modeling-core/);
+  assert.deepEqual(dryRun({ ...fixture, apply: true }), projectsVersionData);
+  for (const change of [
+    { baseline: core },
+    { shared: 'bindings/loader.mjs' },
+  ]) {
+    const result = dryRun({
+      ...fixture,
+      commits: [{ ...feature, ...change }],
+      changelogs: true,
+    });
+    assert.equal(result.projectsVersionData[core].newVersion, '0.1.2');
+  }
+});
+
 test('a scoped metamodel break survives clean merges without releasing core', () => {
   const [core, meta] = names;
   const feature = {
