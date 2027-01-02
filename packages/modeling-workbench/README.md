@@ -7,16 +7,16 @@ effects. The host decides whether to persist it.
 
 ## Compatibility
 
-Published Workbench 0.0.1 implements contract **1**. The trusted runtime tuple is
-`{ contract: 1, workbench: '0.0.1', core: '0.0.2', metamodel: '0.1.1' }`.
+Workbench npm 0.1.0 implements contract **1**. The trusted runtime tuple is
+`{ contract: 1, workbench: '0.0.2', core: '0.0.2', metamodel: '0.1.4' }`.
 These runtime versions refer to the embedded Rust crates.
 
 | Surface              | Dependency pins and entry                                                                                                       |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Rust 1.100.1         | `anarchitects-modeling-workbench` with `anarchitects-modeling-core = "=0.0.2"` and `anarchitects-modeling-metamodel = "=0.1.1"` |
+| Rust 1.100.1         | `anarchitects-modeling-workbench` with `anarchitects-modeling-core = "=0.0.2"` and `anarchitects-modeling-metamodel = "=0.1.4"` |
 | Node 24, Node-API 10 | `@anarchitects/modeling-workbench` or its `/native` entry                                                                       |
 | Browser              | `@anarchitects/modeling-workbench/wasm` with asynchronous `init()`, then synchronous calls                                      |
-| Public types         | `@anarchitects/modeling-core@0.1.1` and `@anarchitects/modeling-metamodel@0.2.1`                                                |
+| Public types         | `@anarchitects/modeling-core@0.1.1` and `@anarchitects/modeling-metamodel@0.2.4`                                                |
 
 The JS entries use the Rust implementation and share the Metamodel document
 and command shapes. Use plain JSON data, finite numbers and safe integers.
@@ -35,22 +35,22 @@ Core and Metamodel npm packages listed above. Check the native entry at
 startup against the **embedded Rust versions**.
 
 ```sh
-npm install --ignore-scripts --save-exact @anarchitects/modeling-workbench@0.0.1
+npm install --ignore-scripts --save-exact @anarchitects/modeling-workbench@0.1.0
 node --input-type=module <<'JS'
 import assert from 'node:assert/strict';
 import * as api from '@anarchitects/modeling-workbench/native';
 
 assert.deepEqual(api.runtime(), {
   contract: 1,
-  workbench: '0.0.1',
+  workbench: '0.0.2',
   core: '0.0.2',
-  metamodel: '0.1.1',
+  metamodel: '0.1.4',
 });
 JS
 ```
 
 Node supports macOS ARM64 and x64, Linux x64 glibc and musl, and Linux ARM64
-glibc. For Rust, follow the [native guide](https://docs.rs/crate/anarchitects-modeling-workbench/0.0.1).
+glibc. For Rust, follow the [native guide](https://docs.rs/crate/anarchitects-modeling-workbench/0.0.2).
 
 ### Angular browser host
 
@@ -83,9 +83,9 @@ export async function loadWorkbench() {
   const pins = api.runtime();
   if (
     pins.contract !== 1 ||
-    pins.workbench !== '0.0.1' ||
+    pins.workbench !== '0.0.2' ||
     pins.core !== '0.0.2' ||
-    pins.metamodel !== '0.1.1'
+    pins.metamodel !== '0.1.4'
   ) {
     throw new Error('Workbench runtime mismatch');
   }
@@ -113,13 +113,10 @@ over HTTP at the same path. Check both deployments.
 
 ## Build from source
 
-The current workspace embeds Rust Metamodel **0.1.4** and uses npm Metamodel
-**0.2.4** for public types. The published pins above still apply to Workbench
-0.0.1 from the registry. Keep the host and client on the same trusted tuple.
-A mismatched context is refused with `runtime-mismatch`. Reopen a saved
-session under the host's verified context without rewriting its document.
-When running the creation or deletion example against a **locally built**
-Workbench, pass `--workspace` to select the local tuple explicitly.
+When upgrading from npm 0.0.1, update both host and client. That release
+embeds Workbench 0.0.1, Core 0.0.2 and Metamodel 0.1.1. A mismatched context
+is refused with `runtime-mismatch`. Reopen a saved session under the host's
+verified context without rewriting its document or semantic pins.
 
 Use the repository's Yarn 4.19.0 install, pinned Rust toolchain, Python 3.13,
 the `wasm32-unknown-unknown` target and wasm-bindgen CLI 0.2.130. Set
@@ -147,13 +144,13 @@ In a clean consumer directory, set `ARTIFACTS` to the absolute path of
 `dist/workbench` and run the relevant install.
 
 ```sh
-npm install --ignore-scripts "$ARTIFACTS/anarchitects-modeling-workbench-0.0.1.tgz"
+npm install --ignore-scripts "$ARTIFACTS/anarchitects-modeling-workbench-0.1.0.tgz"
 # For a Rust consumer
-tar -xzf "$ARTIFACTS/anarchitects-modeling-workbench-0.0.1.crate"
-cargo add --path ./anarchitects-modeling-workbench-0.0.1
+tar -xzf "$ARTIFACTS/anarchitects-modeling-workbench-0.0.2.crate"
+cargo add --path ./anarchitects-modeling-workbench-0.0.2
 ```
 
-See the [Rust host flow](https://github.com/anarchitects/anarchitecture-modeling/blob/modeling-workbench@0.0.1/packages/modeling-workbench/rust/README.md)
+See the [Rust host flow](https://github.com/anarchitects/anarchitecture-modeling/blob/modeling-workbench@0.1.0/packages/modeling-workbench/rust/README.md)
 for `Workbench::open`, `Authoring::prepare` and `Workbench::reconcile`.
 For a browser, serve the installed WASM files together, including
 `backend_bg.wasm` as `application/wasm`. Calls before initialization throw.
@@ -201,7 +198,7 @@ function preview(api, context, session, target, name, identity) {
   on stale state or receipt conflict. Review the edit before issuing a new
   command. Undo and redo require new guarded commands for live transactions.
 
-The [synthetic client and host](https://github.com/anarchitects/anarchitecture-modeling/tree/modeling-workbench@0.0.1/tools/workbench)
+The [synthetic client and host](https://github.com/anarchitects/anarchitecture-modeling/tree/modeling-workbench@0.1.0/tools/workbench)
 exercise both profiles with unchanged artifacts. The in-memory store,
 authorization stub and injected failures demonstrate the handoff only.
 Products own durable storage, audit, access controls, rendering and their
@@ -211,7 +208,7 @@ remain separate decisions.
 
 ## Relationship multiplicities
 
-The workspace projection adds `multiplicities`. Published Workbench 0.0.1
+The projection in npm 0.1.0 adds `multiplicities`. Published Workbench 0.0.1
 predates this output. Use a matching runtime and public entry point.
 With a trusted context and session, pass the rules from the verified
 Method Pack companion separately from any presentation.
@@ -261,25 +258,22 @@ A palette action starts a draft. An ER entity needs an identifier, and a
 Relational table needs a key. Save the element, its members and the group
 binding together so undo can reverse them in one transaction.
 
-The current [creation example](https://github.com/anarchitects/anarchitecture-modeling/blob/main/tools/workbench/atomic-creation.mjs)
-and [deletion example](https://github.com/anarchitects/anarchitecture-modeling/blob/main/tools/workbench/guarded-deletion.mjs)
+The current [creation example](https://github.com/anarchitects/anarchitecture-modeling/blob/modeling-workbench@0.1.0/tools/workbench/atomic-creation.mjs)
+and [deletion example](https://github.com/anarchitects/anarchitecture-modeling/blob/modeling-workbench@0.1.0/tools/workbench/guarded-deletion.mjs)
 use batch inspection, available since Metamodel 0.2.2. For Metamodel 0.2.1
 use the [original creation example and install commands](https://github.com/anarchitects/anarchitecture-modeling/blob/3b2c64aef7a3e6bfed4920af3995bdd4fb1d4452/packages/modeling-workbench/README.md#create-an-element-with-required-members).
 
-To try the new API on a supported Node 24 host, start at the repository root
-after the build prerequisites above. The example uses the package root of
-a locally packed Metamodel and the published Workbench. The creation client
-loads the installed WASM file in Node and sends commands to the native host.
+On a supported Node 24 host, start at the repository root at the
+`modeling-workbench@0.1.0` tag. The creation client loads the installed
+WASM file in Node and sends commands to the native host.
 
 ```sh
-yarn nx run modeling-metamodel:build
 demo=$(mktemp -d)
-yarn workspace @anarchitects/modeling-metamodel pack --out "$demo/metamodel.tgz"
 cp tools/workbench/atomic-creation.mjs tools/workbench/guarded-deletion.mjs "$demo/"
 cd "$demo"
 npm init -y
-npm install --ignore-scripts --save-exact ./metamodel.tgz \
-  @anarchitects/modeling-workbench@0.0.1 @anarchitects/modeling-core@0.1.1 \
+npm install --ignore-scripts --save-exact @anarchitects/modeling-metamodel@0.2.4 \
+  @anarchitects/modeling-workbench@0.1.0 @anarchitects/modeling-core@0.1.1 \
   @anarchitects/method-pack-er@0.0.1 @anarchitects/method-pack-relational@0.0.1
 node atomic-creation.mjs
 ```

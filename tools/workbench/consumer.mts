@@ -31,3 +31,5 @@ const version: 1 = runtime().contract;
 void version;
 const metamodel: '0.1.4' = runtime().metamodel;
 void metamodel;
+const workbench: '0.0.2' = runtime().workbench;
+void workbench;

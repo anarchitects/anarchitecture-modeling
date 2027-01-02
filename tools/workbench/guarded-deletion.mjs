@@ -33,9 +33,9 @@ const snapshot = {
 const context = {
   runtime: {
     contract: 1,
-    workbench: '0.0.1',
+    workbench: '0.0.2',
     core: '0.0.2',
-    metamodel: process.argv.includes('--workspace') ? '0.1.4' : '0.1.1',
+    metamodel: '0.1.4',
   },
   modelId: 'sales',
   profile: sales.profile,
