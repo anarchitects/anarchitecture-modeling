@@ -320,20 +320,14 @@ fn diagnostics_follow_entity_and_constraint_order_with_field_and_role_locations(
     assert!(!report.allows_strict_candidate());
 }
 
-fn add_view(f: &mut Fixture) {
-    let target = element(&f.snapshot.model, "table");
-    let view = ViewReference {
-        id: ViewId::new("overview").unwrap(),
-        model_id: target.model_id.clone(),
-    };
-    let id = ElementOccurrenceId::new("table here").unwrap();
+fn table_notation() -> NotationDefinition {
     let reference = NotationReference {
         pack: pin(),
         id: "data:box".into(),
         version: "1".into(),
     };
-    f.notations.push(NotationDefinition {
-        reference: reference.clone(),
+    NotationDefinition {
+        reference,
         target_type: type_ref(TypeKind::Element, "data:table"),
         defaults: PresentationOverrides {
             shape: Some("box".into()),
@@ -349,7 +343,74 @@ fn add_view(f: &mut Fixture) {
             minimum_text_contrast: 4.5,
             minimum_graphic_contrast: 3.0,
         },
-    });
+    }
+}
+
+#[test]
+fn registry_checks_unused_definitions_and_all_permitted_theme_tokens_without_a_view() {
+    let f = fixture();
+    let composition = compose_modeling_profile(&f.snapshot.profile, &[f.pack]).unwrap();
+    let mut defs = vec![table_notation()];
+    assert_eq!(validate_notation_registry(&composition, &[], None), Ok(()));
+    assert_eq!(
+        validate_notation_registry(&composition, &defs, None),
+        Ok(())
+    );
+    let mut theme = HostTheme {
+        id: "host".into(),
+        tokens: BTreeMap::from([
+            ("fill".into(), "white".into()),
+            ("ink".into(), "black".into()),
+        ]),
+    };
+    let errors = validate_notation_registry(&composition, &defs, Some(&theme)).unwrap_err();
+    assert_eq!(errors.len(), 1);
+    assert_eq!(errors[0].code, "notation.missing-theme-token");
+    assert_eq!(errors[0].notation, defs[0].reference);
+    assert_eq!(
+        errors[0].path,
+        vec![
+            "registry".into(),
+            0.into(),
+            "allowedOverrides".into(),
+            "fillToken".into(),
+            0.into()
+        ]
+    );
+    theme.tokens.insert("highlight".into(), "orange".into());
+    assert_eq!(
+        validate_notation_registry(&composition, &defs, Some(&theme)),
+        Ok(())
+    );
+
+    defs.push(table_notation());
+    let errors = validate_notation_registry(&composition, &defs, None).unwrap_err();
+    assert_eq!(errors[0].code, "notation.duplicate-definition");
+    assert_eq!(
+        errors[0].path,
+        vec!["registry".into(), 1.into(), "reference".into()]
+    );
+    defs[1].reference.version = "2".into();
+    assert_eq!(
+        validate_notation_registry(&composition, &defs, None),
+        Ok(())
+    );
+    defs[1].target_type.kind = TypeKind::Member;
+    let errors = validate_notation_registry(&composition, &defs, None).unwrap_err();
+    assert_eq!(errors[0].code, "notation.incompatible-type");
+    assert_eq!(errors[0].notation, defs[1].reference);
+}
+
+fn add_view(f: &mut Fixture) {
+    let target = element(&f.snapshot.model, "table");
+    let view = ViewReference {
+        id: ViewId::new("overview").unwrap(),
+        model_id: target.model_id.clone(),
+    };
+    let id = ElementOccurrenceId::new("table here").unwrap();
+    let notation = table_notation();
+    let reference = notation.reference.clone();
+    f.notations.push(notation);
     f.theme.tokens = BTreeMap::from([
         ("highlight".into(), "orange".into()),
         ("ink".into(), "black".into()),

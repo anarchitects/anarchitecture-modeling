@@ -16,6 +16,15 @@ Tested with the Rust 2024 edition, Cargo and rustc 1.100.1 on Apple Silicon
 macOS. These are native Rust calls. No JavaScript tooling, service, runtime
 initialization or configuration file is required.
 
+## Check notation before opening a model
+
+In builds after 0.1.2, call `validate_notation_registry(&composition, &definitions, theme.as_ref())`
+with a successful `compose_modeling_profile` result. Pass `&[]` for an absent
+registry and `None` to skip theme coverage. Each `NotationRegistryDiagnostic`
+identifies the exact notation and field path. The check includes unused
+definitions and all permitted token overrides. Continue to validate labels
+and applied overrides per occurrence and verify rendered contrast in the host.
+
 ## Diagnose a missing pack
 
 Create a binary with `cargo new --edition 2024 profiles`. In
