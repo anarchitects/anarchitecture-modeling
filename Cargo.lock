@@ -15,7 +15,7 @@ dependencies = [
 
 [[package]]
 name = "anarchitects-modeling-workbench"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "anarchitects-modeling-core",
  "anarchitects-modeling-metamodel",

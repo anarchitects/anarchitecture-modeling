@@ -6,14 +6,14 @@ works with different caller-supplied Method Packs.
 
 ## Install
 
-The workspace build uses Metamodel 0.1.4. For the published Workbench 0.0.1
+Workbench 0.0.2 uses Metamodel 0.1.4. For the published Workbench 0.0.1
 crate, use [its original dependency pins](https://docs.rs/crate/anarchitects-modeling-workbench/0.0.1)
 with Metamodel 0.1.1. The following Rust 2024 example uses the locally
 packaged Workbench crate and was tested with Rust 1.100.1.
 
 ```toml
 [dependencies]
-modeling-workbench = { package = "anarchitects-modeling-workbench", version = "=0.0.1" }
+modeling-workbench = { package = "anarchitects-modeling-workbench", version = "=0.0.2" }
 modeling-core = { package = "anarchitects-modeling-core", version = "=0.0.2" }
 modeling-metamodel = { package = "anarchitects-modeling-metamodel", version = "=0.1.4" }
 ```
@@ -82,7 +82,7 @@ owns the versioned binding surface and independent host proof.
 Call [`Authoring::project`](src/projection.rs) on the checked session. The
 returned projection borrows the current snapshot and identifies its model,
 revision and selected profile. Rebuild it after accepting a new revision.
-The [host example](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-workbench-rust@0.0.1/packages/modeling-workbench/rust/tests/projection.rs) uses the same path for both profiles.
+The [host example](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-workbench-rust@0.0.2/packages/modeling-workbench/rust/tests/projection.rs) uses the same path for both profiles.
 
 ```rust
 let scene = editor.project(Some(&descriptions))?;
@@ -133,7 +133,7 @@ or serialization requirements to existing Method Packs.
 
 ## Instance bounds
 
-In the workspace build, call `scene.multiplicities(&rules)` on a checked
+With Workbench 0.0.2, call `scene.multiplicities(&rules)` on a checked
 projection. The published 0.0.1 crate predates this method. Each
 `projection::MultiplicityRule` names a fully qualified relationship type
 and either `MultiplicityEvidence::Declared` property selectors or
@@ -150,14 +150,14 @@ Projection leaves the snapshot and its pins intact.
 
 ## Run the native example
 
-From the repository root, follow the [workspace setup](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-workbench-rust@0.0.1/README.md#development)
-and run the [synthetic host tests](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-workbench-rust@0.0.1/packages/modeling-workbench/rust/tests/authoring.rs).
+From the repository root, follow the [workspace setup](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-workbench-rust@0.0.2/README.md#development)
+and run the [synthetic host tests](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-workbench-rust@0.0.2/packages/modeling-workbench/rust/tests/authoring.rs).
 
 ```sh
 yarn nx run modeling-workbench-rust:test
 ```
 
-The [fixture](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-workbench-rust@0.0.1/packages/modeling-workbench/rust/tests/support/mod.rs) supplies conceptual and logical definitions.
+The [fixture](https://github.com/anarchitects/anarchitecture-modeling/blob/anarchitects-modeling-workbench-rust@0.0.2/packages/modeling-workbench/rust/tests/support/mod.rs) supplies conceptual and logical definitions.
 The logical profile adds a mandatory key and paired member endpoints. Both use
 the same Rust API. Tests simulate the host returning a session in memory.
 They do not establish browser parity, product adoption or connected authority.
