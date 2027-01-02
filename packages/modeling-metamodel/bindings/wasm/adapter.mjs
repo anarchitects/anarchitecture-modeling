@@ -67,6 +67,7 @@ export const backend = {
   historyDiagnostics: projected(wasm.historyDiagnostics),
   inspectDocumentDeletion: projected(wasm.inspectDocumentDeletion),
   inspectDocumentReversal: projected(wasm.inspectDocumentReversal),
+  notationRegistry: projected(wasm.notationRegistry),
   occurrenceNotation: projected(wasm.occurrenceNotation),
   prepareAuthoringCommand: projected(wasm.prepareAuthoringCommand),
   prepareAuthoringImport: projected(wasm.prepareAuthoringImport),
