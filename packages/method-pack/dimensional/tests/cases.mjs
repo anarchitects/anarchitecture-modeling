@@ -1,26 +1,24 @@
 import assert from 'node:assert/strict';
 
 const member = (s, id) => s.model.members.find((m) => m.id === id);
+const binding = (s, subject) =>
+  s.constraints.find((b) => b.subject.id === subject);
 const group = (s, subject, role) =>
-  s.constraints
-    .find((b) => b.subject.id === subject)
-    .instance.roles.find((r) => r.role === role).group.members;
+  binding(s, subject).instance.roles.find((r) => r.role === role).group.members;
 
-// The runtime checks role membership. These expected dimensions and lookup
-// choices belong to this particular sales example.
-function checkSalesExample(s) {
-  const targets = {
-    buyer: 'customer',
-    item: 'product',
-    ordered: 'date',
-    shipped: 'date',
-  };
-  const roles = group(s, 'sale', 'dim:roles');
+// The runtime checks role membership. The intended dimensions and lookup
+// choices belong to each example.
+function checkStar(s, fact, components, targets) {
+  assert.deepEqual(
+    group(s, fact, 'dim:grain-members').map((m) => m.id),
+    components,
+  );
+  const roles = group(s, fact, 'dim:roles');
   assert.deepEqual(roles.map((r) => r.id).sort(), Object.keys(targets).sort());
   for (const role of roles) {
     const via = member(s, role.id).properties['dim:via'].value;
     const link = s.model.relationships.find((r) => r.id === via.id);
-    assert.equal(link.source.id, 'sale');
+    assert.equal(link.source.id, fact);
     assert.equal(link.target.id, targets[role.id]);
     assert.deepEqual(
       group(s, via.id, 'foundation:target'),
@@ -36,17 +34,46 @@ export function change(pack, examples) {
     .find((p) => p.id === 'dim:unit')
     .value.permittedValues.push('USD');
   member(examples['order-line'], 'net').properties['dim:unit'].value = 'USD';
-  return '1.1.0';
+  return '1.2.0';
 }
 
-export function cases({ pack, examples, policy }, previous) {
+export function cases({ pack, examples, policy, workbench }, previous) {
   const snapshot = examples['order-line'];
   const pin = policy.pack;
   assert.deepEqual(snapshot.profile.selections, [
     { dimension: 'method', pack: pin },
   ]);
   assert.deepEqual(pack.requires, []);
-  checkSalesExample(snapshot);
+  checkStar(snapshot, 'sale', ['order', 'line'], {
+    buyer: 'customer',
+    item: 'product',
+    ordered: 'date',
+    shipped: 'date',
+  });
+  const retail = examples.retail;
+  if (!previous) checkViews(retail, workbench);
+  checkStar(retail, 'sales', ['order', 'line'], {
+    sold: 'product',
+    accepted: 'store',
+    buyer: 'customer',
+    ordered: 'date',
+    promised: 'date',
+  });
+  checkStar(retail, 'inventory', ['stocked', 'location', 'as-of'], {
+    stocked: 'product',
+    location: 'store',
+    'as-of': 'date',
+  });
+  const balance = member(retail, 'on-hand').properties;
+  assert.equal(balance['dim:aggregation'].value, 'semi-additive');
+  assert.deepEqual(
+    balance['dim:additive-over'].items.map((item) => item.value.id),
+    ['stocked', 'location'],
+  );
+  assert.equal(
+    member(retail, 'margin').properties['dim:aggregation'].value,
+    'non-additive',
+  );
   const rules = policy.rules.map((rule) => ({ pack: pin, rule }));
   const context = {
     packs: [pack],
@@ -75,6 +102,13 @@ export function cases({ pack, examples, policy }, previous) {
     [snapshot.profile, [previous ?? { ...pack, version: '0.0.0' }]],
     { '/ok': false, '/diagnostics/0/code': 'missing-pack' },
   );
+  const released = structuredClone(snapshot.profile);
+  released.version = '1';
+  released.selections[0].pack.version = '1.0.0';
+  add('no-implicit-upgrade', 'composeModelingProfile', [released, [pack]], {
+    '/ok': false,
+    '/diagnostics/0/code': 'missing-pack',
+  });
   const valid = {
     '/status': 'valid',
     '/semantics/semantics': 'complete',
@@ -82,8 +116,8 @@ export function cases({ pack, examples, policy }, previous) {
   };
   const checkpoint = { snapshot, commands: [] };
   add('order-line', 'assessDocument', [checkpoint, context], valid);
-  const invalid = (id, mutate, code) => {
-    const copy = structuredClone(checkpoint);
+  const invalid = (id, mutate, code, source = snapshot) => {
+    const copy = { snapshot: structuredClone(source), commands: [] };
     mutate(copy.snapshot);
     add(id, 'assessDocument', [copy, context], {
       '/status': 'invalid',
@@ -91,6 +125,41 @@ export function cases({ pack, examples, policy }, previous) {
     });
   };
   const grain = (s) => group(s, 'sale', 'dim:grain-members');
+  add(
+    'retail',
+    'assessDocument',
+    [{ snapshot: retail, commands: [] }, context],
+    valid,
+  );
+  const stated = structuredClone(retail);
+  group(stated, 'inventory', 'dim:grain-members').splice(0);
+  add(
+    'statement-only',
+    'assessDocument',
+    [{ snapshot: stated, commands: [] }, context],
+    valid,
+  );
+  for (const [id, target, diagnostic] of [
+    ['wrong-fact-role', 'sold', 'validation.member-owner'],
+    ['wrong-fact-identifier', 'order', 'validation.member-owner'],
+    ['dangling-grain', 'absent', 'model.missing-reference'],
+    ['surrogate-as-grain', 'product-key', 'validation.member-type'],
+  ]) {
+    invalid(
+      id,
+      (s) => (group(s, 'inventory', 'dim:grain-members')[0].id = target),
+      diagnostic,
+      retail,
+    );
+  }
+  invalid(
+    'invalid-axis',
+    (s) =>
+      (member(s, 'on-hand').properties['dim:additive-over'].items[0].value.id =
+        'on-hand'),
+    'validation.reference-target',
+    retail,
+  );
   invalid(
     'missing-grain',
     (s) =>
@@ -100,9 +169,9 @@ export function cases({ pack, examples, policy }, previous) {
     'validation.required-property',
   );
   invalid(
-    'empty-grain',
-    (s) => grain(s).splice(0),
-    'validation.role-cardinality',
+    'measure-as-grain',
+    (s) => (grain(s)[0].id = 'quantity'),
+    'validation.member-type',
   );
   invalid(
     'duplicate-grain',
@@ -240,8 +309,8 @@ export function cases({ pack, examples, policy }, previous) {
     },
   );
 
-  const before = { snapshot, packs: [pack], rules };
-  const compare = (id, changed, expected) =>
+  const inputs = { packs: [pack], rules };
+  const compare = (id, changed, expected, original = snapshot) =>
     add(
       id,
       'compareDocumentSnapshots',
@@ -249,8 +318,8 @@ export function cases({ pack, examples, policy }, previous) {
         {
           contractVersion: '1',
           scope: 'semantic-model',
-          before,
-          after: { ...before, snapshot: changed },
+          before: { ...inputs, snapshot: original },
+          after: { ...inputs, snapshot: changed },
         },
       ],
       expected,
@@ -313,5 +382,199 @@ export function cases({ pack, examples, policy }, previous) {
     '/classification': 'valid',
     '/checkpoint': checkpoint,
   });
+
+  // In this variant order numbers restart each day. Select one date role,
+  // never both just because the references share a target dimension.
+  const daily = structuredClone(retail);
+  const statement = (s) =>
+    s.model.elements.find((e) => e.id === 'sales').properties['dim:grain'];
+  statement(daily).value =
+    'One line of an order numbered within its order date';
+  const selection = group(daily, 'sales', 'dim:grain-members');
+  const ordered = group(daily, 'sales', 'dim:roles').find(
+    (m) => m.id === 'ordered',
+  );
+  selection.unshift({ ...ordered });
+  const edit = {
+    kind: 'edit',
+    actor: 'editor',
+    source: { id: 'retail-example', revision: '1' },
+    modelId: daily.model.id,
+    deletionReviews: [],
+  };
+  add(
+    'open-retail',
+    'openDocumentSession',
+    [{ snapshot: retail, commands: [] }],
+    { '/checkpoint/snapshot': retail },
+  );
+  daily.model.revision = '1';
+  add(
+    'select-order-date',
+    'prepareSessionCommand',
+    [
+      result('open-retail'),
+      {
+        ...edit,
+        id: 'daily-order',
+        expectedRevision: '0',
+        nextRevision: '1',
+        edits: [
+          {
+            kind: 'set-property',
+            target: binding(retail, 'sales').subject,
+            property: 'dim:grain',
+            expected: { present: true, value: statement(retail) },
+            value: { present: true, value: statement(daily) },
+          },
+          {
+            kind: 'replace-constraint',
+            expected: binding(retail, 'sales'),
+            value: binding(daily, 'sales'),
+          },
+        ],
+      },
+      context,
+    ],
+    {
+      '/status': 'prepared',
+      '/assessment/status': 'valid',
+      '/candidate/checkpoint/snapshot': daily,
+    },
+  );
+  const command = {
+    ...edit,
+    id: 'rename-date',
+    expectedRevision: '1',
+    nextRevision: '2',
+    edits: [
+      {
+        kind: 'rename',
+        target: ordered,
+        expected: 'Order date',
+        value: 'Order placed on',
+      },
+    ],
+  };
+  const edited = structuredClone(daily);
+  edited.model.revision = '2';
+  member(edited, 'ordered').name = 'Order placed on';
+  add(
+    'rename-role',
+    'prepareSessionCommand',
+    [result('select-order-date/candidate'), command, context],
+    {
+      '/status': 'prepared',
+      '/assessment/status': 'valid',
+      '/candidate/checkpoint/snapshot': edited,
+    },
+  );
+  const saved = result('rename-role/candidate/checkpoint');
+  add('save-retail', 'encodeDocument', [saved, context], {
+    '/status': 'encoded',
+  });
+  add(
+    'reopen-retail',
+    'decodeDocument',
+    [result('save-retail/bytes'), context],
+    {
+      '/status': 'decoded',
+      '/classification': 'valid',
+      '/checkpoint': saved,
+    },
+  );
+  const reopened = result('reopen-retail/checkpoint/snapshot');
+  const promised = structuredClone(daily);
+  group(promised, 'sales', 'dim:grain-members')[0].id = 'promised';
+  compare(
+    'different-date-role',
+    promised,
+    {
+      ...different,
+      '/differences/0/location/path': [
+        'element',
+        'sales',
+        pin.id,
+        pin.version,
+        pin.contractVersion,
+        'dim:fact-structure',
+      ],
+    },
+    daily,
+  );
+  compare(
+    'role-diff',
+    reopened,
+    {
+      ...different,
+      '/differences': [
+        {
+          kind: 'changed',
+          location: {
+            modelId: daily.model.id,
+            section: 'model',
+            path: ['members', 'ordered', 'name'],
+          },
+          before: 'Order date',
+          after: 'Order placed on',
+        },
+      ],
+    },
+    daily,
+  );
+  const permuted = structuredClone(daily);
+  permuted.model.members.reverse();
+  permuted.constraints.reverse();
+  compare('stable-role-diff', reopened, { '': result('role-diff') }, permuted);
   return tests;
+}
+
+function checkViews(snapshot, overview) {
+  assert.equal(overview.example, 'examples/retail.json');
+  assert.deepEqual(overview.presentation.profile, snapshot.profile);
+  const expected = {
+    'sales-star': ['sales'],
+    'inventory-star': ['inventory'],
+    constellation: ['sales', 'inventory'],
+    details: ['sales', 'inventory'],
+  };
+  assert.deepEqual(
+    overview.views.map((v) => v.id).sort(),
+    Object.keys(expected).sort(),
+  );
+  for (const view of overview.views) {
+    const facts = expected[view.id];
+    const links = snapshot.model.relationships.filter((r) =>
+      facts.includes(r.source.id),
+    );
+    const nodes = new Set([...facts, ...links.map((r) => r.target.id)]);
+    assert.deepEqual(
+      view.elements.map((e) => e.target.id).sort(),
+      [...nodes].sort(),
+    );
+    assert.deepEqual(
+      view.connectors.map((c) => c.target.id).sort(),
+      links.map((r) => r.id).sort(),
+    );
+    for (const e of view.elements) {
+      const fact = facts.includes(e.target.id);
+      const bound = overview.notationBindings.find(
+        (b) => b.view.id === view.id && b.occurrence.id === e.id,
+      );
+      const { defaults } = overview.notations.find(
+        (n) => n.reference.id === bound.notation.id,
+      );
+      assert.equal(
+        defaults.shape,
+        view.id === 'details' ? 'table' : fact ? 'rectangle' : 'ellipse',
+      );
+      assert.equal(
+        defaults.fillToken,
+        fact ? 'dim:fact-fill' : 'dim:dimension-fill',
+      );
+      assert.ok(
+        e.accessibility.label.startsWith(fact ? 'Fact, ' : 'Dimension, '),
+      );
+    }
+  }
 }

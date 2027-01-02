@@ -1,0 +1,1570 @@
+{
+  "model": {
+    "formatVersion": 2,
+    "id": "retail",
+    "revision": "0",
+    "name": "Retail sales and daily stock",
+    "profile": {
+      "id": "retail-constellation",
+      "version": "1"
+    },
+    "elements": [
+      {
+        "id": "sales",
+        "type": "dim:fact",
+        "name": "FactSales",
+        "container": {
+          "kind": "model",
+          "id": "retail"
+        },
+        "properties": {
+          "dim:grain": {
+            "kind": "scalar",
+            "value": "One row per order line, attributed to the store that accepted the order"
+          }
+        }
+      },
+      {
+        "id": "inventory",
+        "type": "dim:fact",
+        "name": "FactInventorySnapshot",
+        "container": {
+          "kind": "model",
+          "id": "retail"
+        },
+        "properties": {
+          "dim:grain": {
+            "kind": "scalar",
+            "value": "One closing stock observation per product, store and snapshot day"
+          }
+        }
+      },
+      {
+        "id": "product",
+        "type": "dim:dimension",
+        "name": "Product",
+        "container": {
+          "kind": "model",
+          "id": "retail"
+        },
+        "properties": {}
+      },
+      {
+        "id": "store",
+        "type": "dim:dimension",
+        "name": "Store",
+        "container": {
+          "kind": "model",
+          "id": "retail"
+        },
+        "properties": {}
+      },
+      {
+        "id": "date",
+        "type": "dim:dimension",
+        "name": "Date",
+        "container": {
+          "kind": "model",
+          "id": "retail"
+        },
+        "properties": {}
+      },
+      {
+        "id": "customer",
+        "type": "dim:dimension",
+        "name": "Customer",
+        "container": {
+          "kind": "model",
+          "id": "retail"
+        },
+        "properties": {}
+      }
+    ],
+    "members": [
+      {
+        "id": "product-id",
+        "type": "dim:attribute",
+        "name": "Product code",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "product"
+        },
+        "properties": {}
+      },
+      {
+        "id": "product-key",
+        "type": "dim:surrogate-key",
+        "name": "Product key",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "product"
+        },
+        "properties": {}
+      },
+      {
+        "id": "store-id",
+        "type": "dim:attribute",
+        "name": "Store number",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "store"
+        },
+        "properties": {}
+      },
+      {
+        "id": "store-key",
+        "type": "dim:surrogate-key",
+        "name": "Store key",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "store"
+        },
+        "properties": {}
+      },
+      {
+        "id": "date-id",
+        "type": "dim:attribute",
+        "name": "Calendar day",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "date"
+        },
+        "properties": {}
+      },
+      {
+        "id": "date-key",
+        "type": "dim:surrogate-key",
+        "name": "Date key",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "date"
+        },
+        "properties": {}
+      },
+      {
+        "id": "customer-id",
+        "type": "dim:attribute",
+        "name": "Customer number",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "customer"
+        },
+        "properties": {}
+      },
+      {
+        "id": "customer-key",
+        "type": "dim:surrogate-key",
+        "name": "Customer key",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "customer"
+        },
+        "properties": {}
+      },
+      {
+        "id": "order",
+        "type": "dim:grain-field",
+        "name": "Order number",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "properties": {}
+      },
+      {
+        "id": "line",
+        "type": "dim:grain-field",
+        "name": "Line number",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "properties": {}
+      },
+      {
+        "id": "quantity",
+        "type": "dim:measure",
+        "name": "Units sold",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "properties": {
+          "dim:aggregation": {
+            "kind": "scalar",
+            "value": "sum"
+          },
+          "dim:unit": {
+            "kind": "scalar",
+            "value": "count"
+          }
+        }
+      },
+      {
+        "id": "gross",
+        "type": "dim:measure",
+        "name": "Gross sales",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "properties": {
+          "dim:aggregation": {
+            "kind": "scalar",
+            "value": "sum"
+          },
+          "dim:unit": {
+            "kind": "scalar",
+            "value": "EUR"
+          }
+        }
+      },
+      {
+        "id": "discount",
+        "type": "dim:measure",
+        "name": "Discount",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "properties": {
+          "dim:aggregation": {
+            "kind": "scalar",
+            "value": "sum"
+          },
+          "dim:unit": {
+            "kind": "scalar",
+            "value": "EUR"
+          }
+        }
+      },
+      {
+        "id": "net",
+        "type": "dim:measure",
+        "name": "Net sales",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "properties": {
+          "dim:aggregation": {
+            "kind": "scalar",
+            "value": "sum"
+          },
+          "dim:unit": {
+            "kind": "scalar",
+            "value": "EUR"
+          },
+          "dim:calculation": {
+            "kind": "scalar",
+            "value": "Gross sales minus discount"
+          }
+        }
+      },
+      {
+        "id": "cost",
+        "type": "dim:measure",
+        "name": "Cost",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "properties": {
+          "dim:aggregation": {
+            "kind": "scalar",
+            "value": "sum"
+          },
+          "dim:unit": {
+            "kind": "scalar",
+            "value": "EUR"
+          }
+        }
+      },
+      {
+        "id": "margin",
+        "type": "dim:measure",
+        "name": "Margin ratio",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "properties": {
+          "dim:aggregation": {
+            "kind": "scalar",
+            "value": "non-additive"
+          },
+          "dim:unit": {
+            "kind": "scalar",
+            "value": "ratio"
+          },
+          "dim:calculation": {
+            "kind": "scalar",
+            "value": "Divide total net sales less total cost by total net sales, undefined for zero net sales"
+          }
+        }
+      },
+      {
+        "id": "sold",
+        "type": "dim:dimension-role",
+        "name": "Product sold",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "properties": {
+          "dim:via": {
+            "kind": "reference",
+            "value": {
+              "kind": "relationship",
+              "modelId": "retail",
+              "id": "ref-sold"
+            }
+          }
+        }
+      },
+      {
+        "id": "accepted",
+        "type": "dim:dimension-role",
+        "name": "Accepting store",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "properties": {
+          "dim:via": {
+            "kind": "reference",
+            "value": {
+              "kind": "relationship",
+              "modelId": "retail",
+              "id": "ref-accepted"
+            }
+          }
+        }
+      },
+      {
+        "id": "buyer",
+        "type": "dim:dimension-role",
+        "name": "Customer billed",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "properties": {
+          "dim:via": {
+            "kind": "reference",
+            "value": {
+              "kind": "relationship",
+              "modelId": "retail",
+              "id": "ref-buyer"
+            }
+          }
+        }
+      },
+      {
+        "id": "ordered",
+        "type": "dim:dimension-role",
+        "name": "Order date",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "properties": {
+          "dim:via": {
+            "kind": "reference",
+            "value": {
+              "kind": "relationship",
+              "modelId": "retail",
+              "id": "ref-ordered"
+            }
+          }
+        }
+      },
+      {
+        "id": "promised",
+        "type": "dim:dimension-role",
+        "name": "Promised delivery date",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "properties": {
+          "dim:via": {
+            "kind": "reference",
+            "value": {
+              "kind": "relationship",
+              "modelId": "retail",
+              "id": "ref-promised"
+            }
+          }
+        }
+      },
+      {
+        "id": "on-hand",
+        "type": "dim:measure",
+        "name": "Units on hand",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "inventory"
+        },
+        "properties": {
+          "dim:aggregation": {
+            "kind": "scalar",
+            "value": "semi-additive"
+          },
+          "dim:unit": {
+            "kind": "scalar",
+            "value": "count"
+          },
+          "dim:additive-over": {
+            "kind": "list",
+            "items": [
+              {
+                "kind": "reference",
+                "value": {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "stocked"
+                }
+              },
+              {
+                "kind": "reference",
+                "value": {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "location"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "stocked",
+        "type": "dim:dimension-role",
+        "name": "Stocked product",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "inventory"
+        },
+        "properties": {
+          "dim:via": {
+            "kind": "reference",
+            "value": {
+              "kind": "relationship",
+              "modelId": "retail",
+              "id": "ref-stocked"
+            }
+          }
+        }
+      },
+      {
+        "id": "location",
+        "type": "dim:dimension-role",
+        "name": "Stock location",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "inventory"
+        },
+        "properties": {
+          "dim:via": {
+            "kind": "reference",
+            "value": {
+              "kind": "relationship",
+              "modelId": "retail",
+              "id": "ref-location"
+            }
+          }
+        }
+      },
+      {
+        "id": "as-of",
+        "type": "dim:dimension-role",
+        "name": "Snapshot date",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "inventory"
+        },
+        "properties": {
+          "dim:via": {
+            "kind": "reference",
+            "value": {
+              "kind": "relationship",
+              "modelId": "retail",
+              "id": "ref-as-of"
+            }
+          }
+        }
+      }
+    ],
+    "relationships": [
+      {
+        "id": "ref-sold",
+        "type": "dim:reference",
+        "source": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "target": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "product"
+        },
+        "properties": {
+          "dim:role-label": {
+            "kind": "scalar",
+            "value": "Product sold"
+          }
+        }
+      },
+      {
+        "id": "ref-accepted",
+        "type": "dim:reference",
+        "source": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "target": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "store"
+        },
+        "properties": {
+          "dim:role-label": {
+            "kind": "scalar",
+            "value": "Accepting store"
+          }
+        }
+      },
+      {
+        "id": "ref-buyer",
+        "type": "dim:reference",
+        "source": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "target": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "customer"
+        },
+        "properties": {
+          "dim:role-label": {
+            "kind": "scalar",
+            "value": "Customer billed"
+          }
+        }
+      },
+      {
+        "id": "ref-ordered",
+        "type": "dim:reference",
+        "source": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "target": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "date"
+        },
+        "properties": {
+          "dim:role-label": {
+            "kind": "scalar",
+            "value": "Order date"
+          }
+        }
+      },
+      {
+        "id": "ref-promised",
+        "type": "dim:reference",
+        "source": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "sales"
+        },
+        "target": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "date"
+        },
+        "properties": {
+          "dim:role-label": {
+            "kind": "scalar",
+            "value": "Promised delivery date"
+          }
+        }
+      },
+      {
+        "id": "ref-stocked",
+        "type": "dim:reference",
+        "source": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "inventory"
+        },
+        "target": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "product"
+        },
+        "properties": {
+          "dim:role-label": {
+            "kind": "scalar",
+            "value": "Stocked product"
+          }
+        }
+      },
+      {
+        "id": "ref-location",
+        "type": "dim:reference",
+        "source": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "inventory"
+        },
+        "target": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "store"
+        },
+        "properties": {
+          "dim:role-label": {
+            "kind": "scalar",
+            "value": "Stock location"
+          }
+        }
+      },
+      {
+        "id": "ref-as-of",
+        "type": "dim:reference",
+        "source": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "inventory"
+        },
+        "target": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "date"
+        },
+        "properties": {
+          "dim:role-label": {
+            "kind": "scalar",
+            "value": "Snapshot date"
+          }
+        }
+      }
+    ]
+  },
+  "profile": {
+    "id": "retail-constellation",
+    "version": "1",
+    "selections": [
+      {
+        "dimension": "method",
+        "pack": {
+          "id": "foundation-dimensional",
+          "version": "1.1.0",
+          "contractVersion": "1"
+        }
+      }
+    ]
+  },
+  "constraints": [
+    {
+      "subject": {
+        "kind": "element",
+        "modelId": "retail",
+        "id": "product"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:dimension-identity",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "dim:business-id",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "product-id"
+                }
+              ]
+            }
+          },
+          {
+            "role": "dim:lookup-key",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "product-key"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "element",
+        "modelId": "retail",
+        "id": "store"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:dimension-identity",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "dim:business-id",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "store-id"
+                }
+              ]
+            }
+          },
+          {
+            "role": "dim:lookup-key",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "store-key"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "element",
+        "modelId": "retail",
+        "id": "date"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:dimension-identity",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "dim:business-id",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "date-id"
+                }
+              ]
+            }
+          },
+          {
+            "role": "dim:lookup-key",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "date-key"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "element",
+        "modelId": "retail",
+        "id": "customer"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:dimension-identity",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "dim:business-id",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "customer-id"
+                }
+              ]
+            }
+          },
+          {
+            "role": "dim:lookup-key",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "customer-key"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "relationship",
+        "modelId": "retail",
+        "id": "ref-sold"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:key-pair",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "foundation:source",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "sold"
+                }
+              ]
+            }
+          },
+          {
+            "role": "foundation:target",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "product-key"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "member",
+        "modelId": "retail",
+        "id": "sold"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:reference-membership",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "relationship",
+        "modelId": "retail",
+        "id": "ref-accepted"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:key-pair",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "foundation:source",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "accepted"
+                }
+              ]
+            }
+          },
+          {
+            "role": "foundation:target",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "store-key"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "member",
+        "modelId": "retail",
+        "id": "accepted"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:reference-membership",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "relationship",
+        "modelId": "retail",
+        "id": "ref-buyer"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:key-pair",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "foundation:source",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "buyer"
+                }
+              ]
+            }
+          },
+          {
+            "role": "foundation:target",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "customer-key"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "member",
+        "modelId": "retail",
+        "id": "buyer"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:reference-membership",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "relationship",
+        "modelId": "retail",
+        "id": "ref-ordered"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:key-pair",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "foundation:source",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "ordered"
+                }
+              ]
+            }
+          },
+          {
+            "role": "foundation:target",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "date-key"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "member",
+        "modelId": "retail",
+        "id": "ordered"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:reference-membership",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "relationship",
+        "modelId": "retail",
+        "id": "ref-promised"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:key-pair",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "foundation:source",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "promised"
+                }
+              ]
+            }
+          },
+          {
+            "role": "foundation:target",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "date-key"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "member",
+        "modelId": "retail",
+        "id": "promised"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:reference-membership",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "element",
+        "modelId": "retail",
+        "id": "sales"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:fact-structure",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "dim:grain-members",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "order"
+                },
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "line"
+                }
+              ]
+            }
+          },
+          {
+            "role": "dim:measures",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "quantity"
+                },
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "gross"
+                },
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "discount"
+                },
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "net"
+                },
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "cost"
+                },
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "margin"
+                }
+              ]
+            }
+          },
+          {
+            "role": "dim:roles",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "sold"
+                },
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "accepted"
+                },
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "buyer"
+                },
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "ordered"
+                },
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "promised"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "relationship",
+        "modelId": "retail",
+        "id": "ref-stocked"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:key-pair",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "foundation:source",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "stocked"
+                }
+              ]
+            }
+          },
+          {
+            "role": "foundation:target",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "product-key"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "member",
+        "modelId": "retail",
+        "id": "stocked"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:reference-membership",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "relationship",
+        "modelId": "retail",
+        "id": "ref-location"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:key-pair",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "foundation:source",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "location"
+                }
+              ]
+            }
+          },
+          {
+            "role": "foundation:target",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "store-key"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "member",
+        "modelId": "retail",
+        "id": "location"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:reference-membership",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "relationship",
+        "modelId": "retail",
+        "id": "ref-as-of"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:key-pair",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "foundation:source",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "as-of"
+                }
+              ]
+            }
+          },
+          {
+            "role": "foundation:target",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "date-key"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "member",
+        "modelId": "retail",
+        "id": "as-of"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:reference-membership",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "element",
+        "modelId": "retail",
+        "id": "inventory"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:fact-structure",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.1.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "dim:grain-members",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "stocked"
+                },
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "location"
+                },
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "as-of"
+                }
+              ]
+            }
+          },
+          {
+            "role": "dim:measures",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "on-hand"
+                }
+              ]
+            }
+          },
+          {
+            "role": "dim:roles",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "stocked"
+                },
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "location"
+                },
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "as-of"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    }
+  ],
+  "extensions": [],
+  "views": [],
+  "notationBindings": [],
+  "applied": [],
+  "baselines": []
+}

@@ -5,7 +5,7 @@ definition, examples, validation cases, provenance and release history.
 This directory groups independent Nx projects. The shared runtime belongs
 to modeling-metamodel. A host needs only the selected artifacts and compatible
 runtime. Start with the [ER walkthrough](er/README.md) or the
-[dimensional order-line example](dimensional/README.md).
+[dimensional retail constellation](dimensional/README.md#read-the-retail-constellation).
 
 The [Relational example](relational/README.md) pairs composite and business
 keys across Customer, Order and OrderLine. Compare the same snapshot in
@@ -132,11 +132,18 @@ See the [ER](er/coverage.json), [Relational](relational/coverage.json),
 
 ## Optional Workbench overview
 
-The [ER](er/workbench.json) and [Relational](relational/workbench.json)
-examples use the same [Workbench contract](../modeling-workbench/src/index.d.ts).
+The [ER](er/workbench.json), [Relational](relational/workbench.json) and
+[Dimensional](dimensional/workbench.json) examples use the same
+[Workbench contract](../modeling-workbench/src/index.d.ts).
 ER 0.1.0 and Relational 0.0.2 include the overviews. The original 0.0.1
 archives predate them. The semantic pins remain
 `foundation-er@1.0.0` and `foundation-relational@1.0.0`, M3 contract `1`.
+
+The [Dimensional example](dimensional/README.md#project-the-retail-views)
+selects `foundation-dimensional@1.1.0`. Use the companion's named retail
+snapshot, even though `./example` still loads the smaller order-line star.
+One companion can bind several views of the same snapshot. The released
+Dimensional 0.0.2 wrapper predates this companion.
 
 ### Discover and verify
 
@@ -210,15 +217,16 @@ force a successful projection.
 
 ### Author another overview
 
-Add one optional `workbench.json` beside `pack.json`. Follow either example
+Add one optional `workbench.json` beside `pack.json`. Follow an existing example
 and omit `artifact` in source. The builder inserts the Nx artifact identity.
 Start from a declared snapshot with empty views and bindings. Supply a
 `Presentation` for its exact profile, type references with labels and
 meanings, notation definitions and at least one bound occurrence.
 A relationship's optional `labelProperty` names a declared string property.
 Bounds are sample view coordinates. The host owns rendering, layout policy,
-theme values and accessibility verification. Keep executable code out of
-the data archive.
+theme values and accessibility verification. For custom tokens, supply
+sample host `themes` in `tests/consumer.json`. The installed proof compares
+projections across themes. Keep executable code out of the data archive.
 
 ## Add a method
 

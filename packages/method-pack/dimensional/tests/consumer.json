@@ -1,7 +1,7 @@
 {
   "pack": {
     "id": "foundation-dimensional",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "contractVersion": "1"
   },
   "rules": [
@@ -35,6 +35,32 @@
       "operator": {
         "id": "foundation:member-reference-role",
         "version": "1"
+      }
+    }
+  ],
+  "themes": [
+    {
+      "id": "retail",
+      "tokens": {
+        "dim:fact-fill": "#15365F",
+        "dim:fact-outline": "#15365F",
+        "dim:fact-text": "#FFFFFF",
+        "dim:dimension-fill": "#D8EEDB",
+        "dim:dimension-outline": "#23573A",
+        "dim:dimension-text": "#173B27",
+        "ink": "#182736"
+      }
+    },
+    {
+      "id": "monochrome",
+      "tokens": {
+        "dim:fact-fill": "#232323",
+        "dim:fact-outline": "#232323",
+        "dim:fact-text": "#FFFFFF",
+        "dim:dimension-fill": "#F0F0F0",
+        "dim:dimension-outline": "#454545",
+        "dim:dimension-text": "#111111",
+        "ink": "#252525"
       }
     }
   ]

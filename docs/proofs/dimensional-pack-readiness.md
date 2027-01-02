@@ -1,5 +1,50 @@
 # Dimensional Method Pack readiness
 
+## Retail extension for #372
+
+The [coverage matrix](../../packages/method-pack/dimensional/README.md#coverage-by-semantic-version)
+distinguishes the released 1.0.0 definition from the 1.1.0 proposal.
+The [retail snapshot](../../packages/method-pack/dimensional/examples/retail.json)
+uses existing M3 contract 1 operators. The [companion](../../packages/method-pack/dimensional/workbench.json)
+selects that example explicitly. Its four views share the same two facts
+and four dimensions. Neither the portable manifest nor Workbench needs a
+new contract for multiple views of one example.
+
+Run the following with the repository toolchain.
+
+```sh
+yarn nx run-many -t test binding-check --projects=method-pack-dimensional --skip-nx-cache
+```
+
+The [cases](../../packages/method-pack/dimensional/tests/cases.mjs) check
+statement-only grain, order and line identifiers, direct inventory role
+references and a mixed grain edit. Selecting Order date leaves Promised
+delivery date independent through rename, save, reopen and semantic diff.
+Try a missing grain statement, a dangling component, another fact's role
+or a surrogate key. Each must fail. The disposable 1.2.0 fixture tests
+definition evolution with USD and has no distribution intent.
+
+The installed Workbench proof projects both logical stars, a constellation
+and the detail cards under two [host themes](../../packages/method-pack/dimensional/tests/consumer.json).
+On a white background the sample colors have minimum text and outline
+contrast ratios of 10.15 and 8.41 respectively, calculated from sRGB
+relative luminance. Rendered contrast, navigation and label placement
+remain host checks.
+
+For rollback, retain the [0.0.2 ZIP](https://github.com/anarchitects/anarchitecture-modeling/releases/tag/method-pack-dimensional%400.0.2)
+with its [original policy](https://github.com/anarchitects/anarchitecture-modeling/blob/method-pack-dimensional%400.0.2/packages/method-pack/dimensional/tests/consumer.json).
+On macOS ARM64, the verified ZIP and installed npm 0.0.2 wrapper agreed
+on the original definition and example. Rust assessed the original as
+valid and complete. With npm metamodel 0.2.2, Node-API and Node-hosted
+WASM reopened and re-encoded that checkpoint byte for byte. Each rejected
+the other version's selection when given only one definition.
+
+## Original #273 baseline
+
+The following sections record the initial 1.0.0 work. Use the
+[tagged sources](https://github.com/anarchitects/anarchitecture-modeling/tree/method-pack-dimensional%400.0.2/packages/method-pack/dimensional)
+for the original constraints and fixtures.
+
 [Modeling #273](https://github.com/anarchitects/anarchitecture-modeling/issues/273)
 supplies an independent dimensional model for Blueprint TA2. The
 [pack guide](../../packages/method-pack/dimensional/README.md) walks through

@@ -1,18 +1,82 @@
 # Dimensional modeling
 
-This independent Method Pack describes a small sales star schema using
-a bounded subset of Kimball dimensional modeling. In the portable ZIP, start with
-`manifest.json` for the artifact identity, `pack.json` for the M3 definitions
-and `examples/order-line.json` for a complete model. The semantic selection is
-`foundation-dimensional@1.0.0`, contract `1`, in the `method` dimension.
-The ZIP format is version 1. No sibling pack is required.
+This Method Pack models sales transactions and daily stock snapshots.
+It uses a bounded subset of Kimball dimensional modeling. The semantic
+selection is `foundation-dimensional@1.1.0`, contract `1`, in the `method`
+dimension. No sibling pack is required.
 
-For catalogue display, look for the optional `coverage.json` in the ZIP
-or the npm `./coverage` export. Check both pins as described in the
-[coverage guide](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#catalogue-coverage).
+In a verified format 1 ZIP, read `manifest.json` for artifact identity and
+`pack.json` for definitions. The npm root exposes the same definition.
+Check the artifact and semantic pins before displaying the optional
+[catalogue summary](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#catalogue-coverage)
+from `coverage.json` or `./coverage`.
+
+## Read the retail constellation
+
+Open `examples/retail.json` or the npm export `./examples/retail`.
+Both facts use the same Product, Store and Date elements and lookup keys.
+Customer applies only to sales.
+
+| Fact                  | What one row represents                                           | Ordered grain components                          |
+| --------------------- | ----------------------------------------------------------------- | ------------------------------------------------- |
+| FactSales             | One order line attributed to the store that accepted the order    | Order number and Line number                      |
+| FactInventorySnapshot | One closing stock observation per product, store and snapshot day | Stocked product, Stock location and Snapshot date |
+
+Two order lines can have the same customer, product, store and dates.
+Order date and Promised delivery date play distinct roles against one Date
+dimension. Neither identifies a line in this example. If order numbers
+restart daily, select the existing Order date role alongside Order number
+and Line number and revise the grain statement together. The promised
+date stays independent.
+
+**Declare grain explicitly.** Write what one fact row means in `dim:grain`.
+Bind `dim:grain-members` in the fact's `dim:fact-structure` constraint.
+Each entry references an existing fact-owned `dim:grain-field` (for example
+a transaction identifier) or `dim:dimension-role`. For inventory, reuse
+`stocked`, `location` and `as-of` directly from `dim:roles`. Do not copy
+dimension keys into extra fields. Use an empty members array if the
+structured components are unknown. Omitting the role itself is invalid.
+The host should flag an empty or ambiguous statement for human review.
+No physical primary key or uniqueness claim follows from the selection.
+
+Sales declares quantities, gross sales, discounts, net sales and cost as
+sums. Compute the margin ratio from aggregate amounts, with zero net sales
+undefined. Never sum the ratios. Units on hand are semi-additive. The
+`dim:additive-over` list names the Product and Store roles. Adding closing
+balances across days would count stock repeatedly. `dim:calculation` is
+descriptive text and must never be executed.
+
+## Project the retail views
+
+The optional `workbench.json` (npm `./workbench`) selects only
+`examples/retail.json` and its exact `retail-constellation@1` profile.
+Follow the [Workbench overview procedure](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#optional-workbench-overview)
+with Workbench 0.0.1. Use the plain snapshot without the companion.
+Apply the companion only to a new example session. Preserve saved views.
+
+Choose `sales-star` or `inventory-star` for one fact, `constellation` for
+both, or `details` for table-like cards. In the detail view use projected
+members and constraint roles to show identifiers, measures and role
+bindings. The reference label comes from `dim:role-label`. Resolve links
+by identity even when labels change. The views share one model and make
+no physical column or foreign key decisions.
+
+Supply these host theme tokens for a white canvas. These colors are an
+Anarchitects convention. Hosts may remap them without editing the model.
+
+| Role              | Fill                         | Outline                         | Text                         |
+| ----------------- | ---------------------------- | ------------------------------- | ---------------------------- |
+| Fact rectangle    | `dim:fact-fill` #15365F      | `dim:fact-outline` #15365F      | `dim:fact-text` #FFFFFF      |
+| Dimension ellipse | `dim:dimension-fill` #D8EEDB | `dim:dimension-outline` #23573A | `dim:dimension-text` #173B27 |
+| Reference         | —                            | `ink` #182736                   | `ink` #182736                |
+
+Keep explicit labels, distinct shapes and the measurement and lookup
+icons on detail cards. Check actual text contrast of at least 4.5 to 1
+and graphic contrast of at least 3 to 1 in the rendered host.
 
 ## Read the order-line example
 
+The smaller `examples/order-line.json` remains the npm `./example` export.
 One Sale represents **one line of one sales order**. The ordered grain fields
 are Order number and Line number. Quantity counts items and Net sales records
 EUR. Both declare `sum`. The definition also admits `non-additive` measures.
@@ -40,7 +104,7 @@ directory, unpack the ZIP and install the public metamodel.
 
 ```sh
 npm init -y
-npm install --ignore-scripts --save-exact @anarchitects/modeling-metamodel@0.2.0
+npm install --ignore-scripts --save-exact @anarchitects/modeling-metamodel@0.2.2
 ```
 
 Save the following as `validate.mjs` next to `pack.json` and run
@@ -54,7 +118,7 @@ import { validateModel } from '@anarchitects/modeling-metamodel';
 
 const pin = {
   id: 'foundation-dimensional',
-  version: '1.0.0',
+  version: '1.1.0',
   contractVersion: '1',
 };
 const register = (id, operator) => ({
@@ -85,46 +149,52 @@ if (result.status !== 'valid' || result.semantics !== 'complete') {
 }
 ```
 
-To see why the two date roles matter, change the `dim:via` value on the
+Repeat with `./examples/retail.json`. In a disposable copy replace
+`stocked` in the inventory grain with `sold`. Both point at Product,
+but `sold` belongs to Sales. Expect `validation.member-owner`.
+
+In the smaller order-line example, change the `dim:via` value on the
 `shipped` member from `ref-shipped` to `ref-ordered` in a disposable copy
 of the example. Run the same script again. Both links connect Sale to Date,
 but only one has `shipped` as its source member. Expect `invalid complete`
 and `validation.member-reference-role` on `shipped`.
 
-For native Rust use `anarchitects-modeling-metamodel` 0.1.0 with core
+For native Rust use `anarchitects-modeling-metamodel` 0.1.2 with core
 0.0.2. Pass the original manifest and definition bytes to
-[`load_method_packs`](https://docs.rs/anarchitects-modeling-metamodel/0.1.0/anarchitects_modeling_metamodel/fn.load_method_packs.html)
+[`load_method_packs`](https://docs.rs/anarchitects-modeling-metamodel/0.1.2/anarchitects_modeling_metamodel/fn.load_method_packs.html)
 with the reviewed artifact coordinate and semantic pin. Register the four
 rules above when assessing the model. The npm bindings use core 0.1.1.
 For WASM initialize the public `/wasm` entries before synchronous calls.
 
-## Structural checks and limits
+## Coverage by semantic version
 
-- Each fact requires a grain string and distinct, nonempty groups of grain
-  fields, measures and dimension roles. A string can be empty or inaccurate.
-  Review the statement against the fields and the mapped input.
-- Each dimension declares an ordered business identifier and a single
-  surrogate lookup member. Each role points through `dim:via` to a
-  `dim:reference` relationship from a fact to a dimension. A relationship
-  pairs one fact-owned role with one dimension-owned surrogate key.
-- Each role needs a `dim:reference-membership` binding. The runtime checks
-  that the role is the source member of the exact relationship it names.
-  When mapping a join, check that the intended dimension was selected and
-  that the target member equals its declared lookup key. Ownership and
-  type checks alone allow another surrogate on the same dimension.
-- The pack does not enforce row uniqueness, history, conformed dimensions,
-  additivity across queries or referential integrity in data. It supplies no
-  transformation, DDL, loading algorithm or vendor-specific behavior.
+| Technique               | 1.0.0                                                                            | 1.1.0 and remaining limits                                                                                                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Fact grain              | Required statement and one or more grain fields                                  | Required string and zero or more ordered, distinct fields or roles. Owner, type and existence are checked. Meaning, completeness and nonblank wording require review.                            |
+| Identity and references | Business identifier, one surrogate lookup member, typed role and endpoint checks | Same checks. Confirm the chosen lookup key if several surrogates exist. Both examples verify the exact choice.                                                                                   |
+| Multiple facts          | Independent facts could share elements                                           | Retail demonstrates shared dimensions. Business conformance across independent definitions still needs review.                                                                                   |
+| Measures                | Sum or non-additive, count or EUR                                                | Adds semi-additive intent, typed role references, ratio units and calculation notes. Review axis ownership, completeness and unit compatibility. No aggregation engine.                          |
+| Presentation            | Plain snapshot                                                                   | Optional retail views, labels and notation. Host owns layout, interaction and accessibility.                                                                                                     |
+| Dimension history       | No history policy                                                                | Planned separately. Type 1 would declare replacement by business identity. Type 2 would distinguish version surrogates, validity bounds and current-row intent. Neither policy is enforced here. |
 
-Preserve exact pins with stored models. Review definition changes and compare
-snapshots before migration. A reader must support every selected operator.
-Reject partial coverage and retain the prior pack for rollback.
+Both versions require measures and dimension roles on every fact.
+`dim:reference-membership` checks that each role is the source member of
+its own `dim:via` relationship. Data-row uniqueness, historical interval
+checks, loading, transformations, DDL and vendor-specific mapping remain
+outside the pack.
+
+Keep the exact definition and rule policy with saved documents. The
+released 0.0.2 artifact selects `foundation-dimensional@1.0.0` and its
+order-line example uses `sales-star@1`. This example now uses `sales-star@2`.
+A new pack cannot satisfy an old selection. Review any migration separately,
+including the document profile, constraint references and saved bindings.
+Retain the original for rollback and reject partial coverage.
 
 ## Scope and provenance
 
-Original Modeling Foundation definitions and synthetic sales data under
+Original Modeling Foundation definitions and synthetic retail examples under
 Apache-2.0. The bounded scope draws on general dimensional concepts described
 in the [Kimball Group's star schema overview](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/star-schema-olap-cube/).
 No external examples, diagrams or training content are included.
 [Scope and review](https://github.com/anarchitects/anarchitecture-modeling/issues/273)
-cover this subset only. No independent validation, certification or endorsement is claimed.
+cover the original subset. [The retail extension](https://github.com/anarchitects/anarchitecture-modeling/issues/372) adds original examples and notation. No independent validation, certification or endorsement is claimed.

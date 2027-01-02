@@ -2,12 +2,12 @@
   "formatVersion": 1,
   "pack": {
     "id": "foundation-dimensional",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "contractVersion": "1"
   },
-  "scope": "Star schemas with explicit fact grain, dimension identifiers and role-playing references. Measures declare sum or non-additive behavior in count or EUR units.",
+  "scope": "Transaction and snapshot facts with a written grain and optional ordered components drawn from fact identifiers and dimension roles. Shared dimensions, role-playing dates, surrogate keys and additive, semi-additive or non-additive measure intent.",
   "limitations": [
-    "The pack does not check aggregation across queries, row uniqueness or dimension history.",
-    "Loading, transformations and database design remain with the host."
+    "Review grain wording, completeness and dimension conformance with the model owner. Structural checks cannot establish row uniqueness.",
+    "Aggregation axes and calculation text describe intent. The pack does not evaluate formulas, prove safe totals or manage dimension history."
   ]
 }
