@@ -113,8 +113,8 @@ over HTTP at the same path. Check both deployments.
 
 ## Build from source
 
-The current workspace embeds Rust Metamodel **0.1.2** and uses npm Metamodel
-**0.2.2** for public types. The published pins above still apply to Workbench
+The current workspace embeds Rust Metamodel **0.1.3** and uses npm Metamodel
+**0.2.3** for public types. The published pins above still apply to Workbench
 0.0.1 from the registry. Keep the host and client on the same trusted tuple.
 A mismatched context is refused with `runtime-mismatch`. Reopen a saved
 session under the host's verified context without rewriting its document.
@@ -217,8 +217,8 @@ binding together so undo can reverse them in one transaction.
 
 The current [creation example](https://github.com/anarchitects/anarchitecture-modeling/blob/main/tools/workbench/atomic-creation.mjs)
 and [deletion example](https://github.com/anarchitects/anarchitecture-modeling/blob/main/tools/workbench/guarded-deletion.mjs)
-use batch inspection, which is **unreleased**. For the published Metamodel
-0.2.1 use the [original creation example and install commands](https://github.com/anarchitects/anarchitecture-modeling/blob/3b2c64aef7a3e6bfed4920af3995bdd4fb1d4452/packages/modeling-workbench/README.md#create-an-element-with-required-members).
+use batch inspection, available since Metamodel 0.2.2. For Metamodel 0.2.1
+use the [original creation example and install commands](https://github.com/anarchitects/anarchitecture-modeling/blob/3b2c64aef7a3e6bfed4920af3995bdd4fb1d4452/packages/modeling-workbench/README.md#create-an-element-with-required-members).
 
 To try the new API on a supported Node 24 host, start at the repository root
 after the build prerequisites above. The example uses the package root of
