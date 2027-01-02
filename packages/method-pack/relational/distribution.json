@@ -3,5 +3,5 @@
   "license": "Apache-2.0",
   "origin": "Original Modeling Foundation relational schema definitions, guide and synthetic Customer, Order, OrderLine and Store example. No vendor schemas or third-party examples.",
   "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/390",
-  "notes": "Adds optional integer foreign keys and calendar dates in foundation-relational@1.1.0, Sales profile 2 and portable display hints. Requires foundation:fixed-target-member-group@1 from Rust Metamodel 0.1.4 or npm Metamodel 0.2.4 and a compatible embedded reader for Workbench. Retain the prior definition and runtime for Sales profile 1."
+  "notes": "Adds optional integer foreign keys and calendar dates in foundation-relational@1.1.0, Sales profile 2 and portable display hints. Requires foundation:fixed-target-member-group@1 from Rust Metamodel 0.1.4 or npm Metamodel 0.2.4 and a compatible embedded reader for Workbench. Retain the prior definition and runtime for Sales profile 1. Includes optional, pinned rules for Workbench endpoint multiplicities."
 }
