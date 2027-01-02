@@ -252,6 +252,18 @@ Older companions still supply the original labels without these hints.
 Without the file, the example remains usable without a diagram. See the
 [shared projection example](https://github.com/anarchitects/anarchitecture-modeling/blob/main/packages/method-pack/README.md#optional-workbench-overview).
 
+### Instance bounds
+
+With a compatible Workbench, supply the verified companion's
+`multiplicityRules` separately from the presentation. The `line-order`
+reference pairs two columns but contributes one result. Each Order Line
+references exactly one Order. Each Order may have zero or more lines.
+The three-column line key includes the line number, so its first two
+columns alone do not prove uniqueness. A unique key on those two
+referencing columns reduces the source maximum to one. The optional
+`order-store` reference permits zero or one Store per Order. These
+bounds are derived from the declarations. They do not check stored rows.
+
 ## Coverage and limits
 
 - Each table and view references a `rel:schema`. Stable IDs, display names

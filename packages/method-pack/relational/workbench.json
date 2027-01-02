@@ -631,5 +631,41 @@
         "version": "1"
       }
     }
+  ],
+  "multiplicityRules": [
+    {
+      "version": 1,
+      "relationship": {
+        "pack": {
+          "id": "foundation-relational",
+          "version": "1.1.0",
+          "contractVersion": "1"
+        },
+        "kind": "relationship",
+        "id": "rel:foreign-key"
+      },
+      "kind": "reference",
+      "pairs": "rel:pairs",
+      "nullableProperty": "rel:nullable",
+      "keys": "rel:keys",
+      "uniqueRoles": ["rel:primary", "rel:business", "rel:alternate"]
+    },
+    {
+      "version": 1,
+      "relationship": {
+        "pack": {
+          "id": "foundation-relational",
+          "version": "1.1.0",
+          "contractVersion": "1"
+        },
+        "kind": "relationship",
+        "id": "rel:optional-foreign-key"
+      },
+      "kind": "reference",
+      "pairs": "rel:optional-pairs",
+      "nullableProperty": "rel:nullable",
+      "keys": "rel:keys",
+      "uniqueRoles": ["rel:primary", "rel:business", "rel:alternate"]
+    }
   ]
 }
