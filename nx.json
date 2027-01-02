@@ -137,6 +137,7 @@
     "methodPackSources": [
       "default",
       "{workspaceRoot}/tools/method-packs/archive.py",
+      "{workspaceRoot}/tools/method-packs/display-hints.mjs",
       "{workspaceRoot}/tools/method-packs/yaml.mjs",
       { "externalDependencies": ["yaml"] },
       { "runtime": "node --version" },
