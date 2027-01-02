@@ -1,3 +1,13 @@
+## 0.0.4 (2027-01-02)
+
+### 🚀 Features
+
+- **method-pack-odcs:** present order lines as a contract document ([#378](https://github.com/anarchitects/anarchitecture-modeling/pull/378))
+
+### ❤️ Thank You
+
+- Johan Vrolix @vrxj81
+
 ## 0.0.3 (2027-01-01)
 
 ### 🚀 Features

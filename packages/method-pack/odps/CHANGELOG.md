@@ -1,3 +1,13 @@
+## 0.0.3 (2027-01-02)
+
+### 🚀 Features
+
+- **method-pack-odps:** present product ports and declared dependencies ([#377](https://github.com/anarchitects/anarchitecture-modeling/pull/377))
+
+### ❤️ Thank You
+
+- Johan Vrolix @vrxj81
+
 ## 0.0.2 (2027-01-01)
 
 ### 🚀 Features
