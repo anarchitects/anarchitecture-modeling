@@ -306,6 +306,43 @@ Report the refusal. A host may separately project the untouched example
 without the file. Never discard bindings from an existing document to
 force a successful projection.
 
+### Instance multiplicities
+
+An optional `multiplicityRules` array in `workbench.json` supplies trusted
+projection rules independently of `presentation` and `displayHints`.
+Each version 1 rule selects one relationship by full type reference,
+including its exact semantic pack pin. Supply verified rules through
+`Context.multiplicityRules` to a Workbench supporting this field.
+Older readers and companions may lack this capability. Preserve saved
+pins and treat unavailable evidence as unspecified.
+
+- The [ER companion](er/workbench.json) uses `kind: "declared"`.
+  `sourceProperty` and `targetProperty` select distinct string fields
+  holding `0..1`, `1..1`, `0..*` or `1..*`. A missing or uninterpretable
+  value leaves that end unspecified. A label selector alone carries no
+  instance semantics.
+- The [Relational companion](relational/workbench.json) uses
+  `kind: "reference"`. `pairs` selects an assessed target-member-group
+  or fixed-target-member-group binding. `keys` and `uniqueRoles` identify
+  the key constraint and all its unique roles. Only a single matching
+  binding to a designated unique target role supports this inference.
+  `nullableProperty` selects a boolean on the referencing members.
+  The source can occur zero or more times per target, with a maximum
+  of one when its tuple contains a complete nonempty source key in any
+  order. The target maximum is one. The target minimum is zero if any
+  source member allows nulls, one if all disallow them, and unspecified
+  when the available evidence cannot decide.
+- The [Dimensional example](dimensional/examples/retail.json) has two
+  Sales references to Date. Order date and Promised delivery date each
+  pair a role with one key member. Neither declares how many dates a sale
+  needs or how many sales may share a date. All four bounds on each
+  relationship remain unspecified. A future pack could introduce explicit
+  per-relationship properties and a pinned declaration rule. Adding a
+  diagram default or counting key members cannot establish this.
+
+The [Workbench guide](../modeling-workbench/README.md#relationship-multiplicities)
+shows the public projection. The model stores no projected bounds.
+
 ### Portable display hints
 
 A format 1 overview can include a sibling of `presentation` named

@@ -216,6 +216,63 @@ def check_default_view(view, presentation, pack):
                 require(link == "navigate")
 
 
+def check_multiplicity_rules(rules, pack):
+    # Check the companion's wire shape and pin at both distribution boundaries.
+    # Workbench checks the selectors against the composed, effective types.
+    pin = {key: pack[key] for key in ("id", "version", "contractVersion")}
+    types = {t["id"]: t for t in pack["types"] if t["kind"] == "relationship"}
+    seen = set()
+    if not isinstance(rules, list):
+        raise ValueError("expected multiplicity rules")
+    for rule in rules:
+        if (
+            not isinstance(rule, dict)
+            or type(rule.get("version")) is not int
+            or rule["version"] != 1
+        ):
+            raise ValueError("invalid multiplicity rule version")
+        target = rule.get("relationship")
+        name = target.get("id") if isinstance(target, dict) else None
+        if (
+            not isinstance(name, str)
+            or name not in types
+            or name in seen
+            or target != {"pack": pin, "kind": "relationship", "id": name}
+        ):
+            raise ValueError("expected distinct pinned multiplicity relationships")
+        seen.add(name)
+        fields = {"version", "relationship", "kind"}
+        if rule.get("kind") == "declared":
+            fields.update(("sourceProperty", "targetProperty"))
+            source = rule.get("sourceProperty")
+            target = rule.get("targetProperty")
+            strings = [
+                p["id"]
+                for p in types[name]["properties"]
+                if p["value"].get("valueType") == "string"
+            ]
+            if source == target or source not in strings or target not in strings:
+                raise ValueError("invalid endpoint property")
+        elif rule.get("kind") == "reference":
+            fields.update(("pairs", "keys", "nullableProperty", "uniqueRoles"))
+            roles = rule.get("uniqueRoles")
+            if (
+                not isinstance(roles, list)
+                or not roles
+                or not all(isinstance(s, str) and s.strip() for s in roles)
+                or len(set(roles)) != len(roles)
+                or not all(
+                    isinstance(rule.get(k), str) and rule[k].strip()
+                    for k in ("pairs", "keys", "nullableProperty")
+                )
+            ):
+                raise ValueError("invalid reference multiplicity selectors")
+        else:
+            raise ValueError("unsupported multiplicity rule")
+        if set(rule) != fields:
+            raise ValueError("unexpected multiplicity rule fields")
+
+
 def check_workbench(data, examples, read_example, pack):
     # Format 1 binds occurrences in one example. Format 2 describes a
     # document or topology over projected entities without a saved diagram.
@@ -229,6 +286,9 @@ def check_workbench(data, examples, read_example, pack):
         if version == 1
         else {"examples", "defaultView"}
     )
+    if "multiplicityRules" in data:
+        keys.add("multiplicityRules")
+        check_multiplicity_rules(data["multiplicityRules"], pack)
     if version == 1 and "displayHints" in data:
         keys.add("displayHints")
     if set(data) != {"formatVersion", "presentation", *keys}:
