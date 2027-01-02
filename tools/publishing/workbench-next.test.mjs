@@ -137,12 +137,13 @@ test('Workbench recovery checks the Rust dependency graph, source tags and trust
     yanked: false,
   };
   const versions = [previous];
+  const npmVersions = { '0.0.1': {} };
   const request = async (url) => {
     if (url.includes('npmjs'))
       return Response.json({
         name: pkg.name,
         maintainers: [{ name: config.owner }],
-        versions: { '0.0.1': {} },
+        versions: npmVersions,
         'dist-tags': { latest: '0.0.1' },
       });
     if (url.startsWith('https://static.')) return new Response('crate');
@@ -180,6 +181,14 @@ test('Workbench recovery checks the Rust dependency graph, source tags and trust
   };
   const inspect = () => inspectWorkbenchNext(input, request);
   assert.deepEqual((await inspect()).present, [false, false]);
+  npmVersions['0.0.0-stage'] = {};
+  assert.deepEqual((await inspect()).histories[pkg.project], [
+    '0.0.0-stage',
+    '0.0.1',
+  ]);
+  npmVersions['0.0.0-other'] = {};
+  await assert.rejects(inspect);
+  delete npmVersions['0.0.0-other'];
   versions.push({
     num: crate.version,
     yanked: false,
