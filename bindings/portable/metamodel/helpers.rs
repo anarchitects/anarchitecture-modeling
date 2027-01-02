@@ -54,6 +54,30 @@ pub fn validate_model(v: Value) -> Result<Value> {
     Ok(result)
 }
 
+pub fn notation_registry(v: Value) -> Result<Value> {
+    let composition = Wire::read(&v["composition"])?;
+    let registry = items(&v, "registry")?;
+    let theme = v.get("theme").map(HostTheme::read).transpose()?;
+    Ok(
+        match validate_notation_registry(&composition, &registry, theme.as_ref()) {
+            Ok(()) => json!({"ok":true}),
+            Err(errors) => {
+                let diagnostics: Vec<_> = errors
+                    .iter()
+                    .map(|d| {
+                        json!({
+                            "code": d.code, "message": d.message, "severity": "error",
+                            "notation": d.notation.write(),
+                            "path": crate::metamodel::assessment::path(&d.path),
+                        })
+                    })
+                    .collect();
+                json!({"ok":false, "diagnostics":diagnostics})
+            }
+        },
+    )
+}
+
 pub fn occurrence_notation(v: Value, resolve: bool) -> Result<Value> {
     let collection = if v["occurrence"]["kind"] == "element-occurrence" {
         "elements"
