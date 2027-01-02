@@ -3,7 +3,8 @@
 ## Retail extension for #372
 
 The [coverage matrix](../../packages/method-pack/dimensional/README.md#coverage-by-semantic-version)
-distinguishes the released 1.0.0 definition from the 1.1.0 proposal.
+distinguishes released 1.0.0, the [1.1.0 grain increment](https://github.com/anarchitects/anarchitecture-modeling/pull/375)
+and the 1.2.0 history proposal.
 The [retail snapshot](../../packages/method-pack/dimensional/examples/retail.json)
 uses existing M3 contract 1 operators. The [companion](../../packages/method-pack/dimensional/workbench.json)
 selects that example explicitly. Its four views share the same two facts
@@ -21,8 +22,33 @@ statement-only grain, order and line identifiers, direct inventory role
 references and a mixed grain edit. Selecting Order date leaves Promised
 delivery date independent through rename, save, reopen and semantic diff.
 Try a missing grain statement, a dangling component, another fact's role
-or a surrogate key. Each must fail. The disposable 1.2.0 fixture tests
+or a surrogate key. Each must fail. The disposable 1.3.0 fixture tests
 definition evolution with USD and has no distribution intent.
+
+Store display name demonstrates a Type 1 correction. Product category
+demonstrates Type 2 versioning. The existing member-group operator checks
+the history binding alongside dimension identity. A dedicated dimension
+type makes this binding mandatory without imposing a policy on Store,
+Customer or Date. Separate member types prevent using an end as a start
+or a business identifier as a tracked value.
+
+The history cases add a tracked Product label and update the binding in
+one session command. The semantic diff after save and reopen contains
+the new member and the changed history binding. Reordering the source
+bindings and roles produces the same diff. In-place member conversion
+is refused. Missing history, invalid roles, foreign lookup keys and a
+second current flag in one binding fail validation. Omitting the history rule from the
+host policy yields partial coverage. Data history remains a consumer
+responsibility.
+
+**Binding count limitation.** In a disposable retail copy, duplicate
+`product-current` with a fresh ID. Copy Product's history binding and
+select the new flag in the copy. With both bindings present, npm Metamodel
+0.2.2 reports `valid complete`. The mandatory constraint requires at least
+one binding and checks each independently. The retail fixture asserts one.
+If consumers need to reject competing policies automatically, Modeling
+Metamodel would need an opt-in limit per subject and constraint. A global
+ban would change the acceptance of existing documents.
 
 The installed Workbench proof projects both logical stars, a constellation
 and the detail cards under two [host themes](../../packages/method-pack/dimensional/tests/consumer.json).
@@ -38,6 +64,13 @@ on the original definition and example. Rust assessed the original as
 valid and complete. With npm metamodel 0.2.2, Node-API and Node-hosted
 WASM reopened and re-encoded that checkpoint byte for byte. Each rejected
 the other version's selection when given only one definition.
+
+On the same host, the 1.2.0 proposal passed 84 cases and its disposable
+variant passed 83 on each of Rust, Node-API and Node-hosted WASM. With
+npm Metamodel 0.2.2 both bindings also reopened and re-encoded the two
+[1.1.0 examples](https://github.com/anarchitects/anarchitecture-modeling/tree/f85d8d8b8771f586f83c6b428ea175e7a69b04f9/packages/method-pack/dimensional)
+byte for byte with their own definition and policy. Selecting 1.1.0 with
+only 1.2.0 available failed, as did the reverse.
 
 ## Original #273 baseline
 

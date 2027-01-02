@@ -3,5 +3,5 @@
   "license": "Apache-2.0",
   "origin": "Original Modeling Foundation dimensional definitions, guide, presentation and synthetic order-line and retail examples. No third-party examples, diagrams or training materials.",
   "scope": "https://github.com/anarchitects/anarchitecture-modeling/issues/372",
-  "notes": "Adds foundation-dimensional@1.1.0 with optional role-based grain components and measure metadata. Retain the exact 1.0.0 pack for existing documents. No automatic migration."
+  "notes": "Adds foundation-dimensional@1.2.0 with role-based grain, measure metadata, Type 1 and Type 2 declarations and retail views. Keep exact earlier definitions for saved documents. No automatic migration."
 }

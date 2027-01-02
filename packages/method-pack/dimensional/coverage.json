@@ -2,12 +2,13 @@
   "formatVersion": 1,
   "pack": {
     "id": "foundation-dimensional",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "contractVersion": "1"
   },
-  "scope": "Transaction and snapshot facts with a written grain and optional ordered components drawn from fact identifiers and dimension roles. Shared dimensions, role-playing dates, surrogate keys and additive, semi-additive or non-additive measure intent.",
+  "scope": "Transaction and snapshot facts with a written grain and optional ordered components drawn from fact identifiers and dimension roles. Shared dimensions, role-playing dates, surrogate keys and additive, semi-additive or non-additive measure intent. Type 1 overwrites and Type 2 versions with tracked attributes, validity bounds and a current flag.",
   "limitations": [
     "Review grain wording, completeness and dimension conformance with the model owner. Structural checks cannot establish row uniqueness.",
-    "Aggregation axes and calculation text describe intent. The pack does not evaluate formulas, prove safe totals or manage dimension history."
+    "Aggregation axes and calculation text describe intent. The pack does not evaluate formulas or prove safe totals.",
+    "Review repeated history bindings. Counts apply within one binding. The pack does not load versions, check intervals or enforce a single current row."
   ]
 }

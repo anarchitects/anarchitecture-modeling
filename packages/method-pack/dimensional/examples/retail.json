@@ -6,7 +6,7 @@
     "name": "Retail sales and daily stock",
     "profile": {
       "id": "retail-constellation",
-      "version": "1"
+      "version": "2"
     },
     "elements": [
       {
@@ -41,7 +41,7 @@
       },
       {
         "id": "product",
-        "type": "dim:dimension",
+        "type": "dim:versioned-dimension",
         "name": "Product",
         "container": {
           "kind": "model",
@@ -104,6 +104,50 @@
         "properties": {}
       },
       {
+        "id": "product-category",
+        "type": "dim:tracked-attribute",
+        "name": "Product category",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "product"
+        },
+        "properties": {}
+      },
+      {
+        "id": "product-from",
+        "type": "dim:valid-from",
+        "name": "Valid from",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "product"
+        },
+        "properties": {}
+      },
+      {
+        "id": "product-until",
+        "type": "dim:valid-until",
+        "name": "Valid until",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "product"
+        },
+        "properties": {}
+      },
+      {
+        "id": "product-current",
+        "type": "dim:current-flag",
+        "name": "Is current",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "product"
+        },
+        "properties": {}
+      },
+      {
         "id": "store-id",
         "type": "dim:attribute",
         "name": "Store number",
@@ -118,6 +162,17 @@
         "id": "store-key",
         "type": "dim:surrogate-key",
         "name": "Store key",
+        "owner": {
+          "kind": "element",
+          "modelId": "retail",
+          "id": "store"
+        },
+        "properties": {}
+      },
+      {
+        "id": "store-name",
+        "type": "dim:overwrite-attribute",
+        "name": "Store display name",
         "owner": {
           "kind": "element",
           "modelId": "retail",
@@ -686,13 +741,13 @@
   },
   "profile": {
     "id": "retail-constellation",
-    "version": "1",
+    "version": "2",
     "selections": [
       {
         "dimension": "method",
         "pack": {
           "id": "foundation-dimensional",
-          "version": "1.1.0",
+          "version": "1.2.0",
           "contractVersion": "1"
         }
       }
@@ -710,7 +765,7 @@
           "id": "dim:dimension-identity",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -747,6 +802,74 @@
       "subject": {
         "kind": "element",
         "modelId": "retail",
+        "id": "product"
+      },
+      "instance": {
+        "definition": {
+          "id": "dim:type-2-history",
+          "pack": {
+            "id": "foundation-dimensional",
+            "version": "1.2.0",
+            "contractVersion": "1"
+          }
+        },
+        "roles": [
+          {
+            "role": "dim:tracked",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "product-category"
+                }
+              ]
+            }
+          },
+          {
+            "role": "dim:valid-from",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "product-from"
+                }
+              ]
+            }
+          },
+          {
+            "role": "dim:valid-until",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "product-until"
+                }
+              ]
+            }
+          },
+          {
+            "role": "dim:current",
+            "group": {
+              "members": [
+                {
+                  "kind": "member",
+                  "modelId": "retail",
+                  "id": "product-current"
+                }
+              ]
+            }
+          }
+        ],
+        "parameters": {}
+      }
+    },
+    {
+      "subject": {
+        "kind": "element",
+        "modelId": "retail",
         "id": "store"
       },
       "instance": {
@@ -754,7 +877,7 @@
           "id": "dim:dimension-identity",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -798,7 +921,7 @@
           "id": "dim:dimension-identity",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -842,7 +965,7 @@
           "id": "dim:dimension-identity",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -886,7 +1009,7 @@
           "id": "dim:key-pair",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -930,7 +1053,7 @@
           "id": "dim:reference-membership",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -949,7 +1072,7 @@
           "id": "dim:key-pair",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -993,7 +1116,7 @@
           "id": "dim:reference-membership",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -1012,7 +1135,7 @@
           "id": "dim:key-pair",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -1056,7 +1179,7 @@
           "id": "dim:reference-membership",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -1075,7 +1198,7 @@
           "id": "dim:key-pair",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -1119,7 +1242,7 @@
           "id": "dim:reference-membership",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -1138,7 +1261,7 @@
           "id": "dim:key-pair",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -1182,7 +1305,7 @@
           "id": "dim:reference-membership",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -1201,7 +1324,7 @@
           "id": "dim:fact-structure",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -1307,7 +1430,7 @@
           "id": "dim:key-pair",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -1351,7 +1474,7 @@
           "id": "dim:reference-membership",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -1370,7 +1493,7 @@
           "id": "dim:key-pair",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -1414,7 +1537,7 @@
           "id": "dim:reference-membership",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -1433,7 +1556,7 @@
           "id": "dim:key-pair",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -1477,7 +1600,7 @@
           "id": "dim:reference-membership",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
@@ -1496,7 +1619,7 @@
           "id": "dim:fact-structure",
           "pack": {
             "id": "foundation-dimensional",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "contractVersion": "1"
           }
         },
