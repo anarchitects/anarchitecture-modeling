@@ -4,13 +4,13 @@ export function change(pack, examples) {
   pack.types
     .find((t) => t.id === 'er:attribute')
     .properties.find((p) => p.id === 'er:domain')
-    .value.permittedValues.push('date');
+    .value.permittedValues.push('boolean');
   const attribute = examples['customer-order'].model.members.find(
     (m) => m.id === 'm4',
   );
-  attribute.name = 'Requested date';
-  attribute.properties['er:domain'].value = 'date';
-  return '1.1.0';
+  attribute.name = 'Gift wrapped';
+  attribute.properties['er:domain'].value = 'boolean';
+  return '1.2.0';
 }
 
 export function cases({ pack, examples, policy }, previous, corpus) {
@@ -119,7 +119,7 @@ export function cases({ pack, examples, policy }, previous, corpus) {
   const parts = (s) => s.constraints[0].instance.roles[0].group.members;
   invalid(
     'missing-key',
-    (s) => s.constraints.pop(),
+    (s) => s.constraints.shift(),
     'validation.missing-constraint',
   );
   invalid(
@@ -159,10 +159,47 @@ export function cases({ pack, examples, policy }, previous, corpus) {
     (s) => (s.model.relationships[0].target.id = 'absent'),
     'model.missing-reference',
   );
+  const operand = (s) => positive(s).instance.roles[0].group.members;
+  for (const [id, code] of [
+    ['absent', 'model.missing-reference'],
+    ['shipment-line-id', 'validation.member-type'],
+    ['ordered', 'validation.member-owner'],
+  ]) {
+    invalid('positive-' + id, (s) => (operand(s)[0].id = id), code);
+  }
+  invalid(
+    'positive-empty',
+    (s) => operand(s).pop(),
+    'validation.role-cardinality',
+  );
+  invalid(
+    'positive-many',
+    (s) => operand(s).push({ ...operand(s)[0] }),
+    'validation.role-cardinality',
+  );
+  invalid(
+    'quantity-date',
+    (s) => {
+      s.model.members.find((m) => m.id === 'shipped').properties[
+        'er:domain'
+      ].value = 'date';
+    },
+    'validation.scalar-value',
+  );
+  const optional = structuredClone(checkpoint);
+  optional.snapshot.constraints = optional.snapshot.constraints.filter(
+    (b) => b.instance.definition.id !== 'er:positive',
+  );
+  add(
+    'quantity-without-positive',
+    'assessDocument',
+    [optional, context],
+    valid,
+  );
   if (!previous)
     invalid(
       'future-domain',
-      (s) => (s.model.members[3].properties['er:domain'].value = 'date'),
+      (s) => (s.model.members[3].properties['er:domain'].value = 'boolean'),
       'validation.scalar-value',
     );
   const unsupported = {
@@ -174,6 +211,20 @@ export function cases({ pack, examples, policy }, previous, corpus) {
     'unregistered',
     'assessDocument',
     [checkpoint, { ...context, validationRules: [] }],
+    unsupported,
+  );
+  add(
+    'missing-positive-rule',
+    'assessDocument',
+    [
+      checkpoint,
+      {
+        ...context,
+        validationRules: rules.filter(
+          ({ rule }) => rule.id !== 'er:positive-shape',
+        ),
+      },
+    ],
     unsupported,
   );
   const unknown = structuredClone(pack);
@@ -233,7 +284,18 @@ export function cases({ pack, examples, policy }, previous, corpus) {
   return cases;
 }
 
-export function checkView({ authored, legacy, snapshot, fallback }) {
+function positive(snapshot) {
+  return snapshot.constraints.find(
+    (b) => b.instance.definition.id === 'er:positive',
+  );
+}
+
+export function checkView({ authored, legacy, snapshot, fallback, guarded }) {
+  checkShipment(guarded);
+  assert.match(
+    fallback(snapshot),
+    /^Order Line 1\.\.1 — allocations → 0\.\.\* Shipment Line$/m,
+  );
   assert.match(legacy, /^Customer — orders → Order$/m);
   assert.match(authored, /^Customer 1\.\.1 — orders → 0\.\.\* Order$/m);
   snapshot.model.relationships[0].properties['er:sourceCardinality'].value =
@@ -242,4 +304,109 @@ export function checkView({ authored, legacy, snapshot, fallback }) {
     fallback(snapshot),
     /^Customer 0\.\.1 — orders → 0\.\.\* Order$/m,
   );
+}
+
+function checkShipment({ execute, meta, context, presentation, session }) {
+  const initial = structuredClone(session);
+  function run(request, state = session) {
+    const result = execute(context, state, request);
+    assert.ok(result.ok, JSON.stringify(result.error));
+    return result.value;
+  }
+  const project = { kind: 'project', presentation };
+  const scene = run(project);
+  const entity = (view, id) => view.entities.find((e) => e.target.id === id);
+  // Both paths describe Order as a type. No record-level equality follows.
+  for (const [id, source, target] of [
+    ['order-lines', 'e2', 'order-line'],
+    ['shipments', 'e2', 'shipment'],
+    ['allocations', 'order-line', 'shipment-line'],
+    ['shipment-lines', 'shipment', 'shipment-line'],
+  ]) {
+    assert.deepEqual(entity(scene, id).links, {
+      source: entity(scene, source).target,
+      target: entity(scene, target).target,
+    });
+  }
+  const quantity = entity(scene, 'shipped');
+  assert.equal(quantity.type.id, 'er:quantity');
+  for (const [id, domain] of [
+    ['m1', 'text'],
+    ['m2', 'integer'],
+    ['promised-date', 'date'],
+    ['line-amount', 'decimal'],
+    ['shipped', 'integer'],
+  ]) {
+    assert.equal(entity(scene, id).properties['er:domain'].value, domain);
+  }
+  const expected = positive(session.checkpoint.snapshot);
+  function checkBinding(view) {
+    const owner = entity(view, 'shipment-line');
+    assert.deepEqual(owner.target, expected.subject);
+    const group = owner.groups.find((g) => g.definition.id === 'er:positive');
+    assert.deepEqual(group, expected.instance);
+    assert.deepEqual(group.roles, [
+      { role: 'er:operand', group: { members: [quantity.target] } },
+    ]);
+  }
+  checkBinding(scene);
+  const domain = (value) =>
+    run({
+      kind: 'property',
+      target: quantity.target,
+      property: 'er:domain',
+      value: { present: true, value: { kind: 'scalar', value } },
+    });
+  const prepare = (...edits) =>
+    run({
+      kind: 'prepare',
+      command: run({
+        kind: 'command',
+        id: 'allocation',
+        actor: 'editor',
+        nextRevision: '1',
+        source: { id: 'sales', revision: '1' },
+        intent: { kind: 'edit', edits, deletionReviews: [] },
+      }),
+    });
+  const value = structuredClone(expected);
+  value.instance.roles[0].group.members = [
+    entity(scene, 'shipment-line-id').target,
+  ];
+  for (const [edit, code] of [
+    [domain('text'), 'validation.scalar-value'],
+    [{ kind: 'replace-constraint', expected, value }, 'validation.member-type'],
+  ]) {
+    const refused = prepare(edit);
+    assert.equal(refused.status, 'rejected');
+    assert.ok(
+      refused.assessment.semantics.diagnostics.some((d) => d.code === code),
+    );
+    assert.deepEqual(session, initial);
+  }
+  const prepared = prepare(
+    run({
+      kind: 'rename',
+      target: quantity.target,
+      value: 'Dispatched quantity',
+    }),
+    domain('decimal'),
+  );
+  assert.equal(prepared.status, 'prepared');
+  assert.deepEqual(session, initial);
+  const saved = meta.encodeDocument(prepared.candidate.checkpoint, context);
+  assert.equal(saved.status, 'encoded');
+  const reopened = meta.decodeDocument(saved.bytes, context);
+  assert.equal(reopened.classification, 'valid');
+  assert.deepEqual(
+    structuredClone(reopened.checkpoint),
+    prepared.candidate.checkpoint,
+  );
+  const restored = run(project, meta.openDocumentSession(reopened.checkpoint));
+  const renamed = entity(restored, 'shipped');
+  assert.equal(renamed.label, 'Dispatched quantity');
+  assert.equal(renamed.properties['er:domain'].value, 'decimal');
+  checkBinding(restored);
+  assert.deepEqual(restored.views, scene.views);
+  assert.deepEqual(restored.appearances, scene.appearances);
 }

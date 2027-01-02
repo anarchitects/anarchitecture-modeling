@@ -2,12 +2,13 @@
   "formatVersion": 1,
   "pack": {
     "id": "foundation-er",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "contractVersion": "1"
   },
-  "scope": "Logical entities with text or integer attributes, single or composite identifiers and binary associations with roles and multiplicities.",
+  "scope": "Logical entities, text, integer, calendar date and decimal attributes, single or composite identifiers, binary associations with roles and multiplicities, and optional positive constraints on quantities.",
   "limitations": [
-    "Domains and multiplicities describe the model. They do not check stored values, uniqueness or row counts.",
+    "Validation checks declarations, including quantity type and ownership. It does not evaluate positivity, dates, amounts, uniqueness or counts against records.",
+    "Equality across association paths, including the same-order rule for split shipments, is outside this dialect.",
     "Normalization and physical database design are outside this dialect."
   ]
 }

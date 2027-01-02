@@ -139,6 +139,11 @@ ER 0.1.0 and Relational 0.0.2 include the overviews. The original 0.0.1
 archives predate them. Those releases select
 `foundation-er@1.0.0` and `foundation-relational@1.0.0`, M3 contract `1`.
 
+The [workspace ER example](er/README.md#split-shipments-in-sales-profile-2)
+selects `foundation-er@1.1.0` for calendar dates, decimal amounts and
+positive quantity declarations. Both trusted rules use
+`foundation:member-group@1`. Published Workbench 0.0.1 supports this profile.
+
 The [workspace Relational example](relational/README.md#sales-profile-2)
 selects `foundation-relational@1.1.0` for pickup orders. It requires Rust
 Metamodel 0.1.4 or npm Metamodel 0.2.4. For projection use a Workbench
